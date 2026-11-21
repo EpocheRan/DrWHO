@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "drwho.tool_card.v1",
+  "title": "DrWHO tool card",
+  "type": "object",
+  "required": [
+    "tool_id", "measures", "level", "inputs", "outputs",
+    "validity_domain", "known_failure_modes", "calibration", "calibrated_at", "version"
+  ],
+  "properties": {
+    "tool_id": { "type": "string", "pattern": "^TOOL-[0-9]{4}$" },
+    "measures": { "type": "string", "minLength": 1 },
+    "level": { "type": "string", "enum": ["A_new_data", "B_reencoding", "C_inference", "D_verification"] },
+    "inputs": { "type": "array", "items": { "type": "string" } },
+    "outputs": { "type": "array", "items": { "type": "string" } },
+    "validity_domain": {
+      "type": "object",
+      "required": ["description"],
+      "properties": {
+        "description": { "type": "string", "minLength": 1 },
+        "universe": { "type": "string" },
+        "period": { "type": "string" },
+        "min_coverage": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "known_failure_modes": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+    "calibration": {
+      "type": "object",
+      "required": ["known_answer_tests", "metamorphic", "cross_tool"],
+      "properties": {
+        "known_answer_tests": { "type": "integer", "minimum": 1 },
+        "metamorphic": { "type": "string", "enum": ["pass", "fail", "pending"] },
+        "cross_tool": { "type": "string", "enum": ["pass", "fail", "pending"] }
+      }
+    },
+    "calibrated_at": { "type": "string", "minLength": 10 },
+    "calibration_period": { "type": "string" },
+    "version": { "type": "string" },
+    "provenance": {
+      "type": "object",
+      "properties": {
+        "builder": { "type": "string" },
+        "verifier": { "type": "string" }
+      }
+    }
+  }
+}

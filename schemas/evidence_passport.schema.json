@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "drwho.evidence_passport.v1",
+  "title": "DrWHO evidence passport",
+  "type": "object",
+  "required": [
+    "claim_id", "text_span", "locator", "source_type",
+    "reliability", "credibility", "status"
+  ],
+  "properties": {
+    "claim_id": { "type": "string", "pattern": "^CL-[0-9]{4}$" },
+    "text_span": { "type": "string", "minLength": 1 },
+    "locator": {
+      "type": "object",
+      "required": ["url", "fetched_at"],
+      "properties": {
+        "url": { "type": "string", "minLength": 1 },
+        "doi": { "type": ["string", "null"] },
+        "page": { "type": ["integer", "null"] },
+        "fetched_at": { "type": "string", "minLength": 10 }
+      }
+    },
+    "source_type": {
+      "type": "string",
+      "enum": ["primary_data", "primary_text", "secondary", "tertiary", "llm_generated"]
+    },
+    "reliability": { "type": "string", "enum": ["A", "B", "C", "D", "E", "F"] },
+    "credibility": { "type": "integer", "minimum": 1, "maximum": 6 },
+    "recomputed_locally": { "type": "boolean" },
+    "recompute": {
+      "type": "object",
+      "properties": {
+        "script_hash": { "type": "string" },
+        "result_hash": { "type": "string" }
+      }
+    },
+    "cross_checks": { "type": "array", "items": { "type": "string" } },
+    "contradictions": { "type": "array", "items": { "type": "string" } },
+    "expiry": { "type": ["string", "null"] },
+    "status": { "type": "string", "enum": ["hypothesis", "verified", "disputed", "retracted"] }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "status": { "const": "verified" } }, "required": ["status"] },
+      "then": {
+        "required": ["recomputed_locally", "recompute"],
+        "properties": { "recomputed_locally": { "const": true } }
+      }
+    },
+    {
+      "if": { "properties": { "source_type": { "const": "llm_generated" } }, "required": ["source_type"] },
+      "then": { "properties": { "status": { "const": "hypothesis" } } }
+    }
+  ]
+}

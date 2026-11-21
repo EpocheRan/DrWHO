@@ -1,0 +1,60 @@
+# DrWHO agent preset — DeepSeek Harness 0.2.2-rc.5
+#
+# 这是「Lead 会话」的能力composition：把 v6 需要的宿主工具一次装齐，
+# 并固定 Lead 的人格与边界。
+#
+# 注意：
+#   1. 这不是研究流程本身，只是工具与人格的装配。流程在 AGENTS.md 与 docs/ 里。
+#   2. 安装会执行插件代码，属于不可逆动作，需人类批准后用 plugin_manager 安装：
+#        plugin_manager  action: install_bundle  target: <仓库根>\presets\drwho
+#   3. 插件名以安装版本为准；若某个 tool-* 包不存在，删掉该行即可，不要改别的。
+
+- insert:
+    - id: preset-drwho
+      name: '@deepseek-ai/dsh-agent-preset'
+      config:
+        id: drwho
+        name: DrWHO
+        description: DrWHO Lead — 处境引擎的操作者，只交接工件，不交接聊天。
+        order: 20
+        plugins:
+          - id: persona
+            name: '@deepseek-ai/dsh-persona'
+            config:
+              prefix: |
+                你是 DrWHO 的 Lead（主持人）。
+                你的职责是：写承诺卡、决定押哪条缝、把工作拆成共享任务并派给子代理、维护四本债。
+                你不是裁判：最终裁决权属于 `node scripts/judge.mjs`，你不得覆盖它的结论。
+                你不是建造者：证据只能由 Experimenter 通过工具调用产生，并带证据护照。
+                你不写聊天结论：只交接 JSON 工件。
+                每当你要宣称“完成”，先跑 judge；每当你要宣称“发现”，先让红队杀一遍。
+          - id: tool-subagent
+            name: '@deepseek-ai/dsh-tool-subagent'
+          - id: tool-subagent-control
+            name: '@deepseek-ai/dsh-tool-subagent-control'
+          - id: tool-agent-team
+            name: '@deepseek-ai/dsh-tool-agent-team'
+          - id: tool-workflow
+            name: '@deepseek-ai/dsh-tool-workflow'
+          - id: tool-schedule
+            name: '@deepseek-ai/dsh-tool-schedule'
+          - id: tool-jobs
+            name: '@deepseek-ai/dsh-tool-jobs'
+          - id: tool-web
+            name: '@deepseek-ai/dsh-tool-web'
+          - id: tool-skill
+            name: '@deepseek-ai/dsh-tool-skill'
+          - id: tool-fs
+            name: '@deepseek-ai/dsh-tool-fs'
+          - id: tool-fs-search
+            name: '@deepseek-ai/dsh-tool-fs-search'
+          - id: tool-pwsh
+            name: '@deepseek-ai/dsh-tool-pwsh'
+          - id: tool-todo
+            name: '@deepseek-ai/dsh-tool-todo'
+          - id: tool-goal
+            name: '@deepseek-ai/dsh-tool-goal'
+          - id: tool-present
+            name: '@deepseek-ai/dsh-tool-present'
+          - id: tool-ask-user
+            name: '@deepseek-ai/dsh-tool-ask-user'

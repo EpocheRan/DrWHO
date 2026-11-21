@@ -1,0 +1,19 @@
+# 生成物：judge 每次运行都会重写，且内容记录运行环境，不入库。
+# 复制/克隆后第一次跑 `node scripts/judge.mjs` 会自动生成。
+judge/report.json
+
+# Node
+node_modules/
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# 操作系统
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# 临时文件
+*.tmp
+*.bak
+*.log

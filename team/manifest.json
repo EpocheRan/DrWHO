@@ -1,0 +1,23 @@
+{
+  "schema": "drwho.team_manifest.v1",
+  "project": "DrWHO",
+  "runtime": "DeepSeek Harness",
+  "roles": {
+    "Lead": ["ledger/", "team/", "writing/"],
+    "MapKeeper": ["map/"],
+    "Abducer": ["hypotheses/"],
+    "Experimenter": ["probes/", "sources/raw/", "evidence/"],
+    "Skeptic": ["kills/"],
+    "Reader": ["writing/review/"],
+    "Toolsmith": ["tools/sandbox/"],
+    "Calibrator": ["tools/calibration/"],
+    "Scout": ["sources/scout/"],
+    "Auditor": ["audit/"]
+  },
+  "scripts": ["Judge", "Historian", "Registry"],
+  "independence": {
+    "skeptic_model": "different-from-experimenter",
+    "skeptic_context": "fresh-subagent",
+    "reader_not_author": true
+  }
+}
