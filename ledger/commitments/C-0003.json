@@ -1,0 +1,36 @@
+{
+  "schema": "drwho.commitment.v1",
+  "commitment_id": "C-0003",
+  "campaign_id": "P0-pure-noise-3",
+  "phase": 0,
+  "created_at": "2026-11-22T09:00:00+08:00",
+  "goal_id": "goal-4cf14f6c-38e5-4b0d-a332-3ad4e202d6bd",
+  "public_question": "一套验收规则要满足什么条件，才能被当作『校准证书』引用？",
+  "hard_core": [
+    "家族级预算：整条规则在正确引擎上的假失败率 < 10%，且必须由 ≥200 replica 干跑实测得出、随工件提交；不得用手算先验代替。",
+    "判别力：E0 必须 pass，E1（永远无发现）、E2（永远有发现）、E3（漏检机制 2–3）、E4（Bonferroni 按 2）、E5（单侧 p）必须全部 fail——且这五个判定要由 judge 从 raw 重算，不许自报。",
+    "可复算：suite 必须 suite_version:2，G3/G4/G5/G6 各带可复算输入；G5 的参考实现必须固定、不得随被测引擎变形；G5 置换必须用跨单元/全行置换，不得复用 m1 的单元内置换。",
+    "预注册：design 在任何数据生成之前入 history 链，result 引用 frozen_seq/frozen_hash；引擎不得锁死事件末尾。",
+    "D-0007 五雷必须逐条排除：CAP=3 已删、计数用 Uint32Array（B≥999 不溢出）、G5 参考实现固定、按 frozen.seq 检索事件、world seed 无符号。"
+  ],
+  "falsifiers": [
+    "若 E0 假失败率 ≥ 10%（≥200 replica 实测），规则过严，verdict=fail。",
+    "若 E1–E5 中任何一个被 judge 重算为 pass，判别力不成立，verdict=fail。",
+    "若 suite 缺 v2 可复算字段、或 G5 复用了单元内置换、或引擎仍含 CAP=3/有符号 seed/锁死末行，verdict=fail。"
+  ],
+  "deadline": "2026-11-29T23:59:59+08:00",
+  "budget": { "replicates": 200, "worlds_total": 4000, "tokens": 350000, "wall_clock_s": 3600 },
+  "tasks": ["T-0007", "T-0008", "T-0009"],
+  "constraints": {
+    "no_post_hoc_tuning": "规则在数据前冻结并入链；跑完不许改阈值。",
+    "engine_reuse": "不得复用 P0-0002 引擎（D-0007 记录其五颗雷），必须新写。"
+  },
+  "status": "partially_settled",
+  "settled_by": "Lead",
+  "settlement": {
+    "ref": "writing/P0-0003-settlement.json",
+    "ruling": "判别力与可复算达成（E0 pass、E1–E5 全 fail、suite v2 由 judge 复算零 error、五雷全排）；家族级预算未达成（代理口径 10.0%，整条规则 17.5%）。按硬核第 1 条，verdict=fail 成立。",
+    "phase1_gate": "closed",
+    "why_not_settled": "预算需要重新分配（P0-0004 re-freeze），而改阈值属于新设计，必须新哈希 + 人类批准。"
+  }
+}

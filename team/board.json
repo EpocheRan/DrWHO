@@ -1,15 +1,16 @@
 {
   "schema": "drwho.board.v1",
-  "campaign_id": "P0-pure-noise",
-  "goal_id": "goal-9f25fdd7-56e0-485e-9940-809db5ede69b",
-  "tasks": ["T-0001", "T-0002", "T-0003", "T-0004", "T-0005", "T-0006", "T-0007"],
+  "campaign_id": "P0-pure-noise-3",
+  "goal_id": "goal-4cf14f6c-38e5-4b0d-a332-3ad4e202d6bd",
+  "tasks": ["T-0001", "T-0002", "T-0003", "T-0004", "T-0005", "T-0006", "T-0007", "T-0008", "T-0009"],
   "state": "settled_with_defect",
   "settlements": [
     "writing/P0-0001-settlement.json",
-    "writing/P0-0002-settlement.json"
+    "writing/P0-0002-settlement.json",
+    "writing/P0-0003-settlement.json"
   ],
   "phase1_gate": "closed",
-  "open_debts": ["D-0001", "D-0002", "D-0004", "D-0005", "D-0006"],
-  "closed_debts": ["D-0003"],
-  "next_task": "T-0007"
+  "open_debts": ["D-0001", "D-0002", "D-0004", "D-0006", "D-0008", "D-0009"],
+  "closed_debts": ["D-0003", "D-0005", "D-0007"],
+  "next_task": "P0-0004 re-freeze（未立项；需人类批准新阈值）"
 }

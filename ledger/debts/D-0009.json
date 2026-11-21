@@ -1,0 +1,19 @@
+{
+  "schema": "drwho.debt.v1",
+  "debt_id": "D-0009",
+  "type": "explanation_debt",
+  "title": "规则预算与矩阵口径：先验就超支，报告值又低估",
+  "opened_at": "2026-11-22T09:42:00+08:00",
+  "opened_by": "Lead",
+  "statement": "P0-0003 的家族级失败有两个独立问题：一是预算先验就注定超支（design 自算独立边际和 14.75% > 10% 目标），二是报告口径低估（headline 报 G1–G5 代理 10.0%，整条规则含 G6 实为 35/200=17.5%）。另有 E4（bonferroni_2）判别力弱：理论漏网 7.59%，design 自称 ~4.8 sd 实为 2.24 sd。",
+  "evidence_refs": ["kills/K-0003.json（F-01/F-02/F-03/F-05/F-08）", "probes/P0-0003-dryrun.json", "writing/P0-0003-onepager.md"],
+  "why_dangerous": "只要沿用这组阈值，无论引擎多正确，规则都会以约 17.5% 的概率判 fail；而且报告值让人误以为「只差一点点」。这会诱导下一轮去挑 seed 而不是修规则。",
+  "possible_fix": "P0-0004 re-freeze：按家族预算分配（R=2000、k=120、G4 每检验 0.0025、G5 α=0.01）；报告口径一律用整条规则；E4 需要更强判据（例如按真实 fault size 做功效分析，而不是依赖幸运通过率）。",
+  "status": "open",
+  "owner_role": "Calibrator",
+  "resolution_criteria": [
+    "新规则的整条规则假失败率 <10%（≥200 replica 实测，且以整条规则口径报告）",
+    "E4 的漏网率被压到 <1%（功效分析支撑）",
+    "新 design 以新哈希冻结并经人类批准"
+  ]
+}

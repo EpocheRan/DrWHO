@@ -1,0 +1,30 @@
+{
+  "schema": "drwho.task_card.v1",
+  "task_id": "T-0008",
+  "type": "redteam",
+  "summary": "红队复攻 P0-0003：家族级预算、矩阵重算、suite v2 自洽、D-0007 五雷核验",
+  "owner_role": "Skeptic",
+  "state": "done",
+  "input_artifacts": [],
+  "output_artifacts": ["kills/K-0003.json"],
+  "acceptance": {
+    "kind": "deterministic",
+    "spec": "node scripts/judge.mjs exit 0；K-0003.json 含独立复算、矩阵复验、D-0007 五雷逐条核验、预注册时序核验、≥10 次攻击；schema_version=2 且含四道 checks",
+    "verdict": "pass"
+  },
+  "blocked_by": ["T-0007"],
+  "write_scopes": ["kills/"],
+  "budget": { "tokens": 150000, "wall_clock_s": 1800, "tool_calls": 45 },
+  "rejections": [],
+  "result": {
+    "verdict": "survive",
+    "attacks": 16,
+    "blocked": 8,
+    "succeeded": 6,
+    "inconclusive": 2,
+    "fatal_findings": 0,
+    "major_findings": 6,
+    "landmines_all_excluded": true,
+    "headline_correction": "整条规则假失败率 35/200=17.5%，报告值 10.0% 是 G1–G5 代理口径"
+  }
+}

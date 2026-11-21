@@ -1,0 +1,19 @@
+{
+  "schema": "drwho.debt.v1",
+  "debt_id": "D-0008",
+  "type": "tool_gap",
+  "title": "judge 对 dryrun / family_budget / 冻结时序无校验：事后重冻结可过判卷",
+  "opened_at": "2026-11-22T09:40:00+08:00",
+  "opened_by": "Lead",
+  "statement": "P0-0003 的红队（K-0003 F-04/F-06/F-07）指出：judge 只校验 design/raw/result/engine 与 suite v2，不读 probes/<id>-dryrun.json，也不校验 design.family_budget 与 result.verdict 的一致性；冻结事件只被要求「在链上」，没有被要求「早于 raw 之外的一切」。因此事后重写 design/dryrun 再补一条冻结事件，仍能通过 judge。",
+  "evidence_refs": ["kills/K-0003.json（F-04/F-06/F-07）", "probes/P0-0003-dryrun.json"],
+  "why_dangerous": "家族级预算与预注册时序正是 P0-0003 判 fail 的依据。若这两项能被事后改写而不被 judge 抓住，证书就回到自述状态。",
+  "possible_fix": "1) historian 新增事件类型 probe-dryrun，把 dryrun 也锚定入链；2) judge 校验 dryrun 的 payload 在链上且其 hash 与文件一致；3) judge 从 dryrun.replicas 重算 measured_rate，要求 family_budget.measured_pass === (rate < threshold)，且 result.verdict=fail 当 measured_pass=false；4) judge 要求冻结事件时间早于 raw 文件 mtime（弱约束）并记录引擎 mtime。",
+  "status": "open",
+  "owner_role": "Toolsmith",
+  "resolution_criteria": [
+    "伪造 dryrun（改 measured_rate）能被 judge 判 fail",
+    "family_budget.measured_pass 与 verdict 矛盾能被判 fail",
+    "dryrun 未入链时 judge 报错（新探针）"
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "schema": "drwho.task_card.v1",
+  "task_id": "T-0009",
+  "type": "write",
+  "summary": "结算 P0-0003：judge + 一页纸 + 记账 + 结 D-0007 / 保留 D-0004 + Phase 1 裁定",
+  "owner_role": "Lead",
+  "state": "done",
+  "input_artifacts": [],
+  "output_artifacts": ["writing/P0-0003-onepager.md"],
+  "acceptance": {
+    "kind": "deterministic",
+    "spec": "node scripts/judge.mjs exit 0；一页纸含家族级假失败率、判别矩阵、D-0007 五雷、Phase 1 裁定四项",
+    "verdict": "pass"
+  },
+  "blocked_by": ["T-0008"],
+  "write_scopes": ["writing/"],
+  "budget": { "tokens": 50000, "wall_clock_s": 600, "tool_calls": 15 },
+  "rejections": []
+}

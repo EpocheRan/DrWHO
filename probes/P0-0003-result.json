@@ -1,0 +1,150 @@
+{
+  "probe_id": "P0-0003",
+  "campaign_id": "P0-pure-noise-3",
+  "alpha": 0.05,
+  "R": 1000,
+  "K": 3,
+  "B_permutation": 999,
+  "fdr_noise": 0.051,
+  "power": 0.9326666666666666,
+  "verdict": "fail",
+  "verdict_reasons": [
+    "pre-registered family budget not met: measured_family_false_failure = 20/200 = 0.1 >= 0.1"
+  ],
+  "failing_gates": [],
+  "rule_admissible": false,
+  "design_hash": "sha256:1ce969defc12d42a0d3a70234af44f4ad4edd677a27326a4aec52d27491626d8",
+  "script_hash": "sha256:f5e9b37632f1c2c6b1a2cc4b2dc0e1a719c7ec9177fece0b4319573104af543e",
+  "result_hash": "sha256:60382024249bfb030e3c6cf435cf5a22252ac0b503e1e0a3ed4ea62ae92613af",
+  "frozen_seq": 7,
+  "frozen_hash": "sha256:68f447b30a550fc4233262eb0f18635abe5328c7d2c8318b0efdc073b4e48da8",
+  "k_G1": 61,
+  "noise_discoveries": 51,
+  "power_discoveries": 2798,
+  "power_per_class": [
+    {
+      "class": "power_1",
+      "hits": 933,
+      "rate": 0.933
+    },
+    {
+      "class": "power_2",
+      "hits": 933,
+      "rate": 0.933
+    },
+    {
+      "class": "power_3",
+      "hits": 919,
+      "rate": 0.919
+    }
+  ],
+  "gate_summary": {
+    "G1": {
+      "pass": true,
+      "noise_discoveries": 51,
+      "k_G1": 61
+    },
+    "G2": {
+      "pass": true,
+      "min_rate": 0.919
+    },
+    "G3": {
+      "pass": true,
+      "m1": 54,
+      "m2": 54,
+      "k": 61
+    },
+    "G4": {
+      "pass": true,
+      "min_ks_p": 0.26320775711152566
+    },
+    "G5": {
+      "pass": true,
+      "agreement": 0.9895,
+      "threshold": 0.9748
+    },
+    "G6": {
+      "pass": true,
+      "engines": {
+        "E0": "pass",
+        "E1": "fail",
+        "E2": "fail",
+        "E3": "fail",
+        "E4": "fail",
+        "E5": "fail"
+      }
+    }
+  },
+  "family_budget": {
+    "gate_set": [
+      "G1",
+      "G2",
+      "G3",
+      "G4",
+      "G5"
+    ],
+    "threshold": 0.1,
+    "measured_from_dryrun": 0.1,
+    "measured_failures": 20,
+    "measured_replicas": 200,
+    "measured_pass": false,
+    "this_run_family_pass": true
+  },
+  "engine_guards_selfcheck": {
+    "pass": true,
+    "checks": [
+      {
+        "id": "E-01a",
+        "ok": true,
+        "evidence": "no Math.random call in engine source"
+      },
+      {
+        "id": "E-01b",
+        "ok": true,
+        "evidence": "no truncation constant in engine source"
+      },
+      {
+        "id": "E-01c",
+        "ok": true,
+        "evidence": "permutation exceedance counters are Uint32Array(K); B=999 never wraps"
+      },
+      {
+        "id": "E-01d",
+        "ok": true,
+        "evidence": "B_PERM=999 <= 2^32-1"
+      },
+      {
+        "id": "E-02",
+        "ok": true,
+        "evidence": "G5 reference uses cross-unit block seed +42424243; m1 uses within-unit seed +700001"
+      },
+      {
+        "id": "E-03",
+        "ok": true,
+        "evidence": "crossReferenceDecisions has signature (xs, stats, y, worldSeed32): raw data only, no engine argument"
+      },
+      {
+        "id": "E-04",
+        "ok": true,
+        "evidence": "freeze event located by full-chain scan on payload_path+payload_hash; the last line is never required"
+      },
+      {
+        "id": "E-05",
+        "ok": true,
+        "evidence": "world seed table is Uint32Array(N_WORLDS) and every seed passes through (x >>> 0)"
+      }
+    ]
+  },
+  "frozen_anchor": {
+    "seq": 7,
+    "hash": "sha256:68f447b30a550fc4233262eb0f18635abe5328c7d2c8318b0efdc073b4e48da8",
+    "chain_length": 7,
+    "anchor_is_last_line": true
+  },
+  "artifact_hashes": {
+    "raw_file": "sha256:9ca3ec7924f7dadefd959f9a98eeb080d5e6a801f0a6d9d64fdf98235cf3b71f",
+    "suite_file": "sha256:ce274b6ea0538dd85c4118c7ced066f1de7b843e4c072108773dcaf0f4bca170",
+    "design_file": "sha256:181ddb2905e3694e8bc9cdc0e948d5267d2508444eb491da8c2423a8d68161f0"
+  },
+  "note": "Single frozen run. No post-hoc tuning, no re-runs, no optional stopping. Thresholds were frozen before any research data existed; the 200-replica family calibration used disjoint replica seeds and is committed as probes/P0-0003-dryrun.json. The verdict is governed by the pre-registered family-budget falsifier of C-0003: if the measured family false-failure rate is >= 0.10 the rule is too strict and the verdict is fail, independently of the single main-run gate draws."
+}
