@@ -1,6 +1,6 @@
 # DrWHO agent preset — DeepSeek Harness 0.2.2-rc.5
 #
-# 这是「Lead 会话」的能力composition：把 v6 需要的宿主工具一次装齐，
+# 这是「Lead 会话」的能力 composition：把 v6 需要的宿主工具装齐，
 # 并固定 Lead 的人格与边界。
 #
 # 注意：
@@ -8,7 +8,14 @@
 #   2. 安装会执行插件代码，属于不可逆动作，需人类批准后用 plugin_manager 安装：
 #        plugin_manager  action: install_bundle  target: <仓库根>\presets\drwho
 #   3. 插件名以安装版本为准；若某个 tool-* 包不存在，删掉该行即可，不要改别的。
-
+#   4. **物理沙箱不在 preset 里**：按 DSH 文档，沙箱策略（dsh-sandbox-policy）
+#      与文件/命令的执行实现（dsh-fs-sandbox / dsh-pwsh-sandbox / dsh-bash-sandbox）
+#      都是 Host 级插件，由 profile 配置；preset 里挂一个 service provider 必须
+#      与它的全部消费者隔离在同一个 realm，否则会拆坏共享服务。
+#      因此本 preset 只做「最小权限的工具集」这一层：见第 5 条。
+#   5. Lead 不挂 tool-web：网页是不可信输入（铁律 7），抓取应交给 Scout /
+#      MapKeeper 子代理，它们的上下文与根会话隔离。Lead 保留 fs/pwsh 是为了
+#      跑 judge / historian / registry 与写自己的 ledger、team、writing。
 - insert:
     - id: preset-drwho
       name: '@deepseek-ai/dsh-agent-preset'
@@ -40,8 +47,6 @@
             name: '@deepseek-ai/dsh-tool-schedule'
           - id: tool-jobs
             name: '@deepseek-ai/dsh-tool-jobs'
-          - id: tool-web
-            name: '@deepseek-ai/dsh-tool-web'
           - id: tool-skill
             name: '@deepseek-ai/dsh-tool-skill'
           - id: tool-fs

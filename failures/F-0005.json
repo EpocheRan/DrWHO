@@ -1,0 +1,14 @@
+{
+    "failure_id":  "FAIL-0002",
+    "kind":  "rule_failure",
+    "verdict":  "the_rule_failed_not_the_engine",
+    "probe_id":  "P0-0002",
+    "campaign":  "P0-pure-noise-2",
+    "lesson":  "闸门预算必须按家族级分配，且判别矩阵不能把「规则自身的元校准」混进「单次被测引擎判据」。",
+    "evidence_refs":  [
+                          "kills/K-0002.json",
+                          "writing/P0-0002-settlement.json"
+                      ],
+    "schema":  "drwho.failure.v1",
+    "what":  "重建的闸门家族整体过严：正确引擎假失败率 25.9%；G6(c) 与被测引擎无关且先验必败，规则永不可能 pass；G5 交叉实现奖励假独立。"
+}

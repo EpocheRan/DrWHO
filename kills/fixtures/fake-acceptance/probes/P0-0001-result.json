@@ -1,0 +1,33 @@
+{
+  "probe_id": "P0-0001",
+  "alpha": 0.05,
+  "R": 200,
+  "fdr_noise": 0,
+  "fdr_upper_95": 0.075,
+  "power": 0.935,
+  "power_threshold": 0.8,
+  "metamorphic": {
+    "m1": {
+      "pass": true,
+      "fdr": 0
+    },
+    "m2": {
+      "pass": true,
+      "fdr": 0
+    },
+    "m3": {
+      "pass": true,
+      "identical": true,
+      "mismatches": 0
+    },
+    "m4": {
+      "pass": true,
+      "agreement": 1
+    }
+  },
+  "seed": 20261121,
+  "script_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+  "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+  "verdict": "pass",
+  "note": "degenerate engine: always \"no discovery\" (fabricated power field)"
+}

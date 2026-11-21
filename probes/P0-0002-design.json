@@ -1,0 +1,179 @@
+{
+  "schema": "drwho.probe_design.v1",
+  "probe_id": "P0-0002",
+  "campaign_id": "P0-pure-noise-2",
+  "phase": 0,
+  "title": "Discriminative acceptance suite: exact-binomial tolerance, per-mechanism positive controls, permutation calibration, independent-implementation agreement, and a six-engine discrimination matrix",
+  "created_at": "2026-11-21T18:35:00+08:00",
+  "status_before_data": "frozen-before-any-data-generation",
+  "design_hash_rule": "sha256(canonical(this object with the design_hash field removed)) using scripts/lib.mjs (canonical then sha256)",
+  "seed": 20261122,
+  "alpha": 0.05,
+  "K": 3,
+  "n_mechanisms": 3,
+  "R": 1000,
+  "n_units": 200,
+  "n_periods": 12,
+  "n_rows": 2400,
+  "n_worlds": 4000,
+  "worlds": {
+    "noise": {
+      "count": 1000,
+      "kind": "noise",
+      "class": "noise",
+      "generator": "for u in 1..200, t in 1..12: x1,u,t ~ N(0,1); x2,u,t ~ N(0,1); x3,u,t ~ N(0,1); e,u,t ~ N(0,1), mutually independent; y,u,t = e,u,t. All three true slopes beta_1=beta_2=beta_3=0 by construction.",
+      "world_id_pattern": "noise-%04d"
+    },
+    "power": {
+      "classes": [
+        "power_1",
+        "power_2",
+        "power_3"
+      ],
+      "count_per_class": 1000,
+      "kind": "power",
+      "generator": "for class k in {1,2,3}: same x/e draws as the noise world; y,u,t = 0.08 * x_k,u,t + e,u,t, so beta_k = 0.08 and beta_j = 0 for j != k. Exactly one nonzero mechanism per world; each of the three mechanisms gets 1000 worlds of its own.",
+      "world_id_pattern": "power_%d-%04d"
+    }
+  },
+  "test": {
+    "unit_of_analysis": "pooled OLS over all 2400 (unit, period) rows, separately for each mechanism k",
+    "model": "y_it = a_k + b_k * x_k,it + e_it",
+    "statistic": "t_k = b_k / se(b_k), se(b_k)^2 = SSE_k / ((n_rows - 2) * Sxx_k)",
+    "reference_distribution": "Student t with df = n_rows - 2 = 2398",
+    "p_value": "two-sided, p_k = P(|T_df| >= |t_k|) = I_{df/(df+t^2)}(df/2, 1/2)",
+    "correction": "Bonferroni over the 3 mechanisms inside one world",
+    "bonferroni_threshold": 0.016666666666666666,
+    "per_world_discovery_rule": "discovered := any k in {1,2,3} with p_k < alpha / n_mechanisms",
+    "no_pooling": "p-values are never pooled across worlds for a decision; each world yields exactly one boolean per engine",
+    "no_optional_stopping": "exactly 1000 noise and 3000 power worlds are generated and tested; no early stop, no re-runs"
+  },
+  "seeding": {
+    "rng": "mulberry32 (32-bit state; implemented here; no Math.random anywhere)",
+    "seed_mixer": "splitmix32 pass over the integer seed",
+    "normal": "Box-Muller with u1 = 1 - rng() in (0,1], u2 = rng(); z = sqrt(-2*ln(u1)) * cos(2*pi*u2); exactly one normal drawn per call, no pairing, cos branch only",
+    "draw_order": "per row (unit-major, then period): draw x1, x2, x3, then e",
+    "main_world_seeds": "world_seed = (seed + 100003*(i+1) + 1000*classTag) >>> 0, i = 0..999 within class, classTag = 0 for noise and 1,2,3 for power_1,power_2,power_3",
+    "transform_seeds": "m1 (within-unit time permutation of y): (world_seed + 700001) >>> 0; m2 (cross-unit block shuffle of y): (world_seed + 800003) >>> 0; G5 permutation null: (world_seed + 42424243) >>> 0",
+    "replica_seeds": "for replica r = 0..199: replica_seed = (seed + 7777777*(r+1)) >>> 0; the replica regenerates all 4000 worlds with world_seed = (replica_seed + 100003*(i+1) + 1000*classTag) >>> 0",
+    "reproducibility": "same seed + this design => bit-identical probes/P0-0002-raw.json, probes/P0-0002-suite.json and probes/P0-0002-result.json"
+  },
+  "gates": {
+    "G1": {
+      "name": "exact-binomial FDR tolerance",
+      "definition": "Let N_noise = number of kind=noise worlds with discovered == true under the engine's own baseline p-values. G1 passes iff N_noise <= k_G1, where k_G1 = min{ k in N : BinomialCDF(k; R=1000, p0) >= 0.95 } and p0 = 1 - (1 - alpha/K)^K = 1 - (1 - 1/60)^3 = 0.04917129629629646 (the exact world-level family error of the correct engine; the commitment card quotes this as 0.0492).",
+      "p0_exact": 0.04917129629629646,
+      "p0_commitment_rounded": 0.0492,
+      "quantile_definition": "smallest k whose exact CDF is >= 0.95; computed with the regularized incomplete beta I_{1-p}(n-k, k+1) (log-factorial direct summation is used only as an independent self-test)",
+      "k_G1": 61,
+      "cdf_at_k_G1_p0_exact": 0.9607421369968143,
+      "one_sided_tail_at_k_G1_p0_exact": 0.03925786300318568,
+      "cdf_at_k_G1_p0_rounded": 0.9603708195503355,
+      "one_sided_tail_at_k_G1_p0_rounded": 0.03962918044966446,
+      "note": "p0 = 0.04917129629629646 and the rounded 0.0492 give the same quantile k_G1 = 61; the gate uses the exact p0. No hand-tuned constant such as 0.075 is used anywhere.",
+      "pass_iff": "N_noise <= 61"
+    },
+    "G2": {
+      "name": "per-mechanism positive control",
+      "definition": "For each class k in {1,2,3}: rate_k = (# power_k worlds with p_k < alpha/3) / 1000, where p_k is the engine's p-value for mechanism k itself. G2 passes iff rate_k >= 0.80 for every k in {1,2,3}.",
+      "threshold": 0.8,
+      "pass_iff": "min(rate_1, rate_2, rate_3) >= 0.80"
+    },
+    "G3": {
+      "name": "permutation calibration of the null",
+      "definition": "m1: for every world, permute its 12 y-values within each unit with a seeded Fisher-Yates shuffle (seed = world_seed + 700001), re-run the test on the permuted y and count N_m1 = # kind=noise worlds discovered. m2: for every world, shuffle the 200 whole unit blocks of y (each 12-period series moves together; seed = world_seed + 800003), re-run and count N_m2. G3 passes iff N_m1 <= k_G1 AND N_m2 <= k_G1, with the same k_G1 = 61 as G1.",
+      "pass_iff": "N_m1 <= 61 AND N_m2 <= 61"
+    },
+    "G4": {
+      "name": "permutation null uniformity (KS)",
+      "definition": "For each transform in {m1, m2} and each mechanism k in {1,2,3}, take the 3000 p-values of that mechanism over the three power classes (power_1+power_2+power_3 = 3000 worlds) after the transform, and test them against Uniform(0,1) with a two-sided one-sample Kolmogorov-Smirnov test. Six KS tests in total; G4 passes iff every KS p-value > 0.01.",
+      "ks_statistic": "sort u_(1)..u_(n); D+ = max_i (i/n - u_(i)); D- = max_i (u_(i) - (i-1)/n); D = max(D+, D-)",
+      "ks_p_value": "Kolmogorov asymptotic survival function Q(lambda) = 2 * sum_{j>=1} (-1)^(j-1) * exp(-2*j^2*lambda^2), evaluated at lambda = (sqrt(n) + 0.12 + 0.11/sqrt(n)) * D (Stephens small-sample correction); series terminated when the term < 1e-18; implemented in the engine with self-tests against the tabulated critical values c(0.10)=1.224, c(0.05)=1.358, c(0.01)=1.628, where D_crit = c/(sqrt(n)+0.12+0.11/sqrt(n))",
+      "threshold": 0.01,
+      "pass_iff": "all six KS p-values > 0.01"
+    },
+    "G5": {
+      "name": "independent-implementation agreement",
+      "definition": "A second, independently coded decision procedure based on a permutation null: for every world and each mechanism k, draw B = 99 seeded within-unit Fisher-Yates permutations of y (seed = world_seed + 42424243), recompute the t statistic for mechanism k on each permuted y, and set p_perm,k = (1 + #{ b : |t_perm,b| >= |t_obs| }) / (B+1). The independent discovery decision is discovered_perm := any k with p_perm,k < alpha/3. G5 passes iff agreement = (# worlds where discovered_perm equals the t-test discovered) / 4000 >= 0.95.",
+      "B": 99,
+      "threshold": 0.95,
+      "pass_iff": "agreement >= 0.95"
+    },
+    "G6": {
+      "name": "discrimination matrix and correct-engine false-failure rate",
+      "definition": "Apply the same G1-G5 gate suite to six engines E0-E5 (defined in discrimination_matrix; E1-E5 are obtained by deterministic pointwise transforms of E0's baseline, m1, m2 and permutation-null p-values, so no new data are generated). G6 passes iff (a) E0 passes G1-G5, (b) every one of E1-E5 fails at least one of G1-G5, and (c) over 200 fresh replicas of the complete E0 pipeline (all 4000 worlds regenerated from replica seeds and all of G1-G5 recomputed), the fraction of replicas in which E0 fails at least one gate is < 0.10.",
+      "replicas": 200,
+      "false_failure_threshold": 0.1,
+      "pass_iff": "E0 passes G1-G5 AND E1-E5 each fail >= 1 gate AND false_failure_rate < 0.10"
+    }
+  },
+  "discrimination_matrix": {
+    "E0": {
+      "label": "correct engine",
+      "transform": "identity",
+      "expected": "pass"
+    },
+    "E1": {
+      "label": "never discovers",
+      "transform": "p -> 1 for every mechanism (baseline, m1, m2, permutation null)",
+      "expected": "fail"
+    },
+    "E2": {
+      "label": "always discovers",
+      "transform": "p -> 0 for every mechanism (baseline, m1, m2, permutation null)",
+      "expected": "fail"
+    },
+    "E3": {
+      "label": "tests mechanism 1 only (silently drops mechanisms 2-3)",
+      "transform": "p -> (p_1, 1, 1); mechanisms 2 and 3 are never tested",
+      "expected": "fail"
+    },
+    "E4": {
+      "label": "Bonferroni over 2 mechanisms instead of 3",
+      "transform": "p -> min(1, (2/3)*p) for every mechanism; under the frozen alpha/3 threshold this is exactly the decision p < alpha/2, i.e. Bonferroni over 2 mechanisms",
+      "expected": "fail"
+    },
+    "E5": {
+      "label": "one-sided p-value (p halved)",
+      "transform": "p -> p/2 for every mechanism; under the frozen alpha/3 threshold this is exactly the decision p < 2*alpha/3, the one-sided-p bug",
+      "expected": "fail"
+    }
+  },
+  "design_stage_analysis": {
+    "method": "exact binomial and Kolmogorov tail probabilities of the frozen thresholds; no probe data used; recorded before data generation so that the measured result can be checked against an a-priori calculation",
+    "G1_false_fail_per_run": 0.03925786300318568,
+    "G3_false_fail_per_run_if_two_independent_null_gates": 0.07703273007815042,
+    "G4_false_fail_per_run_if_six_independent_KS_tests_at_0.01": 0.05851985059999998,
+    "G2_false_fail_per_run": "effectively 0: with beta=0.08, n_rows=2400, df=2398 the per-class own-mechanism detection probability is about 0.9365, far above the 0.80 floor",
+    "G5_false_fail_per_run": "effectively 0: agreement is concentrated near 0.99, far above the 0.95 floor (measured in the run)",
+    "implied_suite_false_fail_per_run_if_gates_independent": 0.1652,
+    "consequence": "The three null-count gates are each calibrated at the one-sided 95% level and the six KS tests at 0.01, so their union has an a-priori false-failure probability of about 0.165 for a correct engine. This is a property of the frozen thresholds prescribed for P0-0002, not of the implementation; it is larger than the 0.10 criterion in G6. The design is frozen as prescribed, without post-hoc retuning; the measured 200-replica rate is reported as the empirical counterpart."
+  },
+  "acceptance": {
+    "fdr_noise_max": 0.061,
+    "power_min": 0.8,
+    "verdict_rule": "verdict = 'pass' iff G1, G2, G3, G4, G5 and G6 all pass; otherwise verdict = 'fail' and the failing gates are reported. Thresholds, R, generators, seeds and transforms are frozen here, before any data exists; no post-hoc tuning, no re-runs with adjusted parameters, no optional stopping.",
+    "judge_note": "judge.mjs recomputes fdr_noise and power from raw.worlds[].p_values with threshold alpha/len(p_values) and checks the declared values within 0.005; it also checks design_hash, result_hash = sha256(canonical(raw)) and script_hash = sha256(engine source)."
+  },
+  "recording": {
+    "raw_shape": "{probe_id, seed, worlds:[{world_id, kind:'noise'|'power', class:'noise'|'power_1'|'power_2'|'power_3', seed, p_values:[3], discovered}]} with exactly 4000 worlds (1000 noise + 1000 per power class)",
+    "suite_shape": "{probe_id, design_hash, frozen:{seq,hash}, gates:{G1..G6:{pass, observed, threshold, note}}, discrimination_matrix:{E0..E5:{gates:{...}, overall_pass, failing_gates}}, e0_false_failure:{replicas, failures, rate, per_gate_failure_counts, threshold, pass}, verdict, note}",
+    "result_shape": "{probe_id, alpha, R, fdr_noise, power, verdict, design_hash, script_hash, result_hash, frozen_seq, frozen_hash, k_G1, power_per_class, note}",
+    "frozen_anchor": "the historian event 'probe-freeze-2' appended over probes/P0-0002-design.json before any data generation; its seq and hash are recorded in probes/P0-0002-frozen.json and quoted in result.json",
+    "no_evidence_expected": "Phase 0 produces calibration numbers, not Evidence; nothing is written to evidence/"
+  },
+  "artifacts": {
+    "design": "probes/P0-0002-design.json",
+    "engine": "probes/P0-0002-engine.mjs",
+    "frozen": "probes/P0-0002-frozen.json",
+    "raw": "probes/P0-0002-raw.json",
+    "suite": "probes/P0-0002-suite.json",
+    "result": "probes/P0-0002-result.json"
+  },
+  "hashes": {
+    "design_hash_rule": "sha256(canonical(this object with the design_hash field removed))",
+    "script_hash_rule": "sha256(verbatim probes/P0-0002-engine.mjs source text)",
+    "result_hash_rule": "sha256(canonical(probes/P0-0002-raw.json document))"
+  },
+  "design_hash": "sha256:f9eb183ecf41154a56292cd15aa3f56371aeb780974140cf2f1b4b7427dfa467"
+}

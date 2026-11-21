@@ -1,0 +1,19 @@
+{
+  "schema": "drwho.debt.v1",
+  "debt_id": "D-0002",
+  "type": "identity_debt",
+  "title": "模型独立性只有一半：单一模型路由",
+  "opened_at": "2026-11-21T17:57:00+08:00",
+  "opened_by": "Lead",
+  "statement": "AGENTS.md 铁律 5 要求红队与建造者不得共用上下文，蓝图 3.3 进一步要求红队使用不同模型。本环境的 list_subagent_models 只返回一条路由 deepseek-official/deepseek-flash。当前可做到的独立性只有『全新上下文』这一半，『不同模型』这一半不可满足。",
+  "why_it_matters": "同模型红队的盲区与建造者同源：它会系统性地漏掉建造者也会漏掉的东西。蓝图 11 章的检测信号是『红队击杀率 < 20% → 换模型』；在单一模型下，这条信号无法区分『红队不努力』与『模型同质化』。",
+  "detection_signal": "本 campaign 的击杀率必须按『同模型』前提解读：击杀率低不能归因于红队失职，只能归因于模型同质化。",
+  "impact": "Phase 0（root + 脚本）不受影响。Phase 1 的 3 人档准出标准（击杀率 ≥ 30%）在当前环境下不可信。",
+  "status": "open",
+  "owner_role": "Human Sponsor",
+  "resolution_criteria": [
+    "至少再配置一个 provider 或第二个模型路由（需人类操作）",
+    "红队与建造者使用不同模型重跑一次同一批工件",
+    "若长期只有一个模型，则把『模型独立性』从 Phase 1 准出条件中显式降级，并写进承诺卡"
+  ]
+}

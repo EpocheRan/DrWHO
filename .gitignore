@@ -1,6 +1,8 @@
 # 生成物：judge 每次运行都会重写，且内容记录运行环境，不入库。
 # 复制/克隆后第一次跑 `node scripts/judge.mjs` 会自动生成。
 judge/report.json
+judge/report.*.json
+judge/negative-tests.json
 
 # Node
 node_modules/
@@ -17,3 +19,5 @@ desktop.ini
 *.tmp
 *.bak
 *.log
+# 但红队审计日志是正式交付物，不能被上一行吞掉
+!kills/**/*.log

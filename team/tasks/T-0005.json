@@ -1,0 +1,38 @@
+{
+  "schema": "drwho.task_card.v1",
+  "task_id": "T-0005",
+  "type": "redteam",
+  "summary": "红队复攻 P0-0002：验证判别矩阵是否真能判死错误引擎、精确二项容差是否被正确实现、预注册锚点是否真实存在",
+  "owner_role": "Skeptic",
+  "state": "done",
+  "input_artifacts": [
+    {
+      "path": "probes/P0-0002-design.json",
+      "hash": "sha256:f078ca601b851d8aad4ae62c0edd63962803b071158d37b70ea95ea174ad42bb"
+    },
+    {
+      "path": "probes/P0-0002-suite.json",
+      "hash": "sha256:2393720150a2d9038eb14132cf6bcc71942c92f5c0c8dbe6cdc3cf4af24ca7f3"
+    }
+  ],
+  "output_artifacts": [
+    "kills/K-0002.json"
+  ],
+  "acceptance": {
+    "kind": "deterministic",
+    "spec": "node scripts/judge.mjs exit 0；K-0002.json 含独立复算、判别矩阵复验、预注册时序核验、至少 10 次攻击",
+    "verdict": "pass"
+  },
+  "blocked_by": [
+    "T-0004"
+  ],
+  "write_scopes": [
+    "kills/"
+  ],
+  "budget": {
+    "tokens": 150000,
+    "wall_clock_s": 1800,
+    "tool_calls": 40
+  },
+  "rejections": []
+}

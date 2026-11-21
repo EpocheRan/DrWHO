@@ -1,0 +1,16 @@
+{
+  "schema": "drwho.judge_report.v1",
+  "at": "2026-11-21T10:14:46.386Z",
+  "workspace": "D:\\DrWHO\\kills\\fake-acceptance",
+  "status": "pass",
+  "counts": {
+    "evidence": 0,
+    "tools": 0,
+    "hypotheses": 0,
+    "tasks": 0,
+    "history": 0,
+    "sources": 0
+  },
+  "errors": [],
+  "warnings": []
+}

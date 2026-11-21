@@ -1,0 +1,54 @@
+{
+  "schema": "drwho.debt.v1",
+  "debt_id": "D-0007",
+  "type": "tool_gap",
+  "title": "P0-0002 引擎编码里的五颗雷（T-0007 前必须排掉）",
+  "opened_at": "2026-11-21T20:40:00+08:00",
+  "opened_by": "Lead",
+  "statement": "probes/P0-0002-engine.mjs 是被证据链冻结的工件，不能改写（改写会破坏 script_hash 与历史锚点）。但它里面有五个编码/方法论缺陷，若被 T-0007 原样复用会直接产出假阳性或无法复现。必须在新引擎里逐条排除。",
+  "evidence_refs": [
+    "probes/P0-0002-engine.mjs",
+    "kills/K-0002.json",
+    "probes/P0-0002-diagnosis.json"
+  ],
+  "findings": [
+    {
+      "id": "E-01",
+      "what": "crossCounts() 用 Uint8Array 存置换超越计数，并在 CAP=3 处早停（engine.mjs:91,445,460）。CAP=3 仅在 B=99 时成立：p_perm=(1+3)/100=0.04 > 1/60。",
+      "risk": "若 P0-0003 复用引擎、把 B 升到 999 却忘删 CAP=3，所有真实计数 >= 3 的噪声世界会被截断成 p_perm=0.004 < 1/60，导致噪声世界全员假阳性。若删 CAP 保留 Uint8Array，B>=999 时计数超过 255 会无符号回绕，同样制造假阳性。",
+      "fix": "新引擎：删除 CAP，计数用 Uint32Array（或普通 number），并按 B 重新推导判定阈值。"
+    },
+    {
+      "id": "E-02",
+      "what": "G5 的置换用单元内时间置换（engine.mjs:461-471），与 m1 同一个变换。",
+      "risk": "单元内置换保留每个单元的 y 均值；pooled OLS 无单元固定效应时，正控世界里 0.08 信号的单元间分量在置换后存活，零分布偏移约 +0.33 t 单位。B 再大，系统性偏差也不会消失——G5 与 t 检验测的不是同一个零假设。",
+      "fix": "G5 改用全行置换或 m2 型跨单元块置换；两种零假设必须与 t 检验一致。"
+    },
+    {
+      "id": "E-03",
+      "what": "crossDiscovered(counts, w, engine) 针对 E1..E5 同步篡改第二实现的判定逻辑（engine.mjs:511-520）。",
+      "risk": "独立参考实现必须固定。随被测引擎变形之后，E1..E5 在 G5 上全部通过、唯独正确引擎 E0 失败——这正是 P0-0002 判 fail 的原因之一。",
+      "fix": "参考实现只写一份，输入只有原始数据，不知道被测引擎是谁。"
+    },
+    {
+      "id": "E-04",
+      "what": "引擎在启动时要求 history 最后一行必须是冻结事件 seq=2（engine.mjs:111-114）。",
+      "risk": "结算事件 seq=3 入链后，重跑 --dry-run 直接抛错退出；工件不可复现。应按 frozen.seq 在链上检索对应行，而不是锁死文件末尾。",
+      "fix": "按 seq 精确查找事件并校验 hash/payload_hash。"
+    },
+    {
+      "id": "E-05",
+      "what": "worldSeeds 用 Int32Array 存 >>> 0 的种子（engine.mjs:537）。",
+      "risk": "种子 >= 2^31 时落盘为负数，raw.json 与 design 里的 seed 描述不再自洽，复现性在边界上失效。",
+      "fix": "用 Uint32Array，或落盘前统一 >>> 0。"
+    }
+  ],
+  "impact": "P0-0002 已按 fail 结算，不受影响；但 T-0007（P0-0003）必须逐条排除，否则新探针同样不可信。",
+  "status": "open",
+  "owner_role": "Experimenter",
+  "resolution_criteria": [
+    "T-0007 的引擎对 E-01..E-05 逐条给出排除证据（代码位置 + 自检）",
+    "新引擎在 B=999 下自检达到理论校准（可复现、无截断、无溢出）",
+    "红队复核确认五条均已排除"
+  ]
+}

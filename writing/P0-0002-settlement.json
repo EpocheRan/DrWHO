@@ -1,0 +1,36 @@
+{
+  "schema": "drwho.settlement.v1",
+  "campaign_id": "P0-pure-noise-2",
+  "probe_id": "P0-0002",
+  "settled_at": "2026-11-21T19:30:00+08:00",
+  "settled_by": "Lead",
+  "question": "验收规则本身能不能被检验？——一套规则若不能稳定判死已知错误的引擎，它判出的『通过』就没有意义。",
+  "answer": "机制上可以：判别矩阵让 E1–E5 五个故意写错的引擎全部被同一条规则判死，精确二项分位是真算的，预注册锚点经独立核验成立。规则上不行：冻结的阈值家族使正确引擎的假失败率达到 25.9%，且 G6(c) 与被测引擎无关、注定失败，导致该规则对任何引擎都判 fail。",
+  "numbers": {
+    "g1_noise_discoveries": 44,
+    "g1_threshold_k": 61,
+    "g2_per_mechanism_power": [0.931, 0.935, 0.941],
+    "g3_m1_m2": [60, 49],
+    "g4_min_ks_p": 0.494,
+    "g5_agreement": 0.927,
+    "e0_false_failure_rate": 1.0,
+    "fdr_noise": 0.044,
+    "power": 0.937
+  },
+  "redteam": {
+    "kill_id": "K-0002",
+    "verdict": "survive",
+    "attacks": 18,
+    "succeeded": 7,
+    "fatal_findings": 2,
+    "diagnosis_recheck": "三条根因全部独立复现；但 Experimenter 的 P2-F4 定量说法错误（边界带 2.1% 而非约 20%），且其引用的诊断工件不存在"
+  },
+  "ruling": "P0-0002 verdict=fail 为真，但对引擎无信息量（F-01）。本轮产出是『规则可检验、阈值家族不可用』。Phase 1 闸门保持关闭。",
+  "process_failures": [
+    "Experimenter 在 diagnosis 中引用不存在的 100-replica 诊断工件（D-0006）；以未验证陈述支撑因果链。"
+  ],
+  "new_debts": ["D-0005", "D-0006"],
+  "phase1_gate": "closed",
+  "next": "P0-0003：家族级预算（Šidák/精确联合）、G5 B≥999 且禁止复用 baseline 决策、G4 只在噪声世界或 m2 上做、冻结前 200 replica 干跑、judge 读取 suite.json。",
+  "one_pager": "writing/P0-0002-onepager.md"
+}

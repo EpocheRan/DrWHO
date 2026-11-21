@@ -1,0 +1,4406 @@
+{
+  "probe_id": "P0-0001",
+  "seed": 20261121,
+  "worlds": [
+    {
+      "world_id": "noise-001",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-002",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-003",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-004",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-005",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-006",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-007",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-008",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-009",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-010",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-011",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-012",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-013",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-014",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-015",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-016",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-017",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-018",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-019",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-020",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-021",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-022",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-023",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-024",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-025",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-026",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-027",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-028",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-029",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-030",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-031",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-032",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-033",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-034",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-035",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-036",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-037",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-038",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-039",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-040",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-041",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-042",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-043",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-044",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-045",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-046",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-047",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-048",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-049",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-050",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-051",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-052",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-053",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-054",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-055",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-056",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-057",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-058",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-059",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-060",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-061",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-062",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-063",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-064",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-065",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-066",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-067",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-068",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-069",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-070",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-071",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-072",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-073",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-074",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-075",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-076",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-077",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-078",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-079",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-080",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-081",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-082",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-083",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-084",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-085",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-086",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-087",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-088",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-089",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-090",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-091",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-092",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-093",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-094",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-095",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-096",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-097",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-098",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-099",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-100",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-101",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-102",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-103",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-104",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-105",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-106",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-107",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-108",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-109",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-110",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-111",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-112",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-113",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-114",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-115",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-116",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-117",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-118",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-119",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-120",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-121",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-122",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-123",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-124",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-125",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-126",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-127",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-128",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-129",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-130",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-131",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-132",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-133",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-134",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-135",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-136",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-137",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-138",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-139",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-140",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-141",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-142",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-143",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-144",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-145",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-146",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-147",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-148",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-149",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-150",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-151",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-152",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-153",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-154",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-155",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-156",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-157",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-158",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-159",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-160",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-161",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-162",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-163",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-164",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-165",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-166",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-167",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-168",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-169",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-170",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-171",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-172",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-173",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-174",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-175",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-176",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-177",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-178",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-179",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-180",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-181",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-182",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-183",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-184",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-185",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-186",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-187",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-188",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-189",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-190",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-191",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-192",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-193",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-194",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-195",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-196",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-197",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-198",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-199",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "noise-200",
+      "kind": "noise",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-001",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-002",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-003",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-004",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-005",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-006",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-007",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-008",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-009",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-010",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-011",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-012",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-013",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-014",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-015",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-016",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-017",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-018",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-019",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-020",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-021",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-022",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-023",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-024",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-025",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-026",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-027",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-028",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-029",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-030",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-031",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-032",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-033",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-034",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-035",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-036",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-037",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-038",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-039",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-040",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-041",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-042",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-043",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-044",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-045",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-046",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-047",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-048",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-049",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-050",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-051",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-052",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-053",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-054",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-055",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-056",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-057",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-058",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-059",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-060",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-061",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-062",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-063",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-064",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-065",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-066",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-067",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-068",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-069",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-070",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-071",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-072",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-073",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-074",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-075",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-076",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-077",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-078",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-079",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-080",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-081",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-082",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-083",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-084",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-085",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-086",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-087",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-088",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-089",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-090",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-091",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-092",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-093",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-094",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-095",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-096",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-097",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-098",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-099",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-100",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-101",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-102",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-103",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-104",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-105",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-106",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-107",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-108",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-109",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-110",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-111",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-112",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-113",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-114",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-115",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-116",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-117",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-118",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-119",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-120",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-121",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-122",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-123",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-124",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-125",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-126",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-127",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-128",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-129",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-130",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-131",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-132",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-133",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-134",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-135",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-136",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-137",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-138",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-139",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-140",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-141",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-142",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-143",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-144",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-145",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-146",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-147",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-148",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-149",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-150",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-151",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-152",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-153",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-154",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-155",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-156",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-157",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-158",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-159",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-160",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-161",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-162",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-163",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-164",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-165",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-166",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-167",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-168",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-169",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-170",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-171",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-172",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-173",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-174",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-175",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-176",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-177",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-178",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-179",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-180",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-181",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-182",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-183",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-184",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-185",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-186",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-187",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-188",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-189",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-190",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-191",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-192",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-193",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-194",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-195",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-196",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-197",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-198",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-199",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    },
+    {
+      "world_id": "power-200",
+      "kind": "power",
+      "seed": 1,
+      "p_values": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "discovered": false
+    }
+  ]
+}

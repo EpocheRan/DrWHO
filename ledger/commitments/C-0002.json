@@ -1,0 +1,35 @@
+{
+  "schema": "drwho.commitment.v1",
+  "commitment_id": "C-0002",
+  "campaign_id": "P0-pure-noise-2",
+  "phase": 0,
+  "created_at": "2026-11-21T18:40:00+08:00",
+  "goal_id": "goal-9f25fdd7-56e0-485e-9940-809db5ede69b",
+  "public_question": "验收规则本身能不能被检验？——一套规则若不能稳定判死已知错误的引擎，它判出的『通过』就没有意义。",
+  "hard_core": [
+    "判别力闸门：同一套规则对 E0（正确）必须判 pass，对 E1（永远无发现）、E2（永远有发现）、E3（漏检机制 2–3）、E4（Bonferroni 只按 2 个机制）、E5（单侧 p）五个故意写错的引擎必须稳定判 fail；E0 在 200 replica 上的假失败率 < 10%。",
+    "FDR 闸门用精确二项容差（观测发现数 ≤ Binomial(R, 0.0492) 的单侧 95% 分位），不得再用 0.95 / 0.075 这类手调阈值。",
+    "正控必须对每个机制单独放信号（power_1/2/3 各 R 个世界），『悄悄不检验机制 2–3』的引擎必须被抓住。",
+    "预注册必须在数据生成前写入 history 链；result 必须引用冻结事件的 seq 与 hash。"
+  ],
+  "falsifiers": [
+    "若五个错误引擎中有任何一个完整规则通过率 > 20%，规则不合格，P0-0002 verdict=fail。",
+    "若正确引擎（E0）假失败率 ≥ 10%，规则过于苛刻，同样不合格。",
+    "若 m1/m2 置换校准或 KS 均匀性检查对 E5（p 值实现错误）无判别力，则蜕变套件仍不可信。"
+  ],
+  "deadline": "2026-11-28T23:59:59+08:00",
+  "budget": { "replicates": 1000, "worlds_total": 4000, "tokens": 300000, "wall_clock_s": 3600 },
+  "tasks": ["T-0004", "T-0005", "T-0006"],
+  "constraints": {
+    "no_post_hoc_tuning": "规则在数据前冻结并写入 history；跑完不许改阈值。",
+    "naming": "fdr_noise 字段沿用判卷 convention，但语义是世界级族错误率（FWER），报告中必须如实说明。"
+  },
+  "status": "partially_settled",
+  "settled_by": "Lead",
+  "settlement": {
+    "ref": "writing/P0-0002-settlement.json",
+    "ruling": "机制成立、规则不成立。判别矩阵让 E1–E5 五个故意写错的引擎全部被同一条规则判死；但冻结的阈值家族把正确引擎判死 25.9%，G6(c) 与被测引擎无关且注定失败，因此 P0-0002 的 verdict=fail 对引擎无信息量。",
+    "phase1_gate": "closed",
+    "why_not_settled": "问题得到半个答案：规则**可以被检验**这件事被证明了；但**可用的规则**还不存在，需要在 P0-0003 里重做阈值家族与 G5 协议。"
+  }
+}

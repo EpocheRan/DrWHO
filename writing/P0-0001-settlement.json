@@ -1,0 +1,32 @@
+{
+  "schema": "drwho.settlement.v1",
+  "campaign_id": "P0-pure-noise",
+  "probe_id": "P0-0001",
+  "settled_at": "2026-11-21T18:25:00+08:00",
+  "settled_by": "Lead",
+  "question": "当世界上不存在任何可检验关系时，DrWHO 的流程会不会自己造出发现？",
+  "answer": "引擎层面：不会。预注册运行 FDR=0.040（阈 0.075）、正控功效=0.935（阈 0.80），两项精确复现。规则层面：无法证明。预注册的验收规则被红队证明不可信——正确引擎假失败率 86.5%，残缺引擎通过率 56.5%，且 judge 不机械执行任何探针闸门。",
+  "numbers": {
+    "fdr_noise": 0.04,
+    "fdr_threshold": 0.075,
+    "fdr_95ci": [0.0174, 0.0773],
+    "power": 0.935,
+    "power_threshold": 0.8,
+    "m1_fdr": 0.06,
+    "m2_fdr": 0.075,
+    "m3_mismatches": 0,
+    "m4_agreement": 0.955
+  },
+  "redteam": {
+    "kill_id": "K-0001",
+    "verdict": "survive",
+    "fatal": 0,
+    "kill_rate": 0.45,
+    "recompute_diff": 0.0,
+    "independent_rerun": { "fdr": 0.065, "power": 0.935, "m4": 0.915, "full_rule_verdict": "fail" }
+  },
+  "ruling": "Phase 0 的预注册 verdict 为 pass，但该 pass 不作为校准证书引用。Phase 1 闸门未通过，须以新哈希重建蜕变套件（P0-0002）并给 judge 增加探针链机械校验后重跑。",
+  "debts": ["D-0001", "D-0002", "D-0003", "D-0004"],
+  "phase1_gate": "closed",
+  "one_pager": "writing/P0-0001-onepager.md"
+}

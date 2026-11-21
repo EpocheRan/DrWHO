@@ -1,14 +1,21 @@
 #!/usr/bin/env node
 /**
  * DrWHO deterministic judge.
- * Final authority on artifacts, types, write scopes and the history hash chain.
+ * Final authority on artifacts, types, write scopes, anchors and the history chain.
+ *
  * Usage: node scripts/judge.mjs [--task T-0001] [--root <workspace>]
+ *
+ * 设计原则（P0 修复后）：
+ *  1. 只验「可复算的事实」，不验自述字符串。
+ *  2. 锚定物缺失即失败——不再有 `if (existsSync)` 静默放行。
+ *  3. 局部校验（--task）不得覆写全局裁判报告。
+ *  4. 契约（schemas/）真正被加载执行，而不是摆设。
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import {
   ROOT, readJson, readJsonSafe, readText, sha256, canonical, walk, rel,
-  requireFields, isSha256,
+  requireFields, isSha256, validate, inside,
 } from './lib.mjs';
 
 const args = process.argv.slice(2);
@@ -23,19 +30,48 @@ function valueOf(flag) {
 
 const errors = [];
 const warnings = [];
-const counts = { evidence: 0, tools: 0, hypotheses: 0, tasks: 0, history: 0, sources: 0 };
+const counts = { evidence: 0, tools: 0, hypotheses: 0, tasks: 0, history: 0, sources: 0, probes: 0, commitments: 0, debts: 0, kills: 0, cracks: 0, reviews: 0, inferences: 0 };
 const errorsAt = (where, list) => list.forEach((m) => errors.push(`${where}: ${m}`));
 
 const manifest = readJsonSafe(path.join(WS, 'team', 'manifest.json')) || { roles: {} };
 const roleScopes = manifest.roles || {};
 
+const schemas = {
+  evidence: readJsonSafe(path.join(WS, 'schemas', 'evidence_passport.schema.json')),
+  hypothesis: readJsonSafe(path.join(WS, 'schemas', 'hypothesis.schema.json')),
+  tool: readJsonSafe(path.join(WS, 'schemas', 'tool_card.schema.json')),
+  task: readJsonSafe(path.join(WS, 'schemas', 'task_card.schema.json')),
+  commitment: readJsonSafe(path.join(WS, 'schemas', 'commitment.schema.json')),
+  debt: readJsonSafe(path.join(WS, 'schemas', 'debt.schema.json')),
+  kill: readJsonSafe(path.join(WS, 'schemas', 'kill.schema.json')),
+  crack: readJsonSafe(path.join(WS, 'schemas', 'crack.schema.json')),
+  review: readJsonSafe(path.join(WS, 'schemas', 'review.schema.json')),
+  inference: readJsonSafe(path.join(WS, 'schemas', 'inference.schema.json')),
+};
+for (const [name, schema] of Object.entries(schemas)) {
+  if (!schema) warnings.push(`schemas: ${name} schema is missing; falling back to field checks only`);
+}
+
+const registry = readJsonSafe(path.join(WS, 'tools', 'registry.json'));
+const registeredTools = new Set(registry && Array.isArray(registry.tools) ? registry.tools : []);
+
+/* ---------- history chain (parsed first: probes need frozen anchors) ---------- */
+const historyFile = path.join(WS, 'history', 'events.jsonl');
+const headFile = path.join(WS, 'history', 'HEAD.json');
+const historyLines = fs.existsSync(historyFile) ? readText(historyFile).split(/\r?\n/).filter(Boolean) : [];
+const historyEvents = [];
+historyLines.forEach((line, i) => {
+  try { historyEvents.push(JSON.parse(line)); } catch { historyEvents.push(null); }
+});
+
 /* ---------- evidence passports ---------- */
 const evidenceIndex = new Map();
 for (const file of walk(path.join(WS, 'evidence'), (p) => p.endsWith('.json'))) {
   counts.evidence++;
+  const where = rel(file, WS);
   const doc = readJsonSafe(file);
-  const where = rel(file);
   if (!doc) { errors.push(`${where}: invalid JSON`); continue; }
+  if (schemas.evidence) validate(schemas.evidence, doc, where, errors);
 
   requireFields(doc, ['claim_id', 'text_span', 'locator', 'source_type', 'reliability', 'credibility', 'status'], where, errors);
   if (doc.claim_id) evidenceIndex.set(doc.claim_id, doc);
@@ -43,9 +79,7 @@ for (const file of walk(path.join(WS, 'evidence'), (p) => p.endsWith('.json'))) 
   if (doc.text_span !== undefined && (typeof doc.text_span !== 'string' || doc.text_span.length === 0)) {
     errors.push(`${where}: text_span must be a non-empty verbatim span`);
   }
-  if (doc.locator) {
-    requireFields(doc.locator, ['url', 'fetched_at'], `${where}.locator`, errors);
-  }
+  if (doc.locator) requireFields(doc.locator, ['url', 'fetched_at'], `${where}.locator`, errors);
   if (!/^[A-F]$/.test(String(doc.reliability))) errors.push(`${where}: reliability must be A-F`);
   if (!(Number.isInteger(doc.credibility) && doc.credibility >= 1 && doc.credibility <= 6)) {
     errors.push(`${where}: credibility must be an integer 1-6`);
@@ -55,9 +89,29 @@ for (const file of walk(path.join(WS, 'evidence'), (p) => p.endsWith('.json'))) 
     if (!doc.recompute || !isSha256(doc.recompute.script_hash) || !isSha256(doc.recompute.result_hash)) {
       errors.push(`${where}: verified passport needs recompute.script_hash and recompute.result_hash`);
     }
+    // 蓝图 5.3：C 级（二手）只能当线索，D 级（三手/未溯源）只能进待验证队列。
+    if (!['primary_data', 'primary_text'].includes(doc.source_type)) {
+      errors.push(`${where}: verified passport must come from a primary source (got ${doc.source_type})`);
+    }
+    if (!['A', 'B'].includes(String(doc.reliability))) {
+      errors.push(`${where}: verified passport requires reliability A or B (got ${doc.reliability})`);
+    }
+    // 铁律 6：未登记工具不得产出证据。
+    if (!doc.tool_id) errors.push(`${where}: verified passport must name tool_id (unregistered tools may not produce evidence)`);
+    else if (!registeredTools.has(doc.tool_id)) errors.push(`${where}: tool_id ${doc.tool_id} is not registered in tools/registry.json`);
   }
   if (doc.source_type === 'llm_generated' && doc.status !== 'hypothesis') {
     errors.push(`${where}: llm_generated evidence must stay status="hypothesis"`);
+  }
+  if (doc.source_id) {
+    const sourceFile = path.join(WS, 'sources', `${doc.source_id}.json`);
+    if (!fs.existsSync(sourceFile)) errors.push(`${where}: source_id ${doc.source_id} has no sources/${doc.source_id}.json`);
+  }
+  // 矛盾必须进裂缝，不许取平均。
+  for (const cr of doc.contradictions || []) {
+    if (!fs.existsSync(path.join(WS, 'map', 'cracks', `${cr}.json`))) {
+      errors.push(`${where}: contradiction ${cr} has no map/cracks/${cr}.json — contradictions must be recorded as cracks`);
+    }
   }
 }
 
@@ -65,17 +119,19 @@ for (const file of walk(path.join(WS, 'evidence'), (p) => p.endsWith('.json'))) 
 const toolIds = new Set();
 for (const file of walk(path.join(WS, 'tools', 'cards'), (p) => p.endsWith('.json'))) {
   counts.tools++;
+  const where = rel(file, WS);
   const doc = readJsonSafe(file);
-  const where = rel(file);
   if (!doc) { errors.push(`${where}: invalid JSON`); continue; }
+  if (schemas.tool) validate(schemas.tool, doc, where, errors);
   requireFields(doc, ['tool_id', 'measures', 'level', 'inputs', 'outputs', 'validity_domain', 'known_failure_modes', 'calibration', 'calibrated_at', 'version'], where, errors);
-  if (doc.tool_id) toolIds.add(doc.tool_id);
+  if (doc.tool_id) {
+    if (!/^TOOL-[0-9]{4}$/.test(doc.tool_id)) errors.push(`${where}: tool_id must match ^TOOL-[0-9]{4}$`);
+    toolIds.add(doc.tool_id);
+  }
   if (!['A_new_data', 'B_reencoding', 'C_inference', 'D_verification'].includes(doc.level)) {
     errors.push(`${where}: level must be one of A_new_data/B_reencoding/C_inference/D_verification`);
   }
-  if (!doc.validity_domain || !doc.validity_domain.description) {
-    errors.push(`${where}: validity_domain.description is required`);
-  }
+  if (!doc.validity_domain || !doc.validity_domain.description) errors.push(`${where}: validity_domain.description is required`);
   if (!Array.isArray(doc.known_failure_modes) || doc.known_failure_modes.length === 0) {
     errors.push(`${where}: known_failure_modes must not be empty`);
   }
@@ -89,11 +145,15 @@ for (const file of walk(path.join(WS, 'tools', 'cards'), (p) => p.endsWith('.jso
       warnings.push(`${where}: tool is registered but not fully calibrated (cannot produce evidence)`);
     }
   }
+  if (doc.calibration_period && doc.validity_domain?.period &&
+      String(doc.calibration_period) === String(doc.validity_domain.period)) {
+    warnings.push(`${where}: calibration_period equals validity_domain.period (calibration data may overlap research data)`);
+  }
 }
 
-const registry = readJsonSafe(path.join(WS, 'tools', 'registry.json'));
 if (registry && Array.isArray(registry.tools)) {
   for (const id of registry.tools) {
+    if (!/^TOOL-[0-9]{4}$/.test(String(id))) errors.push(`tools/registry.json: "${id}" is not a valid tool_id`);
     if (!toolIds.has(id)) errors.push(`tools/registry.json: ${id} has no tool card`);
   }
 }
@@ -101,15 +161,24 @@ if (registry && Array.isArray(registry.tools)) {
 /* ---------- hypotheses ---------- */
 for (const file of walk(path.join(WS, 'hypotheses'), (p) => p.endsWith('.json'))) {
   counts.hypotheses++;
+  const where = rel(file, WS);
   const doc = readJsonSafe(file);
-  const where = rel(file);
   if (!doc) { errors.push(`${where}: invalid JSON`); continue; }
+  if (schemas.hypothesis) validate(schemas.hypothesis, doc, where, errors);
   requireFields(doc, ['hypothesis_id', 'type', 'statement', 'falsifiers', 'falsifier_hash'], where, errors);
   if (!['behavioral', 'institutional', 'data_artifact'].includes(doc.type)) {
     errors.push(`${where}: type must be behavioral/institutional/data_artifact`);
   }
   if (!Array.isArray(doc.falsifiers) || doc.falsifiers.length === 0) errors.push(`${where}: falsifiers must not be empty`);
-  if (!isSha256(doc.falsifier_hash)) errors.push(`${where}: falsifier_hash must be sha256:<64 hex>`);
+  if (!isSha256(doc.falsifier_hash)) {
+    errors.push(`${where}: falsifier_hash must be sha256:<64 hex>`);
+  } else if (Array.isArray(doc.falsifiers)) {
+    // 证伪条件在跑之前就 hash，事后改动必须被抓住（防 HARKing）。
+    const expected = sha256(canonical(doc.falsifiers));
+    if (doc.falsifier_hash !== expected) {
+      errors.push(`${where}: falsifier_hash does not match the falsifiers (conditions changed after freezing?)`);
+    }
+  }
   if (Array.isArray(doc.support_refs)) {
     for (const ref of doc.support_refs) {
       const ev = evidenceIndex.get(ref);
@@ -117,59 +186,147 @@ for (const file of walk(path.join(WS, 'hypotheses'), (p) => p.endsWith('.json'))
       else if (ev.status !== 'verified') errors.push(`${where}: support_ref "${ref}" is not verified`);
     }
   }
-  if (doc.statement_refs) {
-    errors.push(`${where}: statement_refs is forbidden — only verified evidence may support a hypothesis`);
-  }
+  if (doc.statement_refs) errors.push(`${where}: statement_refs is forbidden — only verified evidence may support a hypothesis`);
 }
 
 /* ---------- task cards + write scopes ---------- */
 const tasksDir = path.join(WS, 'team', 'tasks');
+const taskDocs = [];
 for (const file of walk(tasksDir, (p) => p.endsWith('.json'))) {
   const doc = readJsonSafe(file);
-  const where = rel(file);
-  if (!doc) { errors.push(`${where}: invalid JSON`); continue; }
+  if (!doc) { errors.push(`${rel(file, WS)}: invalid JSON`); continue; }
+  taskDocs.push({ file, doc });
+}
+const taskIds = new Set(taskDocs.map((t) => t.doc.task_id).filter(Boolean));
+
+/** 归一化写作用域：拒绝绝对路径与 '..' 穿越，按 POSIX 规则前缀比较。 */
+function normalizedScope(raw) {
+  const unix = String(raw).replace(/\\/g, '/');
+  if (unix.startsWith('/') || /^[A-Za-z]:/.test(unix)) return { ok: false, reason: 'absolute path' };
+  // 显式拒绝 '..'：path.posix.normalize 会把它消解成别的前缀（probes/../ledger/ → ledger/），
+  // 单靠 normalize 之后的 startsWith 检查会先报「越权」而掩盖「穿越」这个真实原因。
+  if (unix.split('/').includes('..')) return { ok: false, reason: 'contains a ".." segment' };
+  const norm = path.posix.normalize(unix);
+  if (norm === '..' || norm.startsWith('../') || norm.includes('/../')) return { ok: false, reason: 'escapes the workspace' };
+  return { ok: true, norm: norm.endsWith('/') ? norm : norm + '/' };
+}
+
+for (const { file, doc } of taskDocs) {
+  const where = rel(file, WS);
   if (taskFilter && doc.task_id !== taskFilter) continue;
   counts.tasks++;
+  if (schemas.task) validate(schemas.task, doc, where, errors);
   requireFields(doc, ['task_id', 'type', 'owner_role', 'state', 'acceptance', 'write_scopes'], where, errors);
 
   const allowed = roleScopes[doc.owner_role] || [];
-  for (const scope of doc.write_scopes || []) {
-    const ok = allowed.some((prefix) => String(scope).startsWith(prefix));
-    if (!ok) errors.push(`${where}: write scope "${scope}" is outside role ${doc.owner_role} (${allowed.join(', ') || 'none'})`);
+  if (!Array.isArray(doc.write_scopes) || doc.write_scopes.length === 0) {
+    errors.push(`${where}: write_scopes must be a non-empty array`);
+  } else {
+    for (const scope of doc.write_scopes) {
+      const n = normalizedScope(scope);
+      if (!n.ok) { errors.push(`${where}: write scope "${scope}" ${n.reason}`); continue; }
+      const ok = allowed.some((prefix) => n.norm === prefix || n.norm.startsWith(prefix));
+      if (!ok) errors.push(`${where}: write scope "${scope}" is outside role ${doc.owner_role} (${allowed.join(', ') || 'none'})`);
+    }
   }
+
   if (doc.state === 'done' && doc.acceptance?.verdict !== 'pass') {
     errors.push(`${where}: task is done but acceptance.verdict is not "pass"`);
+  }
+  if (doc.state === 'done') {
+    for (const out of doc.output_artifacts || []) {
+      if (!fs.existsSync(path.join(WS, out))) errors.push(`${where}: output artifact ${out} does not exist`);
+    }
+  }
+  for (const a of doc.input_artifacts || []) {
+    if (!a || typeof a.path !== 'string') continue;
+    const abs = path.join(WS, a.path);
+    if (!inside(WS, abs)) { errors.push(`${where}: input artifact ${a.path} is outside the workspace`); continue; }
+    if (!fs.existsSync(abs)) { errors.push(`${where}: input artifact ${a.path} does not exist`); continue; }
+    if (a.hash !== null && a.hash !== undefined && a.hash !== '') {
+      if (sha256(readText(abs)) !== a.hash) errors.push(`${where}: input artifact ${a.path} hash does not match its content`);
+    }
+  }
+  for (const dep of doc.blocked_by || []) {
+    if (!taskIds.has(dep)) errors.push(`${where}: blocked_by "${dep}" has no task card`);
   }
 }
 
 /* ---------- history hash chain ---------- */
-const historyFile = path.join(WS, 'history', 'events.jsonl');
-if (fs.existsSync(historyFile)) {
+if (!fs.existsSync(historyFile)) {
+  errors.push('history/events.jsonl: missing — the append-only ledger cannot be silently absent');
+}
+{
   let prev = 'GENESIS';
-  const lines = readText(historyFile).split(/\r?\n/).filter(Boolean);
-  lines.forEach((line, i) => {
+  historyLines.forEach((line, i) => {
     counts.history++;
-    let ev;
-    try { ev = JSON.parse(line); } catch { errors.push(`history/events.jsonl:${i + 1}: invalid JSON`); return; }
+    const ev = historyEvents[i];
+    if (!ev) { errors.push(`history/events.jsonl:${i + 1}: invalid JSON`); return; }
+    if (ev.seq !== i + 1) errors.push(`history/events.jsonl:${i + 1}: seq mismatch (${ev.seq})`);
     if (ev.prev_hash !== prev) errors.push(`history/events.jsonl:${i + 1}: prev_hash mismatch`);
-    const expected = sha256(prev + canonical({ seq: ev.seq, at: ev.at, type: ev.type, payload_hash: ev.payload_hash }));
+    if (ev.payload_path === undefined) errors.push(`history/events.jsonl:${i + 1}: missing payload_path`);
+    const body = ev.sig === 2
+      ? { seq: ev.seq, at: ev.at, type: ev.type, payload_path: ev.payload_path, payload_hash: ev.payload_hash }
+      : { seq: ev.seq, at: ev.at, type: ev.type, payload_hash: ev.payload_hash };
+    const expected = sha256(prev + canonical(body));
     if (ev.hash !== expected) errors.push(`history/events.jsonl:${i + 1}: hash mismatch`);
     if (ev.payload_path) {
       const payloadFile = path.join(WS, ev.payload_path);
-      if (fs.existsSync(payloadFile)) {
+      // 缺失即失败：锚定物被删/改名不能被静默接受。
+      if (!fs.existsSync(payloadFile)) {
+        errors.push(`history/events.jsonl:${i + 1}: anchored payload is missing (${ev.payload_path})`);
+      } else {
         const actual = sha256(readText(payloadFile));
         if (actual !== ev.payload_hash) errors.push(`history/events.jsonl:${i + 1}: payload_hash does not match ${ev.payload_path}`);
       }
     }
     prev = ev.hash;
   });
+
+  // 链头锚点：检测尾部截断（删掉最新事件后剩余链仍自洽）。
+  if (!fs.existsSync(headFile)) {
+    errors.push('history/HEAD.json: missing — chain head is not anchored (run node scripts/historian.mjs seal)');
+  } else {
+    const head = readJsonSafe(headFile);
+    if (!head) errors.push('history/HEAD.json: invalid JSON');
+    else {
+      if (head.count !== historyLines.length) errors.push(`history/HEAD.json: count ${head.count} != ${historyLines.length} events (truncated?)`);
+      if (head.head_hash !== prev) errors.push('history/HEAD.json: head_hash does not match the chain (truncated or rewritten?)');
+    }
+  }
+}
+
+/* ---------- ledger: commitments / debts ---------- */
+for (const file of walk(path.join(WS, 'ledger', 'commitments'), (p) => p.endsWith('.json'))) {
+  counts.commitments++;
+  const where = rel(file, WS);
+  const doc = readJsonSafe(file);
+  if (!doc) { errors.push(`${where}: invalid JSON`); continue; }
+  if (schemas.commitment) validate(schemas.commitment, doc, where, errors);
+  if (doc.status === 'settled' && !doc.settled_by) {
+    errors.push(`${where}: settled commitment needs settled_by (外部结算) — 自开自结不算结算`);
+  }
+  if (doc.status === 'settled' && !doc.settlement) errors.push(`${where}: settled commitment needs a settlement artifact`);
+  if (doc.deadline && Date.parse(doc.deadline) < Date.now() && doc.status === 'open') {
+    warnings.push(`${where}: commitment is past its deadline and still open`);
+  }
+}
+for (const file of walk(path.join(WS, 'ledger', 'debts'), (p) => p.endsWith('.json'))) {
+  counts.debts++;
+  const where = rel(file, WS);
+  const doc = readJsonSafe(file);
+  if (!doc) { errors.push(`${where}: invalid JSON`); continue; }
+  if (schemas.debt) validate(schemas.debt, doc, where, errors);
+  if (doc.status === 'closed' && !doc.closure) {
+    errors.push(`${where}: closed debt needs a closure record (what changed + proof)`);
+  }
 }
 
 /* ---------- sources ---------- */
 for (const file of walk(path.join(WS, 'sources'), (p) => p.endsWith('.json'))) {
   counts.sources++;
+  const where = rel(file, WS);
   const doc = readJsonSafe(file);
-  const where = rel(file);
   if (!doc) { errors.push(`${where}: invalid JSON`); continue; }
   requireFields(doc, ['url', 'fetched_at', 'source_status'], where, errors);
   if (!['fetched', 'blocked', 'snippet'].includes(doc.source_status)) {
@@ -177,20 +334,240 @@ for (const file of walk(path.join(WS, 'sources'), (p) => p.endsWith('.json'))) {
   }
 }
 
+/* ---------- probes: frozen design + recomputation from raw ---------- */
+/*
+ * 探针链是 Phase 0/1 全部结论的上游。这里强制：
+ *  - design 先冻结（design_hash 与 design 文件一致）；
+ *  - design.R / result.R / raw 世界数三者一致（不许 2 个世界冒充 1000）；
+ *  - 引擎源码必须存在且 script_hash 对得上（不许删掉源码跳过校验）；
+ *  - 文件名必须是 <probe_id>-result.json（不许借别人的 design/raw）；
+ *  - 正控按 class 逐机制重算功效（不许用池化均值掩盖某个机制失效）；
+ *  - 预注册锚点 frozen_seq/hash 必须真的在 history 链上。
+ * convention: probes/<probe_id>-{design,raw,result}.json + <probe_id>-engine.mjs，
+ * world.kind ∈ {noise, power}，可选的 world.class = "power_<k>"。
+ */
+for (const file of walk(path.join(WS, 'probes'), (p) => p.endsWith('-result.json'))) {
+  counts.probes++;
+  const where = rel(file, WS);
+  const result = readJsonSafe(file);
+  if (!result) { errors.push(`${where}: invalid JSON`); continue; }
+
+  requireFields(result, ['probe_id', 'alpha', 'R', 'fdr_noise', 'power', 'verdict', 'design_hash', 'result_hash', 'script_hash'], where, errors);
+  const probeId = result.probe_id;
+  if (!probeId) continue;
+  if (!/^[A-Z0-9-]+$/.test(String(probeId))) errors.push(`${where}: probe_id must be A-Z0-9-`);
+  if (path.basename(file) !== `${probeId}-result.json`) {
+    errors.push(`${where}: file name must be ${probeId}-result.json — a result may not borrow another probe's design/raw`);
+  }
+  if (!['pass', 'fail'].includes(result.verdict)) errors.push(`${where}: verdict must be pass/fail`);
+
+  const designPath = path.join(WS, 'probes', `${probeId}-design.json`);
+  const rawPath = path.join(WS, 'probes', `${probeId}-raw.json`);
+  const enginePath = path.join(WS, 'probes', `${probeId}-engine.mjs`);
+  const design = readJsonSafe(designPath);
+  const raw = readJsonSafe(rawPath);
+
+  if (!design) {
+    errors.push(`${where}: probes/${probeId}-design.json is missing — a result without a frozen design cannot be cited`);
+  } else {
+    const { design_hash, ...designBody } = design;
+    const expectedDesignHash = sha256(canonical(designBody));
+    if (design_hash !== expectedDesignHash) errors.push(`${where}: design_hash does not match probes/${probeId}-design.json`);
+    if (result.design_hash !== expectedDesignHash) errors.push(`${where}: result.design_hash does not match probes/${probeId}-design.json`);
+    if (typeof design.R !== 'number' || !Number.isInteger(design.R) || design.R < 1) errors.push(`${where}: design.R must be a positive integer`);
+    else if (result.R !== design.R) errors.push(`${where}: result.R ${result.R} != design.R ${design.R}`);
+  }
+
+  if (!raw) {
+    errors.push(`${where}: probes/${probeId}-raw.json is missing — declared numbers cannot be recomputed`);
+  } else {
+    if (result.result_hash !== sha256(canonical(raw))) {
+      errors.push(`${where}: result_hash does not match probes/${probeId}-raw.json`);
+    }
+    if (!fs.existsSync(enginePath)) {
+      errors.push(`${where}: probes/${probeId}-engine.mjs is missing — script_hash cannot be checked, and an unreproducible probe is not evidence`);
+    } else if (result.script_hash !== sha256(readText(enginePath))) {
+      errors.push(`${where}: script_hash does not match probes/${probeId}-engine.mjs`);
+    }
+
+    const alpha = design ? design.alpha : result.alpha;
+    const mechanisms = design ? design.n_mechanisms : undefined;
+    const R = design ? design.R : result.R;
+    const worlds = Array.isArray(raw.worlds) ? raw.worlds : [];
+    if (!worlds.length) errors.push(`${where}: raw.worlds is empty`);
+
+    let noiseN = 0, noiseDiscovered = 0, powerN = 0, powerDiscovered = 0, malformed = 0;
+    const powerClassTotals = new Map();
+    const powerClassOwn = new Map();
+    for (const world of worlds) {
+      const pValues = world && world.p_values;
+      if (!Array.isArray(pValues) || pValues.length === 0 || (mechanisms && pValues.length !== mechanisms) ||
+          pValues.some((p) => typeof p !== 'number' || !Number.isFinite(p) || p < 0 || p > 1)) {
+        malformed++;
+        continue;
+      }
+      const discovered = pValues.some((p) => p < alpha / pValues.length);
+      if (world.kind === 'noise') { noiseN++; if (discovered) noiseDiscovered++; }
+      else if (world.kind === 'power') {
+        powerN++;
+        if (discovered) powerDiscovered++;
+        if (typeof world.class === 'string') {
+          powerClassTotals.set(world.class, (powerClassTotals.get(world.class) || 0) + 1);
+          const m = /^power_(\d+)$/.exec(world.class);
+          if (m) {
+            const k = Number(m[1]);
+            if (k >= 1 && k <= pValues.length && pValues[k - 1] < alpha / pValues.length) {
+              powerClassOwn.set(k, (powerClassOwn.get(k) || 0) + 1);
+            }
+          }
+        }
+      } else malformed++;
+    }
+    if (malformed) errors.push(`${where}: ${malformed} world(s) have malformed kind/p_values`);
+
+    if (typeof R === 'number' && R > 0) {
+      if (!noiseN || !powerN) errors.push(`${where}: raw must contain both noise and power control worlds`);
+      if (noiseN !== R) errors.push(`${where}: ${noiseN} noise worlds but design.R is ${R}`);
+      if (powerClassTotals.size > 0) {
+        for (const [cls, n] of powerClassTotals) {
+          if (n !== R) errors.push(`${where}: class ${cls} has ${n} worlds but design.R is ${R}`);
+        }
+        const expectedPower = R * powerClassTotals.size;
+        if (powerN !== expectedPower) errors.push(`${where}: ${powerN} power worlds but expected ${expectedPower} (${powerClassTotals.size} classes x R)`);
+      } else if (powerN !== R) {
+        errors.push(`${where}: ${powerN} power worlds but design.R is ${R}`);
+      }
+    }
+
+    const acceptance = (design && design.acceptance) || {};
+    const fdrMax = typeof acceptance.fdr_noise_max === 'number' ? acceptance.fdr_noise_max : 0.075;
+    const powerMin = typeof acceptance.power_min === 'number' ? acceptance.power_min : 0.8;
+
+    if (noiseN && powerN) {
+      const fdr = noiseDiscovered / noiseN;
+      const power = powerDiscovered / powerN;
+      const TOL = 0.005;
+      if (!(Math.abs(fdr - result.fdr_noise) <= TOL)) errors.push(`${where}: fdr_noise declared ${result.fdr_noise} but raw recomputes ${fdr.toFixed(4)}`);
+      if (!(Math.abs(power - result.power) <= TOL)) errors.push(`${where}: power declared ${result.power} but raw recomputes ${power.toFixed(4)}`);
+      if (result.verdict === 'pass' && !(fdr <= fdrMax && power >= powerMin)) {
+        errors.push(`${where}: verdict "pass" but recomputed fdr=${fdr.toFixed(4)} power=${power.toFixed(4)} fails the frozen gates (fdr<=${fdrMax}, power>=${powerMin})`);
+      }
+      // 逐机制：某个机制悄悄失效不能用其他机制的平均值掩盖。
+      if (powerClassTotals.size > 0) {
+        const perMechanism = [];
+        for (const cls of powerClassTotals.keys()) {
+          const m = /^power_(\d+)$/.exec(cls);
+          if (!m) continue;
+          const k = Number(m[1]);
+          const hits = powerClassOwn.get(k) || 0;
+          const rate = hits / powerClassTotals.get(cls);
+          perMechanism.push({ k, rate });
+          if (rate < powerMin) {
+            errors.push(`${where}: mechanism ${k} own-signal power ${rate.toFixed(3)} < ${powerMin} (coverage-broken engine)`);
+          }
+        }
+        if (result.verdict === 'pass' && perMechanism.some((m) => m.rate < powerMin)) {
+          errors.push(`${where}: verdict "pass" but a per-mechanism power gate failed`);
+        }
+      }
+    }
+
+    // 预注册锚点：必须真的在链上，不能被删、不能被截断掉。
+    const hasFrozen = result.frozen_seq !== undefined || result.frozen_hash !== undefined;
+    if (hasFrozen) {
+      if (typeof result.frozen_seq !== 'number' || !isSha256(result.frozen_hash)) {
+        errors.push(`${where}: frozen_seq / frozen_hash are malformed`);
+      } else {
+        const anchor = historyEvents.find((ev) => ev && ev.seq === result.frozen_seq);
+        if (!anchor) errors.push(`${where}: frozen_seq ${result.frozen_seq} is not in history/events.jsonl`);
+        else {
+          if (anchor.hash !== result.frozen_hash) errors.push(`${where}: frozen_hash does not match history event seq ${result.frozen_seq}`);
+          if (anchor.payload_path !== rel(designPath, WS)) {
+            errors.push(`${where}: history seq ${result.frozen_seq} anchors ${anchor.payload_path}, not the probe design`);
+          }
+        }
+      }
+    } else if (design && design.frozen_required === true) {
+      errors.push(`${where}: design requires a pre-registration anchor but result.frozen_seq/frozen_hash are missing`);
+    } else {
+      warnings.push(`${where}: probe has no pre-registration anchor (legacy; new probes must set frozen_seq/frozen_hash)`);
+    }
+  }
+}
+
+/* ---------- kills / cracks / reviews / inferences ---------- */
+for (const file of walk(path.join(WS, 'kills'), (p) => /^K-[0-9]{4}\.json$/.test(path.basename(p)))) {
+  counts.kills++;
+  const where = rel(file, WS);
+  const doc = readJsonSafe(file);
+  if (!doc) { errors.push(`${where}: invalid JSON`); continue; }
+  if (schemas.kill) validate(schemas.kill, doc, where, errors);
+  requireFields(doc, ['kill_id', 'target', 'verdict', 'findings'], where, errors);
+  if (!['kill', 'survive'].includes(doc.verdict)) errors.push(`${where}: verdict must be kill/survive`);
+  if (!doc.checks) {
+    warnings.push(`${where}: legacy kill card without the four checks (artifact/placebo/ICM/direction); new cards must set schema_version 2`);
+  }
+}
+
+for (const file of walk(path.join(WS, 'map', 'cracks'), (p) => p.endsWith('.json'))) {
+  counts.cracks++;
+  const where = rel(file, WS);
+  const doc = readJsonSafe(file);
+  if (!doc) { errors.push(`${where}: invalid JSON`); continue; }
+  if (schemas.crack) validate(schemas.crack, doc, where, errors);
+}
+
+for (const file of walk(path.join(WS, 'writing', 'review'), (p) => p.endsWith('.json'))) {
+  counts.reviews++;
+  const where = rel(file, WS);
+  const doc = readJsonSafe(file);
+  if (!doc) { errors.push(`${where}: invalid JSON`); continue; }
+  if (schemas.review) validate(schemas.review, doc, where, errors);
+  if (doc.reader_is_author === true) errors.push(`${where}: reader must not be the author`);
+}
+
+for (const file of walk(path.join(WS, 'inferences'), (p) => p.endsWith('.json'))) {
+  counts.inferences++;
+  const where = rel(file, WS);
+  const doc = readJsonSafe(file);
+  if (!doc) { errors.push(`${where}: invalid JSON`); continue; }
+  if (schemas.inference) validate(schemas.inference, doc, where, errors);
+  if (Array.isArray(doc.premises) && doc.derivation_hash) {
+    const expected = sha256(canonical({ premises: doc.premises, conclusion: doc.conclusion }));
+    if (doc.derivation_hash !== expected) {
+      errors.push(`${where}: derivation_hash does not match premises+conclusion (derivation chain changed?)`);
+    }
+  }
+}
+
+/* ---------- board ---------- */
+const board = readJsonSafe(path.join(WS, 'team', 'board.json'));
+if (!board) {
+  errors.push('team/board.json: missing or invalid JSON');
+} else {
+  requireFields(board, ['campaign_id', 'goal_id', 'tasks'], 'team/board.json', errors);
+  if (!board.goal_id) errors.push('team/board.json: goal_id must not be null — 一轮 campaign = 一个 goal');
+  for (const id of board.tasks || []) {
+    if (!taskIds.has(id)) errors.push(`team/board.json: task "${id}" has no card in team/tasks/`);
+  }
+}
+
 /* ---------- report ---------- */
+const reportFor = taskFilter ? `report.${taskFilter}` : 'report';
 const report = {
   schema: 'drwho.judge_report.v1',
   at: new Date().toISOString(),
   workspace: WS === ROOT ? '.' : WS,
+  scope: taskFilter ? `task:${taskFilter}` : 'workspace',
   status: errors.length === 0 ? 'pass' : 'fail',
   counts,
   errors,
   warnings,
 };
 fs.mkdirSync(path.join(WS, 'judge'), { recursive: true });
-fs.writeFileSync(path.join(WS, 'judge', 'report.json'), JSON.stringify(report, null, 2) + '\n', 'utf8');
+fs.writeFileSync(path.join(WS, 'judge', `${reportFor}.json`), JSON.stringify(report, null, 2) + '\n', 'utf8');
 
-console.log(`judge: ${report.status.toUpperCase()}  evidence=${counts.evidence} tools=${counts.tools} hypotheses=${counts.hypotheses} tasks=${counts.tasks} history=${counts.history} sources=${counts.sources}`);
+console.log(`judge: ${report.status.toUpperCase()}  scope=${report.scope}  evidence=${counts.evidence} tools=${counts.tools} hypotheses=${counts.hypotheses} tasks=${counts.tasks} history=${counts.history} sources=${counts.sources} probes=${counts.probes} commitments=${counts.commitments} debts=${counts.debts} kills=${counts.kills} cracks=${counts.cracks} reviews=${counts.reviews} inferences=${counts.inferences}`);
 for (const w of warnings) console.log('  warn  ' + w);
 for (const e of errors) console.log('  error ' + e);
 process.exit(errors.length === 0 ? 0 : 1);

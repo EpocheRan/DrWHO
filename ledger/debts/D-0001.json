@@ -1,0 +1,47 @@
+{
+  "schema": "drwho.debt.v1",
+  "debt_id": "D-0001",
+  "type": "tool_gap",
+  "title": "judge 能查格式、不能查实质：四个盲点",
+  "opened_at": "2026-11-21T17:56:00+08:00",
+  "opened_by": "Lead",
+  "statement": "负向测试显示 judge 能抓住 14/14 类结构性错误（字段缺失、跨目录写、断链、类型洗白等），但有 4 类攻击保持绿灯。判卷器目前校验的是『形状』，不是『事实』。",
+  "evidence_refs": [
+    "scripts/test-judge.mjs",
+    "judge/negative-tests.json（leak-* 四项，exit 0）"
+  ],
+  "blind_spots": [
+    {
+      "id": "leak-fake-recompute-hash",
+      "what": "recompute.script_hash / result_hash 只校验 sha256 格式，不校验它是否真对应一次本地重算。",
+      "why_dangerous": "伪造两个 64 位十六进制串即可把 Statement 洗成 verified Evidence。",
+      "possible_fix": "要求结果文件存在且其哈希等于 result_hash；脚本路径存在且其文件哈希等于 script_hash。"
+    },
+    {
+      "id": "leak-fabricated-span",
+      "what": "text_span 只要求非空字符串，不校验它是否真的出现在 sources/ 对应原文里。",
+      "why_dangerous": "『引用必须锚定原文』这条规则完全没有被强制执行；编造逐字片段可以过判卷。",
+      "possible_fix": "护照的 locator 指向 sources/ 中的文件，judge 用 includes() 校验 text_span 是原文子串。"
+    },
+    {
+      "id": "leak-absolute-path",
+      "what": "工件内容不做本机路径/密钥扫描。",
+      "why_dangerous": "发布仓库或换机器时泄露环境信息；与 C-0001 的『可迁移』目标冲突。",
+      "possible_fix": "judge 对扫描到的工件文本做盘符与用户目录模式检查，命中即 fail。"
+    },
+    {
+      "id": "leak-credibility-semantics",
+      "what": "Admiralty 分级只校验取值域（A–F / 1–6），不校验与 source_type 的一致性。",
+      "why_dangerous": "三手来源可标成最高可信度；分级失去信息，只剩装饰。",
+      "possible_fix": "为 source_type × reliability × credibility 建允许矩阵，越界即 fail。"
+    }
+  ],
+  "impact": "Phase 0 不受影响（不产出 Evidence）。但 Phase 1 一旦开始产出证据护照，后两个盲点会让证据链失去意义。",
+  "status": "open",
+  "owner_role": "Toolsmith",
+  "resolution_criteria": [
+    "每个盲点至少有一个 judge 规则或独立校验脚本覆盖",
+    "新增规则加入 scripts/test-judge.mjs，对应 case 从 leak 变为 must-fail",
+    "负向测试仍保持 0 误报"
+  ]
+}

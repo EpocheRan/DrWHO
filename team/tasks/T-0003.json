@@ -1,0 +1,38 @@
+{
+  "schema": "drwho.task_card.v1",
+  "task_id": "T-0003",
+  "type": "write",
+  "summary": "结算 Phase 0：跑 judge、写一页纸、记账、更新 goal",
+  "owner_role": "Lead",
+  "state": "done",
+  "input_artifacts": [
+    {
+      "path": "probes/P0-0001-result.json",
+      "hash": "sha256:71203f8171514793c4d89e1fe141a8d16baf962780fdc922810da4439514285f"
+    },
+    {
+      "path": "kills/K-0001.json",
+      "hash": "sha256:473119dd028e5637abd64dc62e928e5de4aed238d694c1d6ea636fc653869729"
+    }
+  ],
+  "output_artifacts": [
+    "writing/P0-0001-onepager.md"
+  ],
+  "acceptance": {
+    "kind": "deterministic",
+    "spec": "node scripts/judge.mjs exit 0；writing/P0-0001-onepager.md 含 FDR/功效/红队结论/未结算债四项",
+    "verdict": "pass"
+  },
+  "blocked_by": [
+    "T-0002"
+  ],
+  "write_scopes": [
+    "writing/"
+  ],
+  "budget": {
+    "tokens": 50000,
+    "wall_clock_s": 600,
+    "tool_calls": 15
+  },
+  "rejections": []
+}

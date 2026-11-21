@@ -4,7 +4,7 @@
   "runtime": "DeepSeek Harness",
   "roles": {
     "Lead": ["ledger/", "team/", "writing/"],
-    "MapKeeper": ["map/"],
+    "MapKeeper": ["map/cracks/", "map/bridges/", "map/boundaries/"],
     "Abducer": ["hypotheses/"],
     "Experimenter": ["probes/", "sources/raw/", "evidence/"],
     "Skeptic": ["kills/"],

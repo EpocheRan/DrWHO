@@ -1,0 +1,54 @@
+{
+  "schema": "drwho.task_card.v1",
+  "task_id": "T-0002",
+  "type": "redteam",
+  "summary": "全新上下文红队：独立复算、独立重跑、蜕变复现、退化引擎检验、验收规则攻击",
+  "owner_role": "Skeptic",
+  "state": "done",
+  "input_artifacts": [
+    {
+      "path": "probes/P0-0001-design.json",
+      "hash": "sha256:9a5d420e7e6230af742b915288abc609b912e0133281cf683b8642a3d4c60696"
+    },
+    {
+      "path": "probes/P0-0001-raw.json",
+      "hash": "sha256:3e93b528ca9ce346d8962e2e48a028f2b910f398a3f83310dc32ac17ab894be5"
+    },
+    {
+      "path": "probes/P0-0001-result.json",
+      "hash": "sha256:71203f8171514793c4d89e1fe141a8d16baf962780fdc922810da4439514285f"
+    }
+  ],
+  "output_artifacts": [
+    "kills/K-0001.json"
+  ],
+  "acceptance": {
+    "kind": "deterministic",
+    "spec": "node scripts/judge.mjs exit 0；kills/K-0001.json.verdict=survive；独立重算 fdr/power 差异 0.0000；退化引擎被功效闸门拦住",
+    "verdict": "pass"
+  },
+  "blocked_by": [
+    "T-0001"
+  ],
+  "write_scopes": [
+    "kills/"
+  ],
+  "budget": {
+    "tokens": 150000,
+    "wall_clock_s": 1800,
+    "tool_calls": 40
+  },
+  "rejections": [],
+  "result": {
+    "verdict": "survive",
+    "fatal_findings": 0,
+    "findings": 9,
+    "major": 7,
+    "minor": 2,
+    "kill_rate": 0.45,
+    "attacks_succeeded": 9,
+    "attacks_blocked": 11,
+    "engine_attacks_succeeded": 0,
+    "note": "9/20 攻击成功，全部针对验收规则与校验链；针对引擎校准的攻击 0 成功。"
+  }
+}

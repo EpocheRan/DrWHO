@@ -8,7 +8,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { ROOT, readJson, readJsonSafe, walk } from './lib.mjs';
+import { ROOT, readJson, readJsonSafe, walk, inside } from './lib.mjs';
 
 const [command, arg] = process.argv.slice(2);
 const cardsDir = path.join(ROOT, 'tools', 'cards');
@@ -25,7 +25,17 @@ function saveRegistry(registry) {
 }
 
 function cardPath(toolId) {
-  return path.join(cardsDir, `${toolId}.json`);
+  // 防路径穿越：tool_id 是文件名的一部分，必须先验形再拼接。
+  if (!/^TOOL-[0-9]{4}$/.test(String(toolId))) {
+    console.error(`refused: tool_id "${toolId}" must match ^TOOL-[0-9]{4}$`);
+    process.exit(2);
+  }
+  const target = path.join(cardsDir, `${toolId}.json`);
+  if (!inside(cardsDir, target)) {
+    console.error('refused: resolved card path escapes tools/cards/');
+    process.exit(2);
+  }
+  return target;
 }
 
 function problems(card) {
@@ -70,6 +80,10 @@ function register(payloadArg) {
   if (!payloadArg) { console.error('usage: node scripts/registry.mjs register <card.json>'); process.exit(2); }
   const payloadFile = path.resolve(payloadArg);
   const card = readJson(payloadFile);
+  if (!/^TOOL-[0-9]{4}$/.test(String(card.tool_id || ''))) {
+    console.error(`refused: tool_id "${card.tool_id}" must match ^TOOL-[0-9]{4}$`);
+    process.exit(2);
+  }
   const issues = problems(card);
   if (issues.length) {
     issues.forEach((i) => console.error(`  - ${i}`));

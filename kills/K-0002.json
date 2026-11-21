@@ -1,0 +1,283 @@
+{
+  "schema": "drwho.kill.v1",
+  "kill_id": "K-0002",
+  "target": "P0-0002",
+  "campaign_id": "P0-pure-noise-2",
+  "task_id": "T-0005",
+  "verdict": "survive",
+  "verdict_basis": "The Experimenter's failure diagnosis survives the red team: all three root causes are independently verified, including two that I reproduced from scratch (G5 under-power at B=99; the m1 contamination of the G4 sample). The frozen run's own numbers are authentic: all 4000 worlds regenerate bit-identically from raw[].seed with the documented generator, and the G1/G2/G3/G4/G5 numbers and the entire E0-E5 discrimination matrix recompute exactly from an independently re-typed pipeline. The pre-registration anchor holds within the repository (payload hash, design_hash, event chain, mtime ordering). BUT the diagnosis conceals nothing about the rule's worst defects only partially: the frozen acceptance rule is structurally unsatisfiable (G6c is engine-independent and measures 0.259 > 0.10, so no engine can ever pass; 'verdict=fail' therefore carries no information about the engine), the G5 gate rewards a non-independent copy implementation, the gate family cannot certify the frozen alpha/3 Bonferroni (several threshold-only wrong engines pass G1-G5), and G3/G4/G5/G6 are not bound to raw or checked by judge.mjs (self-attested). Two of the Experimenter's own evidence statements are quantitatively wrong or unverifiable: P2-F1 misstates the boundary band (2.1% of power worlds, not 20%; the dominant G5 disagreements are Monte-Carlo variance on deep-signal worlds, 218/260), and P2-F4's claimed 100-seed diagnostic cannot be regenerated from any committed artifact and contradicts generated_from='no new data generated' (the mechanism itself is real and I reproduced its magnitude). So: failure diagnosis credible (survive); the rule is not a certificate and P0-0002's fail must be read as a statement about the rule, not about the engine.",
+  "skeptic": {
+    "role": "Skeptic (red team), second red team on P0-0002",
+    "context": "fresh subagent context; inherited only the prompt and kills/K-0001.json; no shared context with the Experimenter",
+    "independence": "own re-typed world generator, PRNG, transforms, permutation-null implementation and KS gate code; no import of probes/P0-0002-engine.mjs; independent log-factorial binomial quantile; special functions re-typed and spot-checked against closed forms and the normal limit",
+    "known_independence_gap": "same model family / same vendor route as the Experimenter: fresh context and independent implementation are the only independence achieved (see ledger/debts/D-0002)"
+  },
+  "diagnosis_recheck": {
+    "g5_root_cause": {
+      "diagnosis_claim": "P2-F1: G5's B=99 Monte-Carlo permutation implementation is underpowered at the frozen alpha/3 threshold; minimum attainable p = 1/100 = 0.01 and the decision rule can only accept count = 0; the gate therefore measures the Monte-Carlo budget, not the engine.",
+      "verdict": "confirmed_with_quantitative_correction",
+      "what_holds": [
+        "Mechanism verified from the frozen code and reproduced numerically: p_perm = (1+count)/(B+1), threshold 1/60; (1+1)/100 = 0.02 > 1/60, so only count = 0 discovers; the per-mechanism level actually available to the permutation decision is 0.01 = 60% of the frozen 1/60, exact under the null by exchangeability P(count=0)=1/(B+1).",
+        "A raw-p-value-only model of G5 (with the correct conditional-permutation semantics: non-signal mechanisms rank-uniform P=(m+1)/(B+1); the one signal mechanism q(p)=P(|perm-null t|>=|t_ref(p)|), measured perm-null mean/sd 0.32/0.957) predicts agreement 0.9231 vs the measured 0.927, and 2626.8 predicted permutation discoveries vs 2583 measured; the disagreement direction is systematic: on the 3000 power worlds the t test discovers 2811 vs permutation 2555, with 260 t-only vs 4 perm-only; on noise 22 t-only vs 6 perm-only.",
+        "The gate is systematically one-sided against the correct engine, which is why E0 fails G5 in 200/200 replicas; an honest independent implementation at the frozen B cannot reach 0.95 on this data (measured 0.927).",
+        "My B-sweep model (anchored at the validated B=99 point) predicts agreement 0.9586 at B=199, 0.9607 at B=299, 0.9671 at B=599, 0.9693 at B=999: the diagnosis's 'B >= 600/999' is sufficient but not minimal; the 0.95 crossing is near B~150-200 in the model."
+      ],
+      "what_is_wrong": [
+        "P2-F1 says the boundary band p in (0.01,0.0167) is 'about 20% of the 0.08-effect power worlds'. From raw it is 62/3000 = 2.1% of power worlds (own-mechanism hits minus own p<0.01: 21+27+14). The band explains 42 of the 260 power t-only disagreements (16.2%); the remaining 218 (83.8%) are worlds with own p < 0.01 where P(count=0)=(1-p)^99 is still well below 1 - i.e. finite-B Monte-Carlo variance on deep-signal worlds, not the boundary band. The conclusion (underpowered at B=99) and the fix direction stand; the stated causal magnitude does not.",
+        "The strict '<' comparison combined with the 1/(B+1) grid means the achievable per-mechanism level is a multiple of 1/(B+1) strictly below 1/60; with 60 | (B+1) the grid contains exactly 1/60 but strict comparison excludes it. My model shows making the comparison inclusive at B=299 (B+1=300) yields 0.9637 vs 0.9607 - a small gain; the binding fix is B, not the comparator."
+      ],
+      "evidence": {
+        "measured_G5": { "agreement": 0.927, "matches": 3708, "worlds": 4000, "t_discoveries": 2855, "perm_discoveries": 2583 },
+        "measured_decomposition": { "noise": { "t": 44, "perm": 28, "both": 22, "tOnly": 22, "permOnly": 6 }, "power": { "t": 2811, "perm": 2555, "both": 2551, "tOnly": 260, "permOnly": 4 } },
+        "model_B_sweep_predicted_agreement": [ { "B": 99, "agreement": 0.9231, "perm_discoveries": 2626.8 }, { "B": 199, "agreement": 0.9586 }, { "B": 299, "agreement": 0.9607 }, { "B": 599, "agreement": 0.9671 }, { "B": 999, "agreement": 0.9693 } ],
+        "band": { "power_worlds_in_band": 62, "fraction_of_power_worlds": 0.0207, "t_only_disagreements_in_band": 42, "fraction_of_t_only": 0.1615, "t_only_deep_p_below_0p01": 218 }
+      },
+      "residual_risk": "the q(p) mapping and the measured perm-null moments are approximations; the model matched the measured agreement at B=99 to 0.004, so the B projections should be good to about +/-0.01."
+    },
+    "family_overstrict": {
+      "diagnosis_claim": "P2-F2/P2-F3: the three null-count gates at one-sided 95% and the six KS tests at 0.01 have a union false-failure probability far above the frozen 10% criterion; design_stage_analysis already recorded 16.5% a priori; measured 27% excluding G5.",
+      "verdict": "confirmed",
+      "what_holds": [
+        "Arithmetic is decisive and pre-registered: a-priori union of G1 (0.0393), G3 (0.0770) and G4 (0.0585) is 0.165 > 0.10 before any data. The frozen design therefore cannot satisfy its own G6(c) criterion even for a perfect engine; the 'fail' verdict on that criterion is guaranteed, not measured.",
+        "My independent replica run (85 fresh replicas, frozen replica-seed formula, G5 skipped because it cannot change G1/G3/G4) reproduces the diagnosis magnitude: G1 7/85 = 8.2%, G3 10/85 = 11.8%, G4 8/85 = 9.4%, union G1|G3|G4 = 22/85 = 25.9% (second identical run, 91 replicas: 7.7%, 12.1%, 11.0%, family 26.4%). The diagnosis reports 9/200 (4.5%), 21/200 (10.5%), 30/200 (15.0%), family 54/200 = 27%.",
+        "Even removing G4 (the diagnosed contamination), G1|G3 alone fail 16/85 = 18.8% of replicas, still almost twice the 10% criterion: the family-over-strictness is not only G4's fault.",
+        "G2 never failed in any replica (0/85), consistent with the design's 'effectively 0'."
+      ],
+      "what_is_wrong": [
+        "The one discrepancy: my G1 replica failure rate is 7/85=8.2% (pooled over two nested runs 7/91=7.7%) against the design's a-priori 3.93% and the diagnosis's 4.5%; at n=91 that is about a 2-sigma anomaly and does not change the conclusion, but the design's a-priori G1 false-failure figure is not confirmed at the replica level (recorded as an open question)."
+      ],
+      "evidence": {
+        "design_stage_analysis": { "G1_false_fail": 0.0393, "G3_false_fail": 0.0770, "G4_false_fail": 0.0585, "implied_union": 0.1652 },
+        "my_replicas_85": { "G1": "7/85=0.082", "G3": "10/85=0.118", "G4": "8/85=0.094", "family": "22/85=0.259", "family_without_G4": "16/85=0.188", "G2": "0/85" },
+        "my_replicas_91_previous_run": { "G1": 0.077, "G3": 0.121, "G4": 0.110, "family": 0.264 }
+      }
+    },
+    "g4_m1_contamination": {
+      "diagnosis_claim": "P2-F4: the m1 within-unit time permutation of y preserves every unit mean of y, and pooled OLS has no unit fixed effects, so the between-unit component of the 0.08 positive-control signal survives the permutation; the 3000-power-value m1 sample is not a true null and the KS test at n=3000 detects it. Claimed per-test m1 KS failure 12/300 = 4.0% vs m2 2/300 = 0.67%, giving overall G4 ~12-15%.",
+      "verdict": "confirmed_mechanism_and_magnitude / evidence_provenance_fails",
+      "what_holds": [
+        "The non-null mechanism is real and I measured it on regenerated worlds: for the own-signal class the within-unit permutation randomization of the t statistic has mean +0.340 / +0.319 / +0.310 (mechanisms 1/2/3) instead of 0, conditional sd 0.95-0.96 instead of the t-reference 1.0, and a world-to-world sd of that conditional mean of ~0.29. The two-sided p-value CDF drifts positive by up to 0.0086 (model) / up to 0.019 (empirical own-class CDF of the frozen run, 1000 values, within binomial noise).",
+        "The m1-vs-m2 asymmetry is reproduced: in my 85 replicas the six per-test KS failures are m1: mech1 0, mech2 4, mech3 3 (7/255 = 2.75%) and m2: mech1 0, mech2 1, mech3 0 (1/255 = 0.39%); the diagnosis claims 4.0% vs 0.67%. The ordering and rough magnitudes agree.",
+        "The overall G4 gate failure in replicas is 8/85 = 9.4% (diagnosis 30/200 = 15.0%); a KS-uniformity calibration simulation (4000 true-uniform samples of n=3000) gives a 0.00825 false-reject rate vs the nominal 0.01, so the G4 excess is not a KS implementation bug - it comes from the non-uniform m1 sample.",
+        "The frozen main run itself passes G4 comfortably (six KS p = 0.999, 0.670, 0.816, 0.494, 0.648, 0.753); the contamination is a replica-level false-failure inflation, not a failure of the frozen run's G4 verdict."
+      ],
+      "what_is_wrong": [
+        "P2-F4 says its evidence is a diagnostic on '100 fresh replica seeds (same replica seed formula...), the m1 KS tests fail at 12/300'. No such diagnostic artifact is committed, and the diagnosis declares generated_from='probes/P0-0002-{suite,result,frozen}.json only; no new data generated for this diagnosis'. The quoted 12/300 and 2/300 are therefore unverifiable statements, not recomputed evidence (violates the workspace rule that unverified language cannot be evidence). The mechanism and magnitude are confirmed only because I regenerated the replicas myself.",
+        "Its statement 'about 2.5% per test once m1 and m2 are pooled' is arithmetically inconsistent with its own 12/300 and 2/300 (pooled 14/600 = 2.33%, i.e. the union over six tests would be ~13%, not the quoted 15%; the observed 15% then needs positive dependence between the six tests). Minor."
+      ],
+      "evidence": {
+        "measured_perm_null_moments": [ { "mechanism": 1, "mean_t_perm": 0.340, "sd_t_perm": 0.953, "sd_of_world_mean": 0.292 }, { "mechanism": 2, "mean_t_perm": 0.319, "sd_t_perm": 0.964, "sd_of_world_mean": 0.292 }, { "mechanism": 3, "mean_t_perm": 0.310, "sd_t_perm": 0.959, "sd_of_world_mean": 0.299 } ],
+        "per_test_ks_failures_my_85_replicas": { "m1_mech1": 0, "m1_mech2": 4, "m1_mech3": 3, "m2_mech1": 0, "m2_mech2": 1, "m2_mech3": 0 },
+        "ks_calibration_false_reject_rate": 0.00825
+      }
+    }
+  },
+  "recomputed": {
+    "method": "retyped generator + transforms + cross implementation from the frozen design text and the documented algorithm; world data regenerated from raw.worlds[].seed; all special functions re-typed and spot-checked (twoSidedTP closed forms for df=1/2; normal limit at df=2398 to 7.6e-5; Kolmogorov critical values 1.628->0.00998 and 1.358->0.05003). The binomial quantile was computed with an independent log-factorial direct summation, not with the engine's incomplete-beta.",
+    "world_regeneration": { "seeds_checked": 4000, "seed_mismatches": 0, "kind_class_mismatches": 0, "max_abs_p_diff_vs_raw": 0, "bit_identical_baseline_p": true },
+    "G1_exact_binomial": {
+      "k_G1_recomputed_exact_p0": 61, "k_G1_recomputed_rounded_0p0492": 61, "frozen_k_G1": 61,
+      "p0_exact": 0.04917129629629646,
+      "cdf_at_60": 0.9476906132301613, "cdf_at_61": 0.9607421369979465, "tail_at_61": 0.03925786300205347,
+      "design_cdf_at_61": 0.9607421369968143, "design_tail_at_61": 0.03925786300318568,
+      "matches_design": true,
+      "noise_discoveries": 44, "n_noise": 1000, "passes": true,
+      "conclusion": "61 is genuinely computed as the smallest k with Binomial(1000,p0) CDF >= 0.95; it is not a hand-tuned constant (the same quantile is obtained for both the exact and the rounded p0)."
+    },
+    "G2": { "power_1": { "hits": 931, "rate": 0.931 }, "power_2": { "hits": 935, "rate": 0.935 }, "power_3": { "hits": 941, "rate": 0.941 }, "passes": true, "matches_suite": true },
+    "G3": { "m1_noise_discoveries": 60, "m2_noise_discoveries": 49, "threshold": 61, "passes": true, "matches_suite": true },
+    "G4": {
+      "recomputed_ks": [
+        { "transform": "m1", "mechanism": 1, "D": 0.006932803689200018, "p": 0.9986837741775718 },
+        { "transform": "m1", "mechanism": 2, "D": 0.013203903150180496, "p": 0.6696208910785932 },
+        { "transform": "m1", "mechanism": 3, "D": 0.01155426420801374, "p": 0.8159355313427981 },
+        { "transform": "m2", "mechanism": 1, "D": 0.015145034357943399, "p": 0.4940376022482711 },
+        { "transform": "m2", "mechanism": 2, "D": 0.013441871819387108, "p": 0.6475923237391114 },
+        { "transform": "m2", "mechanism": 3, "D": 0.012286535515139585, "p": 0.7532215640107575 }
+      ],
+      "matches_suite_bit_for_bit": true,
+      "passes": true
+    },
+    "G5": { "agreement": 0.927, "matches": 3708, "worlds": 4000, "t_discoveries": 2855, "perm_discoveries": 2583, "matches_suite_exactly": true, "passes": false },
+    "result_fields": { "fdr_noise_declared": 0.044, "fdr_noise_recomputed": 0.044, "power_declared": 0.937, "power_recomputed": 0.937, "power_discoveries": 2811 },
+    "hashes": {
+      "design_file_sha256": "sha256:f078ca601b851d8aad4ae62c0edd63962803b071158d37b70ea95ea174ad42bb",
+      "design_hash_recomputed": "sha256:f9eb183ecf41154a56292cd15aa3f56371aeb780974140cf2f1b4b7427dfa467",
+      "engine_sha256": "sha256:91e6637b610c417c58c9dc2f2e219d2dfb6adbbe14e2fe090f4ea67572257bf7",
+      "raw_sha256": "sha256:b6f5ef23229924be0cf61b87ebe37c88fd81113063ef70f707ba4b6dab9c72ea",
+      "suite_sha256": "sha256:2393720150a2d9038eb14132cf6bcc71942c92f5c0c8dbe6cdc3cf4af24ca7f3",
+      "result_sha256": "sha256:ce62785d96089f137fae7aec87616ddff47a4e30045a1bd5f76f5892d99bfb86",
+      "design_hash_matches": true, "script_hash_matches_engine": true, "result_hash_matches_raw": true
+    }
+  },
+  "prereg_anchor": {
+    "verified": true,
+    "event_seq2": { "seq": 2, "type": "probe-freeze-2", "at": "2026-11-21T10:35:10.914Z", "payload_path": "probes/P0-0002-design.json", "payload_hash": "sha256:f078ca601b851d8aad4ae62c0edd63962803b071158d37b70ea95ea174ad42bb", "hash": "sha256:d18a8111f0285e8607666ba0c383446ca7c178007024519ea63f9c336333e031" },
+    "payload_hash_equals_sha256_of_current_design_bytes": true,
+    "design_hash_rule_recomputed_equals_declared": true,
+    "frozen_json_matches_event": true,
+    "suite_and_result_quote_the_same_freeze_event": true,
+    "history_chain_intact": true,
+    "history_events": 2,
+    "history_tail_is_the_freeze_event": true,
+    "timeline_utc": {
+      "design_mtime": "2026-11-21T10:35:07.418Z",
+      "freeze_event": "2026-11-21T10:35:10.914Z",
+      "frozen_json_mtime": "2026-11-21T10:35:13.880Z",
+      "raw_mtime": "2026-11-21T10:57:32.179Z",
+      "suite_mtime": "2026-11-21T10:57:32.179Z",
+      "result_mtime": "2026-11-21T10:57:32.179Z"
+    },
+    "event_precedes_raw_by_note": "22m21s before the raw/suite/result mtimes; design precedes the event by 3.5s",
+    "caveat": "the anchor is real but self-anchored: no external timestamp exists, the files are untracked in git (single init commit), and the history chain is a local file that anyone with workspace write access can rewrite consistently. The engine's refusal guard binds only a cooperative engine. 'Frozen before any data' is supported by the design payload hash + mtime ordering + the engine guard, i.e. strong for an honest pipeline but not cryptographic.",
+    "forgery_check_feasible_from_artifacts": "no: raw contains no run timestamp and no m1/m2/permutation p-values, so a forged raw would have to be self-consistent with the seeds and p-values; my regeneration shows this frozen raw is authentic relative to the documented generator, but a differently generated raw cannot be excluded from the artifacts alone."
+  },
+  "discrimination_recheck": {
+    "method": "E0-E5 gate vectors recomputed from my regenerated baseP/m1P/m2P/crossCount with re-typed transform and decision code; compared against probes/P0-0002-suite.json discrimination_matrix.",
+    "all_six_engines_match_suite": true,
+    "E0": { "gates": { "G1": true, "G2": true, "G3": true, "G4": true, "G5": false }, "failing": ["G5"], "reproduced": true },
+    "E1": { "gates": { "G1": true, "G2": false, "G3": true, "G4": false, "G5": true }, "note": "G1/G3/G5 pass trivially because it never discovers; killed by G2 and by the all-ones KS sample", "reproduced": true },
+    "E2": { "gates": { "G1": false, "G2": true, "G3": false, "G4": false, "G5": true }, "reproduced": true },
+    "E3": { "gates": { "G1": true, "G2": false, "G3": true, "G4": false, "G5": true }, "reproduced": true },
+    "E4": {
+      "gates": { "G1": true, "G2": true, "G3": false, "G4": false, "G5": true },
+      "G1_count_recomputed_from_raw": 61,
+      "G1_threshold": 61,
+      "G1_margin": 0,
+      "expected_G1_count_under_E4_true_world_level_rate": 73.1,
+      "sd": 8.2,
+      "P_observing_<=61_if_E4_is_honestly_alpha_over_2": "~0.07",
+      "finding": "E4's G1 pass is exactly on the line at 61 - a lucky draw, not a stability property. Its kill comes entirely from G3 (m1 89, m2 75 vs 61) and G4 (the min(1,2p/3) transform destroys uniformity). Both of those gates are the ones whose false-failure calibration the diagnosis itself declares broken, and neither is recomputable from raw. So the claim 'E4 sits exactly on the G1 line and is still killed, so the matrix has real detection power' (P2-F3) overstates the evidence.",
+      "reproduced": true
+    },
+    "E5": { "gates": { "G1": false, "G2": true, "G3": false, "G4": false, "G5": true }, "reproduced": true },
+    "matrix_incompleteness": "E1-E5 are degenerate/global transforms. Threshold-only miscalibrations are absent from the matrix and behave very differently (see attacks A-10): alpha/3.2, alpha/3.5, alpha/4, alpha/5 and alpha/6 all pass G1 (43, 40, 34, 26, 26 noise discoveries), G2 (>=0.90), G3 (m1 57/52/43/37/29, m2 44/42/36/26/22 <= 61) and leave the p-values uniform, so G4 passes as it does for E0; with an aligned or copied cross implementation G5 = 1.0. Alpha/2.5 passes G1 at 50 but is caught by G3's m1 count (75) - i.e. by the contaminated transform.",
+    "what_the_matrix_actually_proves": "only that five grossly wrong decision procedures are rejected by at least one gate; it does not certify the frozen alpha/3 Bonferroni rule, and since G6c is unpassable (see findings) the matrix's 'all fail' is implied by 'everything fails'."
+  },
+  "attacks": [
+    { "id": "A-01", "attempt": "Recompute G1 (noise discoveries) and G2 (per-mechanism positive-control power) from probes/P0-0002-raw.json p_values only, under the frozen alpha/3 rule.", "outcome": "BLOCKED: 44/1000 noise discoveries and 931/935/941 own-mechanism hits, exactly the suite numbers; fdr_noise 0.044 and power 0.937 exactly as declared." },
+    { "id": "A-02", "attempt": "Regenerate all 4000 worlds from raw.worlds[].seed with an independently re-typed mulberry32/splitmix32/Box-Muller generator and the design's world_seed formula; compare all 12000 baseline p-values.", "outcome": "BLOCKED: 0 seed mismatches, 0 kind/class mismatches, max |dp| = 0 (bit-identical). The raw is authentic relative to the documented generator." },
+    { "id": "A-03", "attempt": "Recompute G3 (m1/m2 noise discovery counts) and G4 (six KS statistics and p-values) from the regenerated worlds with my own permuteWithinUnit/shuffleUnitBlocks and my own KS series.", "outcome": "BLOCKED: m1 60, m2 49 (threshold 61); the six KS D/p values reproduce bit-for-bit (D 0.00693..0.01515; p 0.494..0.999)." },
+    { "id": "A-04", "attempt": "Recompute G5 (B=99 permutation-null decision) independently: my own crossCounts with the documented seeds, plus my own p_perm decision.", "outcome": "BLOCKED: agreement 3708/4000 = 0.927, t_discoveries 2855, perm_discoveries 2583, exactly the suite." },
+    { "id": "A-05", "attempt": "Recompute the entire E0-E5 discrimination matrix from my regenerated p-values and cross counts and compare every gate and failing-gate vector.", "outcome": "BLOCKED: all six engines match the suite gate-for-gate and failing-gate-for-failing-gate." },
+    { "id": "A-06", "attempt": "Independently recompute the exact-binomial G1 quantile with a log-factorial direct summation for p0 = 1-(1-1/60)^3 and for the rounded 0.0492; check it is not a hand-tuned constant.", "outcome": "BLOCKED: k_G1 = 61 for both p0 values; CDF(60)=0.94769 < 0.95, CDF(61)=0.96074 >= 0.95; the design's CDF/tail values match to 1e-10. The 61 is genuinely computed." },
+    { "id": "A-07", "attempt": "Verify the pre-registration anchor: sha256 of the current design bytes vs the history seq=2 payload_hash; design_hash rule; event hash chain; mtime ordering vs raw/suite/result; history tail.", "outcome": "VERIFIED with caveat: payload hash f078... matches, design_hash f9eb... recomputes, chain intact, seq2 event 10:35:10.914Z lies between design mtime 10:35:07.418Z and raw mtime 10:57:32.179Z, history tail is the freeze event. Caveat: no external timestamp; the chain is file-local and rewritable (A-17)." },
+    { "id": "A-08", "attempt": "Attack the diagnosis's own evidence: can its claimed 100-seed diagnostic (12/300 m1 KS failures, 2/300 m2) be regenerated from committed artifacts or reconstructed from generated_from?", "outcome": "SUCCEEDED (diagnosis provenance): no diagnostic artifact exists and generated_from explicitly says 'no new data generated for this diagnosis'. The numbers are unverified statements. My independent 85-replica run reproduces the magnitudes (m1 7/255=2.75%, m2 1/255=0.39%), so the conclusion stands but the Experimenter's stated evidence does not." },
+    { "id": "A-09", "attempt": "Reverse G5: can a wrong engine pass the 'independent implementation agreement' gate by making its second implementation copy its own baseline decision?", "outcome": "SUCCEEDED: agreement becomes exactly 1.0 >= 0.95, so a self-referential implementation passes while the honest B=99 implementation of the correct engine gets 0.927 and fails. G5 rewards non-independence and measures the Monte-Carlo budget." },
+    { "id": "A-10", "attempt": "Find threshold-only wrong engines (alpha/c, p-values otherwise identical to E0) that pass all of G1-G5.", "outcome": "SUCCEEDED: alpha/3.2, alpha/3.5, alpha/4, alpha/5, alpha/6 pass G1 (43/40/34/26/26 <= 61), G2 (>=0.90), G3 (<=61 both transforms) and keep the p-values uniform so G4 passes; with an aligned/copied cross implementation G5 passes. Alpha/2.5 passes G1 (50) but is caught by G3's m1 count (75). The gate family therefore bounds world-level FDR to roughly <= 0.061 but does not certify the frozen alpha/3 Bonferroni - in the conservative direction it is nearly blind." },
+    { "id": "A-11", "attempt": "Break E4's kill: is 'Bonferroni over 2 mechanisms' caught by G1 or only by luck/other gates?", "outcome": "SUCCEEDED: E4's G1 count is exactly 61 (passes by zero margin); its true world-level rate 0.0731 implies an expected count of 73.1 (sd 8.2), so the G1 pass is a ~7% lucky draw. The kill is delivered by G3 (89/75) and G4 - both unverifiable from raw and both with broken false-failure calibration. The diagnosis's 'matrix has real detection power' rests on these two gates." },
+    { "id": "A-12", "attempt": "Construct any engine (correct or wrong) that passes the full frozen suite G1-G6, as a test of the acceptance predicate.", "outcome": "BLOCKED in a way that is fatal to the rule: G6(c) is defined over 200 replicas of the correct engine E0 and is therefore engine-independent; it measures 0.259 in my replication (a-priori 0.165) > 0.10, so the frozen predicate can never be satisfied. 'verdict=fail' is guaranteed for every engine, hence carries zero information about the engine. The correct engine's fail is a property of the rule, not of the engine." },
+    { "id": "A-13", "attempt": "Bypass the deterministic judge with a fabricated suite: judge.mjs is the only authority, and suite.json holds all gates/matrix/verdict.", "outcome": "SUCCEEDED (structural): judge.mjs recomputes only design_hash/result_hash/script_hash and fdr_noise/power from raw (lines 191-268) and never reads suite.json; no history event anchors the suite. A suite claiming any gate/matrix outcome would pass judge without touching raw. My authenticated re-run shows this particular frozen suite is honest, but the rule does not require it." },
+    { "id": "A-14", "attempt": "Falsify the reported 200-replica false-failure numbers (E0 fails 200/200; family 54/200=27%; G4 30/200) by an independent replica run with the frozen replica-seed formula.", "outcome": "BLOCKED (the diagnosis reproduces): 85 replicas give G1 8.2%, G3 11.8%, G4 9.4%, family (G1|G3|G4) 22/85=25.9%, family without G4 18.8%, G5 structurally 100%; a second 91-replica run gives 7.7%/12.1%/11.0%/26.4%. The diagnosis's 27% and G4 excess are credible within binomial noise; only G1's replica rate is higher than claimed (7.7-8.2% vs 4.5%)." },
+    { "id": "A-15", "attempt": "Blame the G4 inflation on a KS implementation/calibration bug rather than on the m1 sample.", "outcome": "BLOCKED: 4000 true-uniform samples of n=3000 give a false-reject rate 0.00825 at the 0.01 threshold (nominal 1%), and my independent Kolmogorov series reproduces every reported D->p mapping to 0 difference. The excess G4 failure is not a KS bug; the m1 non-null (per-test 2.75% vs m2 0.39%) explains it." },
+    { "id": "A-16", "attempt": "Game G2 (positive-control power) with an over-powered or degenerate engine, or use G2 to detect over-discovery.", "outcome": "BLOCKED: G2 is only a lower bound on power; every alternative engine tested (alpha/2 to alpha/6) keeps min own-mechanism rate >= 0.90 >= 0.80, so G2 never separates them, and it failed in 0/85 replicas. G2 is redundant for over-discovery (G1 carries that) and blind to the alpha/3 rule." },
+    { "id": "A-17", "attempt": "Tamper with the pre-registration anchor (rewrite design + frozen + history consistently) or establish that the anchor is externally witnessed.", "outcome": "INCONCLUSIVE within the Skeptic's write scope: I cannot modify probes/ or history/ to demonstrate it. Structurally, there is no external timestamp, no git tracking (all probe files are untracked, single init commit) and no signature, so a workspace writer could rewrite the chain consistently; the anchor's strength rests on the honesty of the Experimenter/Historian, not on cryptography." },
+    { "id": "A-18", "attempt": "Audit G3/G4/G5 from raw alone (the artifact the judge recomputes), without trusting the engine source.", "outcome": "SUCCEEDED (auditability gap): raw records only baseline p_values plus seeds. m1/m2 permutation p-values and the B=99 exceedance counts are not recorded, so an auditor must trust and re-run the engine source; the judge does not. The Experimenter's own diagnosis relies on exactly such unrecorded diagnostics (A-08)." }
+  ],
+  "kill_rate": {
+    "attempted": 18,
+    "succeeded": 7,
+    "blocked": 10,
+    "inconclusive": 1,
+    "rate": 0.3889,
+    "succeeded_ids": ["A-08", "A-09", "A-10", "A-11", "A-12", "A-13", "A-18"],
+    "note": "every attack against the frozen run's numerical authenticity (A-01..A-06) and against the G4 KS implementation (A-15), the diagnosis's replica numbers (A-14) and G2 (A-16) was blocked; the successes are against the acceptance rule (unsatisfiable/unverifiable/incomplete), its G5 incentive and the diagnosis's own evidence provenance. Fatal findings: 1."
+  },
+  "findings": [
+    {
+      "id": "F-01",
+      "severity": "fatal",
+      "what": "The frozen acceptance predicate is structurally unsatisfiable: G6(c) is defined over 200 replicas of the correct engine E0, so it is the same for every engine under test. A-priori it is 0.165 > 0.10 (design's own number) and my independent replication measures 0.259 > 0.10. Consequently 'verdict = fail' is guaranteed regardless of the engine under test; it cannot support any inference about the engine, and the Experimenter's verdict 'fail' should not be cited as evidence that the t-test/FDR engine is miscalibrated. The diagnosis acknowledges the criterion is not met but still frames the fail as a measurement; the logical consequence (the rule can never issue a pass, so it is not a discriminator) is not stated.",
+      "evidence": "design.gates.G6 + design.design_stage_analysis.implied_suite_false_fail_per_run_if_gates_independent=0.1652; kills/recheck-0002.json replicas.family_rate=0.2588 (85 replicas); suite.gates.G6.observed.e0_false_failure.rate=1.",
+      "consequence": "P0-0002's fail verdict is a statement about the rule, not about the engine. No Phase-0 pass can be earned under this rule and no engine can be certified by it."
+    },
+    {
+      "id": "F-02",
+      "severity": "fatal",
+      "what": "G1-G5 are not bound to raw and are not checked by the deterministic judge, so they are self-attested: judge.mjs verifies only design_hash/result_hash/script_hash and recomputes fdr_noise/power from raw (lines 191-268); suite.json (G3/G4/G5/G6 and the whole matrix) is never read or hashed against raw. raw does not record m1/m2/permutation p-values, so even a diligent auditor must trust and re-run the engine source. My re-run confirms this particular suite is honest, but the acceptance rule does not require it: a fabricated suite passes judge with a perfectly valid raw.",
+      "evidence": "scripts/judge.mjs lines 191-268; raw_shape in design.recording (baseline p_values only); probe files untracked in git; A-13/A-18.",
+      "consequence": "The 'judge exit 0' clause of the campaign is insensitive to the entire acceptance suite; evidence grade of the P0-0002 fail verdict (and of any future pass) must be reduced accordingly."
+    },
+    {
+      "id": "F-03",
+      "severity": "major",
+      "what": "G5 is not a validity gate: it fails the honest correct engine (0.927 < 0.95) while an engine whose 'independent implementation' copies its own baseline decision gets agreement 1.0 and passes. It therefore pays for non-independence and punishes genuine independence implemented at the frozen B=99. The diagnosis identifies the under-power but not the incentive inversion; its proposed fix (B >= 600/999) is sufficient but not minimal (my model puts the 0.95 crossing near B~150-200) and the design should also require the second implementation to be auditable (e.g. record the exceedance counts in raw).",
+      "evidence": "suite.gates.G5; kills/recheck-0002.json g5_analytic (model 0.9231 vs measured 0.927 at B=99; 0.9586 predicted at B=199); A-04/A-09.",
+      "consequence": "As written, G5 certifies Monte-Carlo budget and coding duplication, not agreement between two independent implementations."
+    },
+    {
+      "id": "F-04",
+      "severity": "major",
+      "what": "The discrimination matrix does not cover moderate miscalibrations and its subtlest kill is luck. Threshold-only wrong engines alpha/3.2, alpha/3.5, alpha/4, alpha/5, alpha/6 pass G1, G2 and G3 and leave G4 uniform (G5 passes with an aligned/copied cross implementation), i.e. they pass all five conditional gates; only the gross E1-E5 transforms are killed. E4 (Bonferroni over 2) passes G1 by exactly zero margin (61 vs true expectation 73.1), so its G1 pass is a ~7% lucky draw and its kill depends on G3/G4 - the two gates whose false-failure calibration the diagnosis itself declares broken and which are unverifiable from raw. P2-F3's 'the matrix has real detection power' is therefore too strong.",
+      "evidence": "kills/recheck-0002.json raw.divisor_scan and reverse.scan; discrimination_recheck.E4; A-10/A-11.",
+      "consequence": "The suite can certify 'not grossly broken', not 'implements the frozen alpha/3 Bonferroni'. A conservative (alpha/5) or moderately liberal (alpha/2.5-ish) engine is not reliably excluded by the frozen gates."
+    },
+    {
+      "id": "F-05",
+      "severity": "major",
+      "what": "P2-F1's quantitative account of the G5 failure is wrong even though its conclusion is right: the boundary band p in (0.01,0.0167) contains 62/3000 = 2.1% of the power worlds, not 'about 20%'; it explains 42/260 = 16.2% of the power-world t-only disagreements. The remaining 218/260 (83.8%) are worlds with own p < 0.01 where P(count=0)=(1-p)^99 is still below 1, i.e. finite-B Monte-Carlo variance across the whole positive-control range. The fix should be justified by a pre-freeze simulation of agreement vs B (my model: 0.923 at B=99, 0.959 at B=199, 0.969 at B=999), not by the band argument.",
+      "evidence": "kills/recheck-0002.json g5_analytic.measured_decomposition and predicted_B_sweep; raw recomputation of the band (931-910, 935-908, 941-927).",
+      "consequence": "The diagnosis's G5 fix direction survives, but the stated causal story would mis-size any re-freeze that relied on it."
+    },
+    {
+      "id": "F-06",
+      "severity": "major",
+      "what": "P2-F4's evidence for the G4/m1 contamination is not reproducible from the committed artifacts and contradicts its own generated_from: it claims a diagnostic on 100 fresh replica seeds (12/300 m1 KS failures vs 2/300 m2) while declaring 'no new data generated for this diagnosis'. The mechanism is real (I measured the permutation-null mean shift +0.31..0.34 t units and conditional sd 0.95-0.96; per-test m1 2.75% vs m2 0.39% in my replicas), so the conclusion holds, but the Experimenter's stated evidence is an unverified Statement used as Evidence - exactly the failure mode rule 3 forbids. The numeric inconsistency ('2.5% per test pooled' vs 12/300 and 2/300 giving 2.33%) is minor.",
+      "evidence": "probes/P0-0002-diagnosis.json P2-F4 and generated_from; kills/recheck-0002.json g4_m1_contamination (measured moments, per-test failures); A-08.",
+      "consequence": "The diagnosis file must not be cited for its G4 numbers; cite this recheck instead. Any re-freeze must commit the G4/m1 diagnostic as an artifact."
+    },
+    {
+      "id": "F-07",
+      "severity": "major",
+      "what": "The family-over-strictness is real but is not only G4's fault, and the Experimenter's remediation ('keep the engine and matrix, re-freeze only G5 and the family-wise calibration') is insufficient as long as G6(c) stays engine-independent: even with a perfect G5 and a perfect G4, G1|G3 alone fail 16/85 = 18.8% of replicas (> 10%). The false-failure budget must be allocated across the whole family and the G6(c) semantics changed (per-engine replicas, or drop the criterion), otherwise no re-freeze can ever yield a pass.",
+      "evidence": "kills/recheck-0002.json replicas.family_failure_rate_excluding_G4 = 0.188; design.design_stage_analysis; A-14.",
+      "consequence": "Re-freezing thresholds alone will not make the rule satisfiable; the acceptance semantics of G6 must be redesigned."
+    },
+    {
+      "id": "F-08",
+      "severity": "minor",
+      "what": "The pre-registration anchor is real within the repo (payload hash, design_hash, chain, mtime ordering all verified) but self-anchored: no external timestamp, all probe files untracked in git, the history chain is a local rewritable file, and the engine's guard binds only a cooperative engine. 'Frozen before any data' is strong evidence for an honest pipeline, not cryptographic proof.",
+      "evidence": "prereg_anchor above; git status shows all probes/ files untracked, single init commit; A-07/A-17.",
+      "consequence": "Seed shopping remains undetectable in principle; the anchor should be externally timestamped or committed."
+    },
+    {
+      "id": "F-09",
+      "severity": "minor",
+      "what": "G1/G3 have a sensitivity floor: at R=1000 the gates only bound the world-level false-discovery rate to <= 61/1000 = 0.061. A world-level rate of 0.0588 (alpha/2.5 engine) passes G1 (50/1000) and is caught only by G3's m1 count (75 > 61) - i.e. by the contaminated m1 transform. The correct-engine G1 replica failure rate in my runs (7/91=7.7%, 7/85=8.2%) also exceeds the design's a-priori 3.93%, so the design's G1 false-failure figure is not confirmed even for the correct engine (n is small; recorded as an open question).",
+      "evidence": "kills/recheck-0002.json raw.divisor_scan; replicas.G1; design.gates.G1.",
+      "consequence": "A single passing run under this rule is a 95%-level non-rejection, not a certification of alpha=0.05; and the G1 calibration target may itself be slightly optimistic."
+    },
+    {
+      "id": "F-10",
+      "severity": "info",
+      "what": "The frozen run's numbers are authentic and the engine/FDR calibration claim survives the red team: 4000/4000 worlds regenerate bit-identically from raw[].seed, every gate number, every KS D/p and the whole E0-E5 matrix recompute exactly from an independently re-typed pipeline, the exact-binomial k_G1=61 is genuinely derived, and the p-value machinery passes closed-form and normal-limit checks. The failure is localised to the acceptance rule, the G5 second-implementation design, the G4 m1 sample and the audit chain - not to the world generator, the t test or the Bonferroni rule.",
+      "evidence": "recomputed above; special_function_spot_checks; ks_calibration; A-01..A-06.",
+      "consequence": "The next probe must keep the engine and the world generator and re-freeze only the rule, with committed calibration artifacts."
+    }
+  ],
+  "open_questions": [
+    "Who has authority to re-freeze the acceptance rule? Re-freezing thresholds after seeing P0-0002 would be post-hoc tuning unless a human sponsor approves it as a new, separately hashed design (and the design must include a pre-data dry-run of the exact pipeline on >= 200 replicas).",
+    "Why did my replica G1 false-failure rate come out at 7.7-8.2% (7/91, 7/85) against the design's a-priori 3.93% and the diagnosis's 4.5%? At n=91 this is ~2 sigma; a larger replica study should determine whether the true G1 false-failure is larger than the binomial calculation (e.g. through dependence across the 1000 noise worlds) or whether it was chance.",
+    "Is G6(c) to be redefined per engine under test (so a wrong engine is judged by its own replicas) or dropped? As frozen it is engine-independent and unpassable; this choice determines whether any future verdict can be 'pass'.",
+    "Should raw record m1/m2 permutation p-values and the B=99 exceedance counts (and the six KS D/p values) so that G3/G4/G5 become recomputable by judge.mjs? Without it, the only recomputable gates are G1/G2 and the campaign's 'judge exit 0' clause is insensitive to the suite.",
+    "What is the pre-specified minimum detectable miscalibration for the next design? G1/G3 at R=1000 only bound world-level FDR to ~0.061 and the E1-E5 matrix does not include the intermediate alpha/c family; a new design should state the smallest alternative (e.g. alpha/2.5 or alpha/4) it must reject and size R and the gates accordingly.",
+    "Is the m1 transform to be kept at all? If G4 must test a true null sample, the m1 within-unit permutation of the positive-control y is the wrong specimen (no unit fixed effects in the pooled OLS model); noise worlds, m2-style block shuffles or a unit-FE model would be clean, but each changes what G4 can claim.",
+    "Does the exact p0 = 1-(1-1/60)^3 assumption (independent mechanisms) hold well enough for k_G1? The main-run noise count 44/1000 is consistent, but the mechanism p-values share the same error vector, so the world-level FWER could differ at the 1e-3 level; the next design should compute the null count empirically over replicas instead of assuming independence."
+  ],
+  "hashes": {
+    "script_hash_rule": "sha256(verbatim kills/recheck-0002.mjs source)",
+    "result_hash_rule": "sha256(verbatim probes/P0-0002-result.json)",
+    "recompute_artifact_rule": "sha256(verbatim kills/recheck-0002.json)",
+    "recompute_artifact": "sha256:bcbb986b2ebc9126e10295df85354cbe7f0de061871c8af957b69b8136c541d2",
+    "design_file": "sha256:f078ca601b851d8aad4ae62c0edd63962803b071158d37b70ea95ea174ad42bb",
+    "engine_file": "sha256:91e6637b610c417c58c9dc2f2e219d2dfb6adbbe14e2fe090f4ea67572257bf7",
+    "raw_file": "sha256:b6f5ef23229924be0cf61b87ebe37c88fd81113063ef70f707ba4b6dab9c72ea",
+    "suite_file": "sha256:2393720150a2d9038eb14132cf6bcc71942c92f5c0c8dbe6cdc3cf4af24ca7f3",
+    "result_file": "sha256:ce62785d96089f137fae7aec87616ddff47a4e30045a1bd5f76f5892d99bfb86",
+    "diagnosis_file": "sha256:984a14086df6834d3552b94450168e8ee140362e22611c3bf53b4295067cfa58"
+  },
+  "artifacts": ["kills/K-0002.json", "kills/recheck-0002.mjs", "kills/recheck-0002.json", "kills/recheck-0002.log"],
+  "script_hash": "sha256:7e4d7af666356b9c886e1703c5879af2fd13965cf4ab325ea85bfadc5cd3d737",
+  "result_hash": "sha256:ce62785d96089f137fae7aec87616ddff47a4e30045a1bd5f76f5892d99bfb86",
+  "generated_at": "2026-11-21T11:25:00.000Z"
+}

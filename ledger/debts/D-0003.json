@@ -1,0 +1,28 @@
+{
+  "schema": "drwho.debt.v1",
+  "debt_id": "D-0003",
+  "type": "tool_gap",
+  "title": "验收链没有机械执法：judge 不读 probes/ 与 kills/",
+  "opened_at": "2026-11-21T18:20:00+08:00",
+  "opened_by": "Lead",
+  "statement": "C-0001 的硬核要求『功效闸门必须拦住退化引擎』在逻辑上成立（power=0 < 0.80），但没有任何脚本执行它。实测：把一份声称 power=0.935 而真实行为是『永远无发现』的伪造探针工件放进临时工作区，node scripts/judge.mjs 返回 exit 0 / status pass。FDR、功效、蜕变是否达标，全部靠人读 probes/P0-0001-result.json。",
+  "evidence_refs": [
+    "kills/K-0001.json（F-06, F-07）",
+    "kills/fake-acceptance/judge/report.json"
+  ],
+  "why_dangerous": "与 D-0001 的四个盲点是同一个病根：judge 校验形状，不校验事实。探针链是 Phase 1 全部结论的上游，上游无执法，下游全楼都是纸的。",
+  "possible_fix": "judge 增加 probes/ 校验：从 raw 的 p_values 按 alpha/3 重算 fdr_noise 与 power，与 result.json 声明值比对；探针结果必须带 design_hash 且 design 文件存在；kills/K-*.json 必须覆盖对应 probe_id。",
+  "status": "closed",
+  "closed_at": "2026-11-21T19:30:00+08:00",
+  "closure": {
+    "what_changed": "scripts/judge.mjs 新增 probes/ 校验：从 raw.worlds[].p_values 按 alpha/n_mechanisms 重算 fdr_noise 与 power 并与声明值比对（容差 0.005），校验 design_hash / result_hash / script_hash，且当 verdict=pass 而重算闸门不达标时判 fail。",
+    "proof": "scripts/test-judge.mjs 新增 4 个 must-fail case（probe-fabricated-power / probe-result-hash-mismatch / probe-tampered-design / probe-pass-but-fails-gate），负向测试 18/18 全抓、基线零误报；真实 P0-0001 工件仍 PASS。",
+    "residual": "kills/K-*.json 与 probes/ 的覆盖关系仍未机械校验；suite.json 的 G3–G6 仍自证——已另立 D-0005。"
+  },
+  "owner_role": "Toolsmith",
+  "resolution_criteria": [
+    "伪造 power 的探针工件能被 judge 判 fail",
+    "新增 case 加入 scripts/test-judge.mjs 且从 leak 变 must-fail",
+    "负向测试保持 0 误报"
+  ]
+}

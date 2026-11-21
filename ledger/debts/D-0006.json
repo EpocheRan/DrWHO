@@ -1,0 +1,21 @@
+{
+  "schema": "drwho.debt.v1",
+  "debt_id": "D-0006",
+  "type": "explanation_debt",
+  "title": "证据卫生：未验证陈述被当作证据引用",
+  "opened_at": "2026-11-21T19:29:00+08:00",
+  "opened_by": "Lead",
+  "statement": "P0-0002 的 Experimenter 在 diagnosis 中把「100 个 replica seed 的 diagnostic：m1 每检验 KS 失败 12/300，m2 仅 2/300」当作事实写入，但该工件在任何地方都不存在，且与其同文件自述的 generated_from: \"no new data generated\" 直接矛盾。红队复核时无法找到该证据。",
+  "evidence_refs": [
+    "probes/P0-0002-diagnosis.json",
+    "kills/K-0002.json（F-06 及 attacks A-*）"
+  ],
+  "why_dangerous": "这条陈述进入了因果链（被用来支撑 G4/m1 污染的结论），而它没有可追溯的工具调用见证。若红队没查，它会被当作已验证事实进入下一轮设计。这正是铁律 3『未验证的语言不能当证据』要防的事，而且发生在建造者自己的诊断里。",
+  "possible_fix": "诊断类结论也必须指向真实工件（路径 + 哈希）；或直接标注为 Statement 并禁止在 ruling 中被引用。judge 可对 diagnosis 文件做存在性/哈希引用检查。",
+  "status": "open",
+  "owner_role": "Human Sponsor",
+  "resolution_criteria": [
+    "Experimenter 的诊断或分析类工件强制携带 artifact_refs（路径+哈希），且 judge 校验其存在",
+    "此类事件在 failures/ 有登记（失败登记册）"
+  ]
+}

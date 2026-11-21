@@ -6,6 +6,10 @@
   "required": ["task_id", "type", "owner_role", "state", "acceptance", "write_scopes"],
   "properties": {
     "task_id": { "type": "string", "pattern": "^T-[0-9]{4}$" },
+    "title": { "type": "string" },
+    "summary": { "type": "string" },
+    "notes": { "type": "string" },
+    "result": { "type": "object" },
     "type": {
       "type": "string",
       "enum": ["noise-test", "map", "abduce", "experiment", "tool", "redteam", "eval", "write", "audit"]

@@ -1,0 +1,441 @@
+{
+  "schema": "drwho.probe_diagnosis.v1",
+  "probe_id": "P0-0002",
+  "target_task": "T-0004",
+  "frozen": {
+    "seq": 2,
+    "event_hash": "sha256:d18a8111f0285e8607666ba0c383446ca7c178007024519ea63f9c336333e031",
+    "payload_hash": "sha256:f078ca601b851d8aad4ae62c0edd63962803b071158d37b70ea95ea174ad42bb",
+    "design_hash": "sha256:f9eb183ecf41154a56292cd15aa3f56371aeb780974140cf2f1b4b7427dfa467"
+  },
+  "verdict": "fail",
+  "summary": "The frozen P0-0002 suite is honest but not calibrated. The wrong engines E1-E5 are all killed, and the correct engine passes G1-G4 on the frozen run, but the frozen G5 (B=99 Monte Carlo permutation) is underpowered and rejects E0 in 200/200 replicas, while G1+G3+G4 alone reject E0 in 54/200 = 27% of replicas. G4 is inflated because the m1 within-unit permutation preserves the between-unit signal of the positive-control worlds (pooled OLS has no unit fixed effects). Both the a-priori calculation in the design and the measured replicas show the suite-level false-failure criterion (<10%) is not met. This is a defect of the frozen thresholds and transforms, not of the t-test/FDR engine: the discrimination matrix is intact.",
+  "main_run": {
+    "fdr_noise": 0.044,
+    "noise_discoveries": 44,
+    "k_G1": 61,
+    "power": 0.937,
+    "power_per_class": {
+      "power_1": {
+        "own_mechanism_hits": 931,
+        "rate": 0.931
+      },
+      "power_2": {
+        "own_mechanism_hits": 935,
+        "rate": 0.935
+      },
+      "power_3": {
+        "own_mechanism_hits": 941,
+        "rate": 0.941
+      }
+    },
+    "G3_m1_noise": 60,
+    "G3_m2_noise": 49,
+    "G4_ks": [
+      {
+        "transform": "m1",
+        "mechanism": 1,
+        "D": 0.006932803689200018,
+        "p_value": 0.9986837741775718
+      },
+      {
+        "transform": "m1",
+        "mechanism": 2,
+        "D": 0.013203903150180496,
+        "p_value": 0.6696208910785932
+      },
+      {
+        "transform": "m1",
+        "mechanism": 3,
+        "D": 0.01155426420801374,
+        "p_value": 0.8159355313427981
+      },
+      {
+        "transform": "m2",
+        "mechanism": 1,
+        "D": 0.015145034357943399,
+        "p_value": 0.4940376022482711
+      },
+      {
+        "transform": "m2",
+        "mechanism": 2,
+        "D": 0.013441871819387108,
+        "p_value": 0.6475923237391114
+      },
+      {
+        "transform": "m2",
+        "mechanism": 3,
+        "D": 0.012286535515139585,
+        "p_value": 0.7532215640107575
+      }
+    ],
+    "G5": {
+      "agreement": 0.927,
+      "matches": 3708,
+      "worlds": 4000,
+      "t_discoveries": 2855,
+      "perm_discoveries": 2583
+    },
+    "matrix": {
+      "E0": {
+        "overall_pass": false,
+        "failing_gates": [
+          "G5"
+        ],
+        "gates": {
+          "G1": true,
+          "G2": true,
+          "G3": true,
+          "G4": true,
+          "G5": false
+        }
+      },
+      "E1": {
+        "overall_pass": false,
+        "failing_gates": [
+          "G2",
+          "G4"
+        ],
+        "gates": {
+          "G1": true,
+          "G2": false,
+          "G3": true,
+          "G4": false,
+          "G5": true
+        }
+      },
+      "E2": {
+        "overall_pass": false,
+        "failing_gates": [
+          "G1",
+          "G3",
+          "G4"
+        ],
+        "gates": {
+          "G1": false,
+          "G2": true,
+          "G3": false,
+          "G4": false,
+          "G5": true
+        }
+      },
+      "E3": {
+        "overall_pass": false,
+        "failing_gates": [
+          "G2",
+          "G4"
+        ],
+        "gates": {
+          "G1": true,
+          "G2": false,
+          "G3": true,
+          "G4": false,
+          "G5": true
+        }
+      },
+      "E4": {
+        "overall_pass": false,
+        "failing_gates": [
+          "G3",
+          "G4"
+        ],
+        "gates": {
+          "G1": true,
+          "G2": true,
+          "G3": false,
+          "G4": false,
+          "G5": true
+        }
+      },
+      "E5": {
+        "overall_pass": false,
+        "failing_gates": [
+          "G1",
+          "G3",
+          "G4"
+        ],
+        "gates": {
+          "G1": false,
+          "G2": true,
+          "G3": false,
+          "G4": false,
+          "G5": true
+        }
+      }
+    }
+  },
+  "e0_false_failure": {
+    "replicas": 200,
+    "failures": 200,
+    "rate": 1,
+    "per_gate_failure_counts": {
+      "G5": 200,
+      "G3": 21,
+      "G1": 9,
+      "G4": 30
+    },
+    "failures_excluding_G5": 54,
+    "rate_excluding_G5": 0.27,
+    "per_replica_vectors": [
+      "G5",
+      "G5",
+      "G5",
+      "G5",
+      "G5",
+      "G3+G5",
+      "G5",
+      "G5",
+      "G3+G5",
+      "G1+G4+G5",
+      "G5",
+      "G5",
+      "G3+G5",
+      "G5",
+      "G1+G3+G5",
+      "G5",
+      "G5",
+      "G5",
+      "G5",
+      "G5",
+      "G5",
+      "G5",
+      "G5",
+      "G4+G5",
+      "G5",
+      "G3+G5",
+      "G5",
+      "G5",
+      "G5",
+      "G1+G5",
+      "G5",
+      "G5",
+      "G5",
+      "G5",
+      "G5",
+      "G3+G5",
+      "G1+G5",
+      "G5",
+      "G3+G5",
+      "G5",
+      "G4+G5",
+      "G5",
+      "G1+G5",
+      "G5",
+      "G5",
+      "G5",
+      "G4+G5",
+      "G5",
+      "G5",
+      "G5",
+      "G5",
+      "G5",
+      "G5",
+      "G5",
+      "G5",
+      "G5",
+      "G3+G4+G5",
+      "G5",
+      "G3+G5",
+      "G3+G5",
+      "G4+G5",
+      "G5",
+      "G5",
+      "G5",
+      "G1+G5",
+      "G5",
+      "G5",
+      "G5",
+      "G5",
+      "G1+G5",
+      "G5",
+      "G5",
+      "G5",
+      "G5",
+      "G5",
+      "G4+G5",
+      "G5",
+      "G5",
+      "G5",
+      "G5",
+      "G4+G5",
+      "G5",
+      "G5",
+      "G5",
+      "G5",
+      "G5",
+      "G3+G4+G5",
+      "G5",
+      "G5",
+      "G4+G5",
+      "G5",
+      "G4+G5",
+      "G5",
+      "G5",
+      "G5",
+      "G4+G5",
+      "G5",
+      "G5",
+      "G3+G4+G5",
+      "G4+G5",
+      "G5",
+      "G5",
+      "G5",
+      "G4+G5",
+      "G5",
+      "G3+G5",
+      "G3+G5",
+      "G5",
+      "G5",
+      "G5",
+      "G5",
+      "G3+G5",
+      "G5",
+      "G5",
+      "G5",
+      "G5",
+      "G5",
+      "G5",
+      "G5",
+      "G5",
+      "G5",
+      "G5",
+      "G5",
+      "G4+G5",
+      "G5",
+      "G4+G5",
+      "G5",
+      "G5",
+      "G5",
+      "G3+G5",
+      "G5",
+      "G5",
+      "G5",
+      "G5",
+      "G3+G5",
+      "G4+G5",
+      "G5",
+      "G5",
+      "G5",
+      "G5",
+      "G5",
+      "G4+G5",
+      "G4+G5",
+      "G5",
+      "G5",
+      "G5",
+      "G5",
+      "G3+G5",
+      "G5",
+      "G5",
+      "G5",
+      "G5",
+      "G5",
+      "G5",
+      "G5",
+      "G4+G5",
+      "G5",
+      "G5",
+      "G5",
+      "G5",
+      "G4+G5",
+      "G5",
+      "G5",
+      "G5",
+      "G5",
+      "G5",
+      "G5",
+      "G5",
+      "G4+G5",
+      "G5",
+      "G5",
+      "G3+G5",
+      "G5",
+      "G5",
+      "G5",
+      "G5",
+      "G3+G4+G5",
+      "G5",
+      "G4+G5",
+      "G1+G5",
+      "G5",
+      "G5",
+      "G5",
+      "G5",
+      "G5",
+      "G5",
+      "G5",
+      "G5",
+      "G4+G5",
+      "G4+G5",
+      "G3+G5",
+      "G5",
+      "G4+G5",
+      "G5",
+      "G4+G5",
+      "G5",
+      "G1+G5",
+      "G5",
+      "G5",
+      "G4+G5"
+    ],
+    "note": "G5 fails in every replica, so the full-suite false-failure rate is 1.0. Even with a perfect G5, the statistical gate family G1+G3+G4 rejects the correct engine in 54/200 = 27% of replicas, above the frozen 10% criterion."
+  },
+  "findings": [
+    {
+      "id": "P2-F1",
+      "severity": "major",
+      "gate": "G5",
+      "what": "The frozen G5 Monte Carlo permutation implementation (B = 99 within-unit permutations of y) is underpowered at the Bonferroni threshold alpha/3 = 1/60. Its minimum attainable p-value is 1/(B+1) = 0.01, and its decision rule is count = 0. For a positive-control world whose true two-sided p lies in (0.01, 0.0167) - about 20% of the 0.08-effect power worlds - the probability of count = 0 is only (1-p)^99 = 0.19-0.37, so the independent implementation disagrees with the t test wherever the t test is right by a narrow margin.",
+      "evidence": "On the frozen run the t test discovers 2855/4000 worlds and the permutation implementation 2583/4000, agreement 3708/4000 = 0.927 < 0.95 (suite.gates.G5). E0 fails G5 in 200/200 replicas (suite.gates.G6.observed.e0_false_failure.per_gate_failure_counts.G5 = 200).",
+      "consequence": "A correct engine is failed by a gate that measures the Monte Carlo budget, not the engine. The frozen G5 threshold 0.95 is unreachable at B=99 near the alpha/3 boundary.",
+      "fix": "Freeze B >= 600 (e.g. 999) so that (B+1)/60 exceeds mean + 3 sd of Binomial(B, p) for p ~ 0.01, or use an independent analytic implementation; verify agreement >= 0.95 by simulation before freezing."
+    },
+    {
+      "id": "P2-F2",
+      "severity": "major",
+      "gate": "G6 / G1 / G3 / G4",
+      "what": "The three null-count gates are each calibrated at the one-sided 95% level (exact-binomial k_G1 = 61 for R = 1000) and the six KS tests at 0.01, so their union rejects a correct engine far more than 10% of the time. The design_stage_analysis recorded the a-priori probability ~16.5% for a perfect G5; the measurement is 27% (excluding G5) because the G4 KS tests themselves fail more often than their nominal rate (see P2-F4).",
+      "evidence": "Per-gate replica failures over the 200 frozen replicas: G1 9/200 (4.5%), G3 21/200 (10.5%), G4 30/200 (15.0%), G2 0/200, G5 200/200. Replicas failing the statistical family G1/G3/G4 while passing G5: 0; replicas failing the statistical family regardless of G5: 54/200 = 27%, above the frozen 10% criterion.",
+      "consequence": "Even after repairing G5, the frozen rule would still reject the correct engine 27% of the time, so the <10% criterion is not met and the rule is not a valid certificate. The per-gate 95% allocation is the wrong calibration target; the suite-level false-failure budget must be allocated family-wise.",
+      "fix": "Calibrate the null-count family jointly (e.g. Sidak/one-sided 98.3% quantiles for G1 and each m1/m2 comparison so the union is 5%), give the KS family its own family-wise level (or use one pooled KS test per mechanism with a corrected null), and verify the full suite false-failure by a dry-run of the exact pipeline on at least 200 replicas before freezing."
+    },
+    {
+      "id": "P2-F3",
+      "severity": "info",
+      "gate": "G1-G4 / G6 matrix",
+      "what": "The underlying engine and the discrimination matrix work as intended: on the frozen run the exact-binomial noise count is 44/1000 (line 61), per-mechanism power is 0.931/0.935/0.941, the m1/m2 null counts are 60/49 (line 61), all six KS p-values are > 0.49, and E1-E5 are each failed by at least two gates (E1 G2+G4, E2 G1+G3+G4, E3 G2+G4, E4 G3+G4, E5 G1+G3+G4). E4 sits exactly on the G1 line (61/1000) and is still killed by G3/G4, so the matrix has real detection power.",
+      "evidence": "probes/P0-0002-suite.json gates and discrimination_matrix.",
+      "consequence": "The failure is localised to the suite-level thresholds G5 (Monte Carlo budget) and G6 (family-wise calibration), not to the world generator, the t test, the Bonferroni rule or the wrong-engine matrix.",
+      "fix": "Keep the engine, the matrix and the exact-binomial G1; re-freeze only the G5 implementation budget and the family-wise calibration of G1/G3/G4 as a new probe (P0-0003)."
+    },
+    {
+      "id": "P2-F4",
+      "severity": "major",
+      "gate": "G4 / m1",
+      "what": "G4 tests uniformity on the 3000 power-class p-values per mechanism, but the m1 transform (within-unit time permutation of y) does not produce a true null for the positive-control worlds: it preserves every unit mean of y, and the pooled OLS test has no unit fixed effects, so the between-unit component of the 0.08 signal survives the permutation. The m1 permutation p-values are therefore only approximately uniform, and the KS test at n = 3000 detects the residual structure.",
+      "evidence": "Diagnostic on 100 fresh replica seeds (same replica seed formula as the frozen suite, 3000 power worlds per seed): the m1 KS tests fail at 12/300 = 4.0% per test versus the nominal 1%, while the m2 block-shuffle KS tests fail at 2/300 = 0.67%. In the frozen suite 30/200 replicas fail G4 (about 2.5% per test once m1 and m2 are pooled).",
+      "consequence": "G4 as frozen contributes roughly 12-15% false failure instead of the nominal 5.85% (six tests at 1%), and is a major part of the 27% statistical-family false-failure rate. The positive-control specimen it uses is not a null sample under m1.",
+      "fix": "Run the G4 uniformity check on noise worlds (a true null under either permutation; 1000 p-values per mechanism), or use a permutation that also destroys the between-unit association (m2-style block shuffle), or add unit fixed effects to the test model; otherwise the 3000-power-value-per-mechanism specimen required by the task is contaminated."
+    }
+  ],
+  "recommendation_for_next_freeze": [
+    "Do not tune thresholds against the P0-0002 data; freeze a new design with a pre-data dry-run of the exact pipeline.",
+    "G5: B >= 999 (or an exact/analytic independent implementation); demonstrate agreement >= 0.95 and the Monte Carlo size/power by simulation before freezing.",
+    "G6: allocate the < 10% suite false-failure budget across the probabilistic gates family-wise (Sidak or Bonferroni on the null-count gates; family-adjusted KS level), and estimate the resulting false-failure rate by simulation in the design stage.",
+    "G4: either use B >= 999 permutations so the m1/m2 p-values are effectively uniform, or calibrate the KS null empirically; the nominal 1% per test is not achieved at B = 99.",
+    "Keep the frozen engine, world generator, exact-binomial G1 (k_G1 = 61) and the E0-E5 matrix; they are empirically sound.",
+    "G4: the m1 within-unit permutation leaves the between-unit signal of the positive-control worlds intact (pooled OLS has no unit fixed effects), so the 3000-power-value uniformity specimen is not a null sample; use noise worlds, an m2-style block permutation, or unit fixed effects, and re-estimate the KS false-failure rate before freezing."
+  ],
+  "artifacts": {
+    "design": "probes/P0-0002-design.json",
+    "engine": "probes/P0-0002-engine.mjs",
+    "frozen": "probes/P0-0002-frozen.json",
+    "raw": "probes/P0-0002-raw.json",
+    "suite": "probes/P0-0002-suite.json",
+    "result": "probes/P0-0002-result.json"
+  },
+  "generated_from": "probes/P0-0002-{suite,result,frozen}.json only; no new data generated for this diagnosis.",
+  "design_hash": "sha256:f9eb183ecf41154a56292cd15aa3f56371aeb780974140cf2f1b4b7427dfa467",
+  "script_hash": "sha256:91e6637b610c417c58c9dc2f2e219d2dfb6adbbe14e2fe090f4ea67572257bf7",
+  "result_hash": "sha256:c450a1a9925ebade336dd2afcb7a2b56882b388544f20f4681cbc96fa10e718b"
+}

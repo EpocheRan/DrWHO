@@ -1,0 +1,41 @@
+{
+  "schema": "drwho.task_card.v1",
+  "task_id": "T-0007",
+  "type": "noise-test",
+  "summary": "P0-0003：家族级预算的验收规则——Šidák/精确联合分位、G5 B≥999 且禁止复用 baseline、G4 只在噪声世界或 m2 上做、冻结前 200 replica 干跑校准",
+  "owner_role": "Experimenter",
+  "state": "pending",
+  "input_artifacts": [
+    {
+      "path": "writing/P0-0002-settlement.json",
+      "hash": "sha256:d860295e48a784775869f465c4f70fe2742dc5365aa4106d28ad532c605a9524"
+    },
+    {
+      "path": "kills/K-0002.json",
+      "hash": "sha256:c6abddbaa34e943468bda69c98f71f2b2d7c2d3822a5e6dce5ef944983498662"
+    }
+  ],
+  "output_artifacts": [
+    "probes/P0-0003-design.json",
+    "probes/P0-0003-engine.mjs",
+    "probes/P0-0003-raw.json",
+    "probes/P0-0003-suite.json",
+    "probes/P0-0003-result.json"
+  ],
+  "acceptance": {
+    "kind": "deterministic",
+    "spec": "node scripts/judge.mjs exit 0；E1–E5 全部 fail；E0 在 ≥200 replica 上的假失败率 <10%（干跑实测，先于冻结）；G3–G6 的输入可由 judge 复算（依赖 D-0005）",
+    "verdict": "pending"
+  },
+  "blocked_by": [],
+  "write_scopes": [
+    "probes/"
+  ],
+  "budget": {
+    "tokens": 200000,
+    "wall_clock_s": 3600,
+    "tool_calls": 60
+  },
+  "rejections": [],
+  "notes": "前置条件：D-0005（judge 读取 suite.json）先落地，否则新闸门仍自证。启动需 Lead 派活（send_message）。"
+}

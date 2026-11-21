@@ -9,6 +9,8 @@
   ],
   "properties": {
     "claim_id": { "type": "string", "pattern": "^CL-[0-9]{4}$" },
+    "tool_id": { "type": "string", "pattern": "^TOOL-[0-9]{4}$" },
+    "source_id": { "type": "string", "minLength": 1 },
     "text_span": { "type": "string", "minLength": 1 },
     "locator": {
       "type": "object",

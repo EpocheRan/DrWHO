@@ -1,0 +1,18 @@
+{
+  "schema": "drwho.debt.v1",
+  "debt_id": "D-0005",
+  "type": "tool_gap",
+  "title": "判卷只读探针链的一半：suite.json 无人校验",
+  "opened_at": "2026-11-21T19:28:00+08:00",
+  "opened_by": "Lead",
+  "statement": "P0-0002 的六条闸门里，judge 只机械校验 G1/G2（从 raw 重算 fdr/power、校验三个哈希）。G3（置换）、G4（KS 均匀性）、G5（交叉实现）、G6（判别矩阵）全部写在 suite.json 里，judge 从不读取，也不校验其输入是否可复算。结果是：一套「假的」G3–G6 结论与真的无法区分，红队审计时必须信任引擎源码。",
+  "evidence_refs": ["kills/K-0002.json（F-02）", "probes/P0-0002-suite.json"],
+  "why_dangerous": "D-0003 只修了 raw→result 这一半。闸门这一半仍靠自述，意味着 P0-0003 及以后任何探针的『通过』都可以是写进 JSON 的字符串。",
+  "possible_fix": "judge 读取 suite.json：要求每个闸门带可复算的原始字段（置换后的 p 值、KS 的 D 与 n、交叉实现逐世界判定），并重算判定；或把闸门计算下沉到 judge 自己的实现里。",
+  "status": "open",
+  "owner_role": "Toolsmith",
+  "resolution_criteria": [
+    "把 suite.json 里伪造的某一道闸门（如把 G5 改成 pass）能被 judge 判 fail",
+    "对应 case 加入 scripts/test-judge.mjs 并保持 0 误报"
+  ]
+}

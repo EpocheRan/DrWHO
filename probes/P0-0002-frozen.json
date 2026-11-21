@@ -1,0 +1,12 @@
+{
+  "schema": "drwho.probe_freeze.v1",
+  "probe_id": "P0-0002",
+  "event_type": "probe-freeze-2",
+  "seq": 2,
+  "event_hash": "sha256:d18a8111f0285e8607666ba0c383446ca7c178007024519ea63f9c336333e031",
+  "payload_path": "probes/P0-0002-design.json",
+  "payload_hash": "sha256:f078ca601b851d8aad4ae62c0edd63962803b071158d37b70ea95ea174ad42bb",
+  "design_hash": "sha256:f9eb183ecf41154a56292cd15aa3f56371aeb780974140cf2f1b4b7427dfa467",
+  "frozen_at": "2026-11-21T10:35:10.914Z",
+  "note": "The design file was written and its design_hash computed before any probe world was generated. The historian event probe-freeze-2 anchors its verbatim payload hash. No design edit is permitted after this point; the engine refuses to run if design_hash or the payload hash no longer matches."
+}

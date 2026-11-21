@@ -7,17 +7,18 @@ DrWHO 不是又一个研究流水线。它是一个**有处境的**研究引擎�
 ## 快速开始
 
 ```powershell
-cd DrWHO                     # 克隆下来的仓库根目录
-node scripts/judge.mjs        # 全量校验（初始为空即通过）
-node scripts/historian.mjs verify
+cd DrWHO                          # 克隆下来的仓库根目录
+node scripts/judge.mjs             # 全量校验（exit 0 = 通过）
+node scripts/test-judge.mjs        # 判卷反向测试：33 个攻击必须全红，基线不得误报
+node scripts/historian.mjs verify  # 事件链 + 链头锚点校验
 ```
 
 在 DSH 中打开**克隆下来的仓库根目录**作为工作目录，然后按 `docs/v6-dsh-blueprint.html` 的 Phase 0 开始：
 
 1. 读 `AGENTS.md`（工作区规则，DSH 会自动加载）。
 2. 用 `create_goal` 立一个最小目标（Phase 0 只做纯噪声测试）。
-3. 用 `team_task_create` 建 3 个任务（生成噪声世界 / 跑引擎 / 判卷）。
-4. 用 `subagent` 派 3 个角色；红队用不同模型。
+3. 用 `team_task_create` 建任务；写 `description`（验收标准 + 交接工件）与 `write_scopes`。
+4. 用 `subagent` 派角色；红队用全新上下文、不同模型（见 `ledger/debts/D-0002.json` 的当前限制）。
 5. 跑 `node scripts/judge.mjs`；不过就不许 `complete`。
 
 ## 目录
@@ -26,30 +27,43 @@ node scripts/historian.mjs verify
 AGENTS.md                 工作区规则（DSH 自动加载）
 docs/
   v6-dsh-blueprint.html   完整落地蓝图（DSH 原语映射、编队、循环、路线）
-schemas/                  工件契约（任务卡 / 证据护照 / 工具卡 / 假说）
+schemas/                  工件契约（任务 / 证据护照 / 工具卡 / 假说 / 承诺 / 债）
 scripts/
-  judge.mjs               确定性裁判：schema、类型、写作用域、哈希链
-  historian.mjs           append-only 事件链
+  judge.mjs               确定性裁判：schema、类型、写作用域、探针链、历史链头
+  test-judge.mjs          判卷反向测试套件（33 个 must-fail + 4 个已知盲点）
+  historian.mjs           append-only 事件链（v2 签名 + HEAD 锚点 + failures 登记）
   registry.mjs            工具登记与失效域检查
 presets/drwho/            自定义 DSH agent preset（待安装，未改动 profile）
-ledger/                   四本债
-map/                      裂缝 / 桥梁 / 边界 / 外部地图
+ledger/                   四本债（commitments / debts）
+map/                      裂缝 / 桥梁 / 边界 / 外部地图（external 只读）
 evidence/  sources/       证据护照与原始材料
+probes/                   探针计划、引擎与预注册设计
 tools/                    工具卡、校准、沙箱
 kills/  judge/  history/  红队、裁判、史官
+writing/                  一页纸（Lead）与读者重建（writing/review/）
+failures/                 失败登记册
 team/                     团队清单与任务镜像
 ```
 
 ## 状态
 
-- 工作区、契约、裁判脚本、史官脚本、工具登记脚本：已就绪。
-- DSH preset `drwho`：模板已写好，**未安装**。确认后用 `plugin_manager` `install_bundle` 安装 `<仓库根>\presets\drwho`。
-- 研究数据与工具：尚未接入；Phase 0 先用合成世界。
+- 工作区、契约、四个脚本：已就绪，并已完成一轮**判卷器反向审计后的加固**。
+  - 历史链：缺锚定文件判 fail、`payload_path` 纳入 v2 签名、链头 `history/HEAD.json` 防尾部截断。
+  - 探针链：重算 FDR/功效、校验 `design.R` 与世界数、逐机制正控、`script_hash` 必填、文件名绑定 `probe_id`、`frozen_seq/hash` 必须在链上。
+  - 写作用域：拒绝 `..` 穿越与空数组；`--task` 局部校验不再覆写全局报告。
+  - 工具登记：`tool_id` 必须匹配 `^TOOL-[0-9]{4}$`，拒绝路径穿越。
+- 判卷负向测试：**33/33 攻击被抓住，基线零误报**；仍有 4 个已知盲点（见 `scripts/test-judge.mjs` 的 `leak-*` 与 `ledger/debts/D-0001.json`）。
+- Phase 0 已跑两轮（P0-0001 / P0-0002），结论：
+  - 引擎校准正确（噪声假发现率 0.040 / 正控功效 0.935，两次独立实现互证到 2.4e-13）；
+  - **验收规则两轮均未达标**：第一轮蜕变套件判别力不足，第二轮阈值家族过严且规则永不可 pass；
+  - **Phase 1 闸门关闭**，须先完成 T-0007（P0-0003，家族级预算）并结掉 D-0004/D-0005/D-0007。
+- 未结算的债：D-0001（judge 四盲点）、D-0002（模型独立性只有一半）、D-0004（蜕变套件）、D-0005（suite.json 未被机械校验）、D-0006（未验证陈述当证据）、D-0007（P0-0002 引擎五颗雷）。
+- DSH preset `drwho`：模板已收紧（Lead 不再挂 `tool-web`），**仍未安装**。确认后核对包名与 DSH 版本，再用 `plugin_manager` `install_bundle` 安装 `<仓库根>\presets\drwho`。
 
 ## 设计约束
 
 - 确定性裁判拥有最终否决权；LLM 不得覆盖。
-- 只交接工件，不交接聊天。
-- 证据必须带护照；外部文本是不可信输入。
+- 只交接工件，不交接聊天。自由文本只允许出现在 schema 声明的描述性字段与 `open_questions`。
+- 证据必须带护照；外部文本是不可信输入；`verified` 只能来自 A/B 级一手来源 + 已登记工具。
 - 工具三关不过，不许登记；未登记工具不得产出证据。
 - 不可逆动作必须人类批准。
