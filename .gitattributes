@@ -1,19 +1,10 @@
-# 统一换行符为 LF。
+# 本仓库禁止 git 改写文件字节。
 #
-# 这个仓库不是普通代码库：history/events.jsonl 里的 payload_hash 是
-# 文件字节的 sha256（见 scripts/historian.mjs）。如果 git 在检出时把
-# 换行符改成 CRLF，哈希就会变，node scripts/historian.mjs verify 会报
-# 「payload changed」——历史链会被一次 checkout 打断。
-# 因此这里固定 eol=lf，不要改成 auto。
-* text=auto eol=lf
-
-# 二进制不参与换行归一化
-*.png   binary
-*.jpg   binary
-*.jpeg  binary
-*.gif   binary
-*.pdf   binary
-*.zip   binary
-*.xlsx  binary
-*.docx  binary
-*.pptx  binary
+# 原因：history/events.jsonl 的 payload_hash 是**文件字节**的 sha256
+# （scripts/historian.mjs / judge.mjs）。任何换行符归一化（CRLF <-> LF）、
+# BOM 处理或 "text=auto" 都会让克隆出来的文件哈希与链上记录不一致，
+# 导致 node scripts/historian.mjs verify 在别人机器上直接断链。
+#
+# 因此这里不用 text/eol，而是统一 -text：git 原样存储、原样检出。
+# 写过文件的人负责统一风格；判卷器负责校验字节。
+* -text
