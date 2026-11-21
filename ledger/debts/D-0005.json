@@ -9,7 +9,13 @@
   "evidence_refs": ["kills/K-0002.json（F-02）", "probes/P0-0002-suite.json"],
   "why_dangerous": "D-0003 只修了 raw→result 这一半。闸门这一半仍靠自述，意味着 P0-0003 及以后任何探针的『通过』都可以是写进 JSON 的字符串。",
   "possible_fix": "judge 读取 suite.json：要求每个闸门带可复算的原始字段（置换后的 p 值、KS 的 D 与 n、交叉实现逐世界判定），并重算判定；或把闸门计算下沉到 judge 自己的实现里。",
-  "status": "open",
+  "status": "closed",
+  "closed_at": "2026-11-21T20:55:00+08:00",
+  "closure": {
+    "what_changed": "judge 新增 suite v2 校验：G3 用逐世界 p 值重算噪声发现数；G4 用 KS 样本重算 D 与渐近 p 值；G5 用逐世界参考判定重算一致率；G6 按 transform 枚举（identity/always_false/always_true/mechanism_1_only/bonferroni_2/one_sided）从 raw 重算判别矩阵。design.suite_required=true 时强制交 suite。",
+    "proof": "scripts/test-judge.mjs 新增 4 个 must-fail（suite-v2-fake-g3 / suite-v2-fake-g5 / suite-v2-fake-g6 / suite-required-missing），负向测试 37/37 全抓、基线零误报。",
+    "residual": "P0-0002 的 suite 是 legacy（无 suite_version），judge 只告警、无法复算；其结论已按 fail 结算，不受影响。P0-0003 起必须 suite_version:2。"
+  },
   "owner_role": "Toolsmith",
   "resolution_criteria": [
     "把 suite.json 里伪造的某一道闸门（如把 G5 改成 pass）能被 judge 判 fail",

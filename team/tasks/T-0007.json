@@ -2,7 +2,7 @@
   "schema": "drwho.task_card.v1",
   "task_id": "T-0007",
   "type": "noise-test",
-  "summary": "P0-0003：家族级预算的验收规则——Šidák/精确联合分位、G5 B≥999 且禁止复用 baseline、G4 只在噪声世界或 m2 上做、冻结前 200 replica 干跑校准",
+  "summary": "P0-0003：家族级预算的可复算验收规则 + 排除 D-0007 引擎五雷（suite v2）",
   "owner_role": "Experimenter",
   "state": "pending",
   "input_artifacts": [
@@ -13,6 +13,10 @@
     {
       "path": "kills/K-0002.json",
       "hash": "sha256:c6abddbaa34e943468bda69c98f71f2b2d7c2d3822a5e6dce5ef944983498662"
+    },
+    {
+      "path": "ledger/debts/D-0007.json",
+      "hash": "sha256:a13428e51d4ab54751c41cadcd218a4911005298859c631f451bc047e35ffe94"
     }
   ],
   "output_artifacts": [
@@ -24,7 +28,7 @@
   ],
   "acceptance": {
     "kind": "deterministic",
-    "spec": "node scripts/judge.mjs exit 0；E1–E5 全部 fail；E0 在 ≥200 replica 上的假失败率 <10%（干跑实测，先于冻结）；G3–G6 的输入可由 judge 复算（依赖 D-0005）",
+    "spec": "node scripts/judge.mjs exit 0（含 suite v2 复算）；design.suite_required=true；E1–E5 在重算意义下全部 fail 且 E0 pass；E0 假失败率 <10%（≥200 replica 干跑，且干跑结果随工件提交）；D-0007 的 E-01..E-05 逐条有排除证据",
     "verdict": "pending"
   },
   "blocked_by": [],
@@ -32,10 +36,10 @@
     "probes/"
   ],
   "budget": {
-    "tokens": 200000,
+    "tokens": 250000,
     "wall_clock_s": 3600,
-    "tool_calls": 60
+    "tool_calls": 70
   },
   "rejections": [],
-  "notes": "前置条件：D-0005（judge 读取 suite.json）先落地，否则新闸门仍自证。启动需 Lead 派活（send_message）。"
+  "notes": "前置已清：D-0005 已关（judge 能复算 G3–G6）。必须写 suite_version:2 且每道闸门携带可复算输入，judge 会重算：G3=m1/m2 逐世界 p 值，G4=KS samples/D/p，G5=cross_discovered_by_world，G6=各引擎 transform+verdict。引擎还必须排除 D-0007：删 CAP=3（改用 Uint32Array）、G5 用跨单元/全行置换（不得复用 m1）、参考实现固定不随被测引擎变形、按 frozen.seq 检索历史而非锁死末尾、world seed 用无符号 Uint32Array。"
 }

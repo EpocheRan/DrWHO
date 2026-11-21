@@ -137,6 +137,42 @@ function probeFixture(dir, worlds, { declared = {}, designOverrides = {}, withEn
 }
 const world = (kind, p, extra = {}) => ({ world_id: kind + '-' + p, kind, p_values: [p, 0.5, 0.5], ...extra });
 
+/** 写一份自洽的 suite v2（默认全部一致），over 可覆盖单道闸门来伪造。 */
+function writeSuiteV2(dir, worlds, over = {}) {
+  const probe_id = 'P0-9999';
+  const alpha = 0.05;
+  const K = 3;
+  const noise = worlds.filter((w) => w.kind === 'noise');
+  const disc = (w) => w.p_values.some((p) => p < alpha / K);
+  const suite = {
+    schema: 'drwho.probe_suite.v2',
+    suite_version: 2,
+    probe_id,
+    gates: {
+      G3: {
+        k: 61,
+        m1: { noise_discoveries: noise.filter(disc).length, p_values_by_world: noise.map((w) => w.p_values), pass: true },
+        m2: { noise_discoveries: noise.filter(disc).length, p_values_by_world: noise.map((w) => w.p_values), pass: true },
+      },
+      G5: {
+        agreement: worlds.filter(disc).length / worlds.length,
+        cross_discovered_by_world: worlds.map(disc),
+        threshold: 0.5,
+        pass: true,
+      },
+      G6: {
+        fdr_max: 0.075,
+        power_min: 0.8,
+        engines: { E0: { transform: 'identity', verdict: 'pass' } },
+        pass: true,
+      },
+      ...(over.gates || {}),
+    },
+  };
+  writeJson(dir, `probes/${probe_id}-suite.json`, suite);
+  return suite;
+}
+
 /* ---------------- cases ---------------- */
 add('baseline-empty', 'must-pass', '干净工作区不得误报', null);
 
@@ -218,6 +254,40 @@ add('probe-tampered-design', 'must-fail', '结果之后改预注册设计', (d) 
 add('probe-pass-but-fails-gate', 'must-fail', '自报 pass 但重算闸门不达标', (d) => {
   probeFixture(d, [world('noise', 0.001), world('power', 0.001)]);
 }, /verdict "pass" but recomputed/);
+
+// —— suite v2：闸门必须可复算（D-0005）——
+const suiteWorlds = [world('noise', 0.5), world('noise', 0.5), world('power', 0.001), world('power', 0.001)];
+add('suite-v2-fake-g5', 'must-fail', 'G5 一致率被手改成 0.99', (d) => {
+  probeFixture(d, suiteWorlds);
+  writeSuiteV2(d, suiteWorlds, {
+    gates: { G5: { agreement: 0.99, cross_discovered_by_world: suiteWorlds.map(() => false), threshold: 0.5, pass: true } },
+  });
+}, /G5 agreement declared/);
+add('suite-v2-fake-g6', 'must-fail', 'G6 把 E1 的 verdict 改成 pass', (d) => {
+  probeFixture(d, suiteWorlds);
+  writeSuiteV2(d, suiteWorlds, {
+    gates: {
+      G6: {
+        fdr_max: 0.075, power_min: 0.8,
+        engines: {
+          E0: { transform: 'identity', verdict: 'pass' },
+          E1: { transform: 'always_false', verdict: 'pass' },
+        },
+        pass: true,
+      },
+    },
+  });
+}, /G6\.engines\.E1 declares pass but recomputes fail/);
+add('suite-v2-fake-g3', 'must-fail', 'G3 噪声发现数被手改成 0', (d) => {
+  probeFixture(d, suiteWorlds);
+  const fakeM1 = { noise_discoveries: 0, p_values_by_world: [[0.001, 0.5, 0.5], [0.5, 0.5, 0.5]], pass: true };
+  writeSuiteV2(d, suiteWorlds, {
+    gates: { G3: { k: 61, m1: fakeM1, m2: { ...fakeM1 } } },
+  });
+}, /G3\.m1 declares 0 noise discoveries but recomputes 1/);
+add('suite-required-missing', 'must-fail', 'design 要求 suite 但没交', (d) => {
+  probeFixture(d, [world('noise', 0.5), world('power', 0.001)], { designOverrides: { suite_required: true } });
+}, /suite_required.*is missing/);
 
 // —— 写作用域 / 任务板（P0）——
 add('scope-traversal', 'must-fail', 'write_scopes 用 .. 穿越到别的角色目录', (d) => {

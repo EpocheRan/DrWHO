@@ -376,6 +376,9 @@ for (const file of walk(path.join(WS, 'probes'), (p) => p.endsWith('-result.json
     if (result.design_hash !== expectedDesignHash) errors.push(`${where}: result.design_hash does not match probes/${probeId}-design.json`);
     if (typeof design.R !== 'number' || !Number.isInteger(design.R) || design.R < 1) errors.push(`${where}: design.R must be a positive integer`);
     else if (result.R !== design.R) errors.push(`${where}: result.R ${result.R} != design.R ${design.R}`);
+    if (design.suite_required === true && !fs.existsSync(path.join(WS, 'probes', `${probeId}-suite.json`))) {
+      errors.push(`${where}: design requires a recomputable suite (suite_required) but probes/${probeId}-suite.json is missing`);
+    }
   }
 
   if (!raw) {
@@ -491,6 +494,183 @@ for (const file of walk(path.join(WS, 'probes'), (p) => p.endsWith('-result.json
       errors.push(`${where}: design requires a pre-registration anchor but result.frozen_seq/frozen_hash are missing`);
     } else {
       warnings.push(`${where}: probe has no pre-registration anchor (legacy; new probes must set frozen_seq/frozen_hash)`);
+    }
+  }
+}
+
+/* ---------- probe suites v2: gates must be recomputable ---------- */
+/*
+ * suite.json 里 G3–G6 原本是自述字符串：G5 改成 "pass"、G6 矩阵随便填，
+ * judge 都看不见（K-0002 F-02 / D-0005）。v2 约定要求每道闸门携带可复算的
+ * 原始输入，judge 自己重算：
+ *   G3: m1/m2 的逐世界 p 值 → 噪声发现数
+ *   G4: KS 的样本 → D 统计量（及渐近 p 值）
+ *   G5: 参考实现的逐世界判定 → 与 t 检验的一致率
+ *   G6: 判别矩阵各引擎的 transform 枚举 + 声明的 verdict → 从 raw 重算
+ * 没有 suite_version:2 的旧件只告警（不可机械校验），不得当作证据。
+ */
+const ENGINE_TRANSFORMS = new Set(['identity', 'always_false', 'always_true', 'mechanism_1_only', 'bonferroni_2', 'one_sided']);
+
+function decideByEngine(pValues, transform, alpha, mechanisms) {
+  if (!Array.isArray(pValues)) return false;
+  const K = mechanisms || pValues.length;
+  switch (transform) {
+    case 'always_true': return true;
+    case 'always_false': return false;
+    case 'mechanism_1_only': return typeof pValues[0] === 'number' && pValues[0] < alpha / K;
+    case 'bonferroni_2': return pValues.some((p) => typeof p === 'number' && p < alpha / 2);
+    case 'one_sided': return pValues.some((p) => typeof p === 'number' && p * 0.5 < alpha / K);
+    default: return pValues.some((p) => typeof p === 'number' && p < alpha / K);
+  }
+}
+function mechanismDetected(world, transform, k, alpha, mechanisms) {
+  const K = mechanisms || (world.p_values || []).length;
+  const p = (world.p_values || [])[k - 1];
+  if (typeof p !== 'number') return false;
+  switch (transform) {
+    case 'always_true': return true;
+    case 'always_false': return false;
+    case 'mechanism_1_only': return k === 1 && p < alpha / K;
+    case 'bonferroni_2': return p < alpha / 2;
+    case 'one_sided': return p * 0.5 < alpha / K;
+    default: return p < alpha / K;
+  }
+}
+
+for (const file of walk(path.join(WS, 'probes'), (p) => p.endsWith('-suite.json'))) {
+  const where = rel(file, WS);
+  const suite = readJsonSafe(file);
+  if (!suite) { errors.push(`${where}: invalid JSON`); continue; }
+  const probeId = suite.probe_id;
+  if (!probeId) { errors.push(`${where}: missing probe_id`); continue; }
+  if (path.basename(file) !== `${probeId}-suite.json`) errors.push(`${where}: file name must be ${probeId}-suite.json`);
+  if (suite.suite_version !== 2) {
+    warnings.push(`${where}: legacy suite without suite_version 2 — its gates are self-attested and cannot be recomputed`);
+    continue;
+  }
+
+  const design = readJsonSafe(path.join(WS, 'probes', `${probeId}-design.json`));
+  const raw = readJsonSafe(path.join(WS, 'probes', `${probeId}-raw.json`));
+  if (!design || !raw) { errors.push(`${where}: suite needs both ${probeId}-design.json and ${probeId}-raw.json`); continue; }
+  const alpha = design.alpha;
+  const K = design.n_mechanisms;
+  const worlds = Array.isArray(raw.worlds) ? raw.worlds : [];
+  const noiseWorlds = worlds.filter((w) => w.kind === 'noise');
+  const powerWorlds = worlds.filter((w) => w.kind === 'power');
+  const gates = suite.gates || {};
+
+  // G3 置换闸门
+  const g3 = gates.G3;
+  if (g3) {
+    for (const key of ['m1', 'm2']) {
+      const block = g3[key];
+      if (!block) { errors.push(`${where}: G3.${key} missing`); continue; }
+      const arr = block.p_values_by_world;
+      if (!Array.isArray(arr) || arr.length !== noiseWorlds.length) {
+        errors.push(`${where}: G3.${key}.p_values_by_world must cover all ${noiseWorlds.length} noise worlds`);
+        continue;
+      }
+      const count = arr.filter((p) => Array.isArray(p) && p.some((x) => x < alpha / K)).length;
+      if (count !== block.noise_discoveries) {
+        errors.push(`${where}: G3.${key} declares ${block.noise_discoveries} noise discoveries but recomputes ${count}`);
+      }
+      const gatePass = typeof g3.k === 'number' ? count <= g3.k : true;
+      if (typeof block.pass === 'boolean' && block.pass !== gatePass) {
+        errors.push(`${where}: G3.${key}.pass inconsistent with recomputed count ${count} / k=${g3.k}`);
+      }
+    }
+  }
+
+  // G4 KS 均匀性闸门
+  const g4 = gates.G4;
+  if (g4) {
+    const threshold = typeof g4.p_threshold === 'number' ? g4.p_threshold : 0.01;
+    const list = Array.isArray(g4.ks) ? g4.ks : [];
+    if (!list.length) errors.push(`${where}: G4.ks missing`);
+    for (const ks of list) {
+      const samples = ks.samples;
+      if (!Array.isArray(samples) || samples.length < 10) { errors.push(`${where}: G4 samples are too small to recompute`); continue; }
+      const n = samples.length;
+      const xs = samples.slice().sort((a, b) => a - b);
+      let D = 0;
+      for (let i = 0; i < n; i++) D = Math.max(D, (i + 1) / n - xs[i], xs[i] - i / n);
+      if (typeof ks.D === 'number' && Math.abs(ks.D - D) > 1e-9) {
+        errors.push(`${where}: G4 D declared ${ks.D} but recomputes ${D.toFixed(6)}`);
+      }
+      const lambda = (Math.sqrt(n) + 0.12 + 0.11 / Math.sqrt(n)) * D;
+      let pAsym = 0;
+      for (let k = 1; k <= 100; k++) pAsym += 2 * Math.pow(-1, k - 1) * Math.exp(-2 * k * k * lambda * lambda);
+      pAsym = Math.min(1, Math.max(0, pAsym));
+      if (typeof ks.p_value === 'number' && Math.abs(ks.p_value - pAsym) > 0.02) {
+        errors.push(`${where}: G4 p_value declared ${ks.p_value} but asymptotic recompute ${pAsym.toFixed(4)}`);
+      }
+      const pass = pAsym >= threshold;
+      if (typeof ks.pass === 'boolean' && ks.pass !== pass) {
+        errors.push(`${where}: G4.pass for ${ks.transform ?? '?'}/mech${ks.mechanism ?? '?'} inconsistent with recomputed p ${pAsym.toFixed(4)}`);
+      }
+    }
+    if (typeof g4.pass === 'boolean') {
+      const expected = list.length > 0 && list.every((ks) => ks.pass !== false);
+      if (g4.pass !== expected) errors.push(`${where}: G4.pass inconsistent with its recomputed per-check results`);
+    }
+  }
+
+  // G5 交叉实现闸门
+  const g5 = gates.G5;
+  if (g5) {
+    const decisions = g5.cross_discovered_by_world;
+    if (!Array.isArray(decisions) || decisions.length !== worlds.length) {
+      errors.push(`${where}: G5.cross_discovered_by_world must cover all ${worlds.length} worlds`);
+    } else {
+      const tDecisions = worlds.map((w) => decideByEngine(w.p_values, 'identity', alpha, K));
+      const matches = tDecisions.filter((v, i) => v === decisions[i]).length;
+      const agreement = worlds.length ? matches / worlds.length : 0;
+      if (typeof g5.agreement === 'number' && Math.abs(g5.agreement - agreement) > 0.005) {
+        errors.push(`${where}: G5 agreement declared ${g5.agreement} but recomputes ${agreement.toFixed(4)}`);
+      }
+      const threshold = typeof g5.threshold === 'number' ? g5.threshold : 0.95;
+      if (typeof g5.pass === 'boolean' && g5.pass !== (agreement >= threshold)) {
+        errors.push(`${where}: G5.pass inconsistent with recomputed agreement ${agreement.toFixed(4)}`);
+      }
+    }
+  }
+
+  // G6 判别矩阵闸门
+  const g6 = gates.G6;
+  if (g6) {
+    const engines = g6.engines || {};
+    const fdrMax = typeof g6.fdr_max === 'number' ? g6.fdr_max : (design.acceptance?.fdr_noise_max ?? 0.075);
+    const powerMin = typeof g6.power_min === 'number' ? g6.power_min : (design.acceptance?.power_min ?? 0.8);
+    if (!engines.E0) errors.push(`${where}: G6.engines.E0 is required`);
+    const verdicts = {};
+    for (const [name, spec] of Object.entries(engines)) {
+      if (!spec || !ENGINE_TRANSFORMS.has(spec.transform)) {
+        errors.push(`${where}: G6.engines.${name}.transform must be one of ${[...ENGINE_TRANSFORMS].join('/')}`);
+        continue;
+      }
+      const noiseDisc = noiseWorlds.filter((w) => decideByEngine(w.p_values, spec.transform, alpha, K)).length;
+      const powerDisc = powerWorlds.filter((w) => decideByEngine(w.p_values, spec.transform, alpha, K)).length;
+      const fdr = noiseWorlds.length ? noiseDisc / noiseWorlds.length : 0;
+      const power = powerWorlds.length ? powerDisc / powerWorlds.length : 0;
+      const classes = new Map();
+      for (const w of powerWorlds) if (typeof w.class === 'string') classes.set(w.class, (classes.get(w.class) || 0) + 1);
+      let mechanismsOk = true;
+      for (const cls of classes.keys()) {
+        const m = /^power_(\d+)$/.exec(cls);
+        if (!m) continue;
+        const k = Number(m[1]);
+        const hits = powerWorlds.filter((w) => w.class === cls && mechanismDetected(w, spec.transform, k, alpha, K)).length;
+        if (hits / classes.get(cls) < powerMin) mechanismsOk = false;
+      }
+      const verdict = (fdr <= fdrMax && power >= powerMin && mechanismsOk) ? 'pass' : 'fail';
+      verdicts[name] = verdict;
+      if (spec.verdict !== verdict) {
+        errors.push(`${where}: G6.engines.${name} declares ${spec.verdict} but recomputes ${verdict} (fdr=${fdr.toFixed(4)} power=${power.toFixed(4)} perMechanismOk=${mechanismsOk})`);
+      }
+    }
+    if (typeof g6.pass === 'boolean') {
+      const expected = verdicts.E0 === 'pass' && Object.entries(verdicts).every(([n, v]) => n === 'E0' || v === 'fail');
+      if (g6.pass !== expected) errors.push(`${where}: G6.pass inconsistent with the recomputed discrimination matrix`);
     }
   }
 }

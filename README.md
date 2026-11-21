@@ -1,4 +1,4 @@
-# DrWHO
+﻿# DrWHO
 
 **EpistemeLab v6 在 DeepSeek Harness 上的落地工程。**
 
@@ -9,7 +9,7 @@ DrWHO 不是又一个研究流水线。它是一个**有处境的**研究引擎�
 ```powershell
 cd DrWHO                          # 克隆下来的仓库根目录
 node scripts/judge.mjs             # 全量校验（exit 0 = 通过）
-node scripts/test-judge.mjs        # 判卷反向测试：33 个攻击必须全红，基线不得误报
+node scripts/test-judge.mjs        # 判卷反向测试：37 个攻击必须全红，基线不得误报
 node scripts/historian.mjs verify  # 事件链 + 链头锚点校验
 ```
 
@@ -30,7 +30,7 @@ docs/
 schemas/                  工件契约（任务 / 证据护照 / 工具卡 / 假说 / 承诺 / 债）
 scripts/
   judge.mjs               确定性裁判：schema、类型、写作用域、探针链、历史链头
-  test-judge.mjs          判卷反向测试套件（33 个 must-fail + 4 个已知盲点）
+  test-judge.mjs          判卷反向测试套件（37 个 must-fail + 4 个已知盲点）
   historian.mjs           append-only 事件链（v2 签名 + HEAD 锚点 + failures 登记）
   registry.mjs            工具登记与失效域检查
 presets/drwho/            自定义 DSH agent preset（待安装，未改动 profile）
@@ -52,7 +52,7 @@ team/                     团队清单与任务镜像
   - 探针链：重算 FDR/功效、校验 `design.R` 与世界数、逐机制正控、`script_hash` 必填、文件名绑定 `probe_id`、`frozen_seq/hash` 必须在链上。
   - 写作用域：拒绝 `..` 穿越与空数组；`--task` 局部校验不再覆写全局报告。
   - 工具登记：`tool_id` 必须匹配 `^TOOL-[0-9]{4}$`，拒绝路径穿越。
-- 判卷负向测试：**33/33 攻击被抓住，基线零误报**；仍有 4 个已知盲点（见 `scripts/test-judge.mjs` 的 `leak-*` 与 `ledger/debts/D-0001.json`）。
+- 判卷负向测试：**37/37 攻击被抓住，基线零误报**；仍有 4 个已知盲点（见 `scripts/test-judge.mjs` 的 `leak-*` 与 `ledger/debts/D-0001.json`）。
 - Phase 0 已跑两轮（P0-0001 / P0-0002），结论：
   - 引擎校准正确（噪声假发现率 0.040 / 正控功效 0.935，两次独立实现互证到 2.4e-13）；
   - **验收规则两轮均未达标**：第一轮蜕变套件判别力不足，第二轮阈值家族过严且规则永不可 pass；

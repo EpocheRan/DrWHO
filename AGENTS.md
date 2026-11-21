@@ -1,4 +1,4 @@
-# DrWHO · 处境引擎（EpistemeLab v6 on DeepSeek Harness）
+﻿# DrWHO · 处境引擎（EpistemeLab v6 on DeepSeek Harness）
 
 本工作区是 DrWHO 的项目根。这里不做「功能堆叠」，只做一件事：把 v6 的处境——**四本债**——落到 DSH 的**会话、子代理与共享任务板**上。
 
@@ -108,7 +108,7 @@
 ```powershell
 node scripts/judge.mjs                          # 全量校验，exit 0 = 通过
 node scripts/judge.mjs --task T-0001            # 只校验一个任务（写 judge/report.T-0001.json）
-node scripts/test-judge.mjs                     # 判卷反向测试：33 个攻击必须全红、基线零误报
+node scripts/test-judge.mjs                     # 判卷反向测试：37 个攻击必须全红、基线零误报
 node scripts/historian.mjs append <type> <json-file>
 node scripts/historian.mjs fail <json-file>     # 失败登记 -> failures/，并入链
 node scripts/historian.mjs seal                 # 由现有链重建 history/HEAD.json
