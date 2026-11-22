@@ -1,0 +1,24 @@
+{
+  "schema": "drwho.evidence_passport.v1",
+  "claim_id": "CL-0007",
+  "source_id": "src-0007",
+  "claim": "人体药理学证据（非 2×2 计数）：静脉尼古丁 2.5–10 µg/kg/h 剂量依赖性降低五肽胃泌素刺激下的胃酸分泌、胃液量与中性红清除率（黏膜血流），但胃液量下降幅度大于黏膜血流，故作者推断尼古丁相对增加了胃黏膜血供；作者结论是「尼古丁要么与消化性溃疡发生无关，要么通过改变胃酸分泌与胃黏膜血流之外的机制致溃疡」。",
+  "text_span": "Nicotine is either not associated with the development of peptic ulcers, or it exerts its ulcerogenic action via other mechanisms than change of acid secretion and gastric mucosal blood flow.",
+  "locator": {
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC1419697/",
+    "doi": "10.1136/gut.23.6.532",
+    "page": null,
+    "fetched_at": "2026-11-22T14:41:25+08:00"
+  },
+  "source_type": "primary_text",
+  "reliability": "B",
+  "credibility": 3,
+  "recomputed_locally": false,
+  "cross_checks": [
+    "机理/定性结论，无原始 2×2 计数，按 C-0005 与 AGENTS.md 铁律 3 停在 hypothesis，不签 verified",
+    "text_span 写盘前用 String.includes 对 sources 原文做逐字子串自检（构建脚本断言通过）"
+  ],
+  "contradictions": [],
+  "status": "hypothesis",
+  "notes": "机理/定性证据，无 2×2 计数可本地重算，按 C-0005 不得伪造 recompute，故 status=\"hypothesis\"。限制：1982 年小样本（8 名非吸烟男性 + 5 名吸烟男性），静脉给药与贴片/口含途径的暴露曲线不同；不能直接外推为临床胃部结局。"
+}

@@ -1,0 +1,33 @@
+{
+  "schema": "drwho.evidence_passport.v1",
+  "claim_id": "CL-0004",
+  "source_id": "src-0003",
+  "claim": "在 287 例幽门螺杆菌成功根除后随访 ≤18 个月的前瞻队列中，吸烟者（n=83，≥10 支/日）溃疡复发 3/83（3.6%），非吸烟/戒烟者（n=204）4/204（2.0%）。本地重算 RR=1.84（95% CI 0.42–8.06），OR=1.88（0.41–8.57），RD=+0.017（−0.028–0.061），Fisher 精确双侧 p=0.416。",
+  "text_span": "Of the 83 smokers, 3 (3.6%) had ulcer recurrence, which included two duodenal ulcers and one gastric ulcer.",
+  "locator": {
+    "url": "https://pubmed.ncbi.nlm.nih.gov/9068465/",
+    "doi": null,
+    "page": null,
+    "fetched_at": "2026-11-22T14:38:05+08:00"
+  },
+  "source_type": "primary_text",
+  "reliability": "B",
+  "credibility": 3,
+  "recomputed_locally": true,
+  "recompute": {
+    "script_path": "evidence/verify-CL-0004.mjs",
+    "script_hash": "sha256:fbda06d473cf413dc3f8d6e4ba62265f0b169f58b9e3ecbb32dc3603a06f7ffd",
+    "result_path": "evidence/CL-0004-result.json",
+    "result_hash": "sha256:daa5290ec69b2fef4d939decd2ddb40c10bfdefb112f77e3acdc49b2195bd57a"
+  },
+  "cross_checks": [
+    "TOOL-0001 已登记于 tools/registry.json 且卡片 tools/cards/TOOL-0001.json 记录三关校准（known-answer 17/17 PASS、metamorphic PASS、cross-tool PASS，calibrated_at 2026-11-22T14:31:04+08:00）",
+    "2×2 四格均为原文可读的非负整数，n1>0、n2>0，落在 TOOL-0001 validity_domain（完整 2×2 计数）内；未做 0.5 连续性校正",
+    "text_span 写盘前用 String.includes 对 sources 原文做逐字子串自检（构建脚本断言通过）",
+    "计数与原文表格逐格核对：a/b 取自暴露列，c/d 取自对照列，分母 = 表头报告的每组 n"
+  ],
+  "contradictions": [],
+  "status": "verified",
+  "tool_id": "TOOL-0001",
+  "notes": "限制：仅拿到 PubMed 摘要级计数（全文付费墙），无法核对随访与失访细节；观察性、无随机化；事件数极少（sparse_cells_lt5）；暴露是「吸烟」而非纯尼古丁，不能把结果归给尼古丁本身。"
+}

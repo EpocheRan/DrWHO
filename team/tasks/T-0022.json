@@ -4,15 +4,15 @@
   "type": "write",
   "summary": "最终结算：judge 全绿 + historian append + seal + 完结 goal",
   "owner_role": "Lead",
-  "state": "pending",
+  "state": "done",
   "input_artifacts": [],
   "output_artifacts": [
-    "T-0020"
+    "writing/P1-0001-settlement.json"
   ],
   "acceptance": {
     "kind": "deterministic",
     "spec": "node scripts/judge.mjs exit 0；见 campaign 承诺卡 C-0005 与本卡 summary 的红线",
-    "verdict": "pending"
+    "verdict": "pass"
   },
   "blocked_by": [
     "T-0020"
@@ -25,5 +25,10 @@
     "wall_clock_s": 3600,
     "tool_calls": 80
   },
-  "rejections": []
+  "rejections": [],
+  "result": {
+    "settlement": "writing/P1-0001-settlement.json",
+    "campaign_verdict": "not_passed",
+    "red_line_triggered": true
+  }
 }

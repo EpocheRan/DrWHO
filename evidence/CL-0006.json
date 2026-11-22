@@ -1,0 +1,33 @@
+{
+  "schema": "drwho.evidence_passport.v1",
+  "claim_id": "CL-0006",
+  "source_id": "src-0003",
+  "claim": "同一 287 例根除后队列中，幽门螺杆菌再感染：吸烟者 4/83（4.8%）vs 非吸烟/戒烟者 9/204（4.4%）。本地重算 RR=1.09（95% CI 0.35–3.45），OR=1.10（0.33–3.67），RD=+0.004（−0.050–0.058），Fisher 精确双侧 p=1。",
+  "text_span": "Four smokers (4.8%) and nine nonsmokers (4.4%) had recurrence of H. pylori infection after 10-18 months.",
+  "locator": {
+    "url": "https://pubmed.ncbi.nlm.nih.gov/9068465/",
+    "doi": null,
+    "page": null,
+    "fetched_at": "2026-11-22T14:38:05+08:00"
+  },
+  "source_type": "primary_text",
+  "reliability": "B",
+  "credibility": 3,
+  "recomputed_locally": true,
+  "recompute": {
+    "script_path": "evidence/verify-CL-0006.mjs",
+    "script_hash": "sha256:b36c419792a973344718ff96f953cbf6a4977ffd6e087a9d4635979dd6e4c801",
+    "result_path": "evidence/CL-0006-result.json",
+    "result_hash": "sha256:6be3d9db0857a20217f7b84b5f84af6d988436bf4d37a945ff1c11778d61e657"
+  },
+  "cross_checks": [
+    "TOOL-0001 已登记于 tools/registry.json 且卡片 tools/cards/TOOL-0001.json 记录三关校准（known-answer 17/17 PASS、metamorphic PASS、cross-tool PASS，calibrated_at 2026-11-22T14:31:04+08:00）",
+    "2×2 四格均为原文可读的非负整数，n1>0、n2>0，落在 TOOL-0001 validity_domain（完整 2×2 计数）内；未做 0.5 连续性校正",
+    "text_span 写盘前用 String.includes 对 sources 原文做逐字子串自检（构建脚本断言通过）",
+    "计数与原文表格逐格核对：a/b 取自暴露列，c/d 取自对照列，分母 = 表头报告的每组 n"
+  ],
+  "contradictions": [],
+  "status": "verified",
+  "tool_id": "TOOL-0001",
+  "notes": "限制：摘要级计数、观察性、事件极少；不能区分「吸烟」与「纯尼古丁」。与 CL-0004 同源但结局不同（再感染 vs 溃疡复发），两条护照不得合并成单一结论。"
+}

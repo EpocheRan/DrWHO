@@ -1,0 +1,503 @@
+{
+  "schema": "drwho.kill.v1",
+  "schema_version": 2,
+  "kill_id": "K-0005",
+  "target": "P1-nicotine-gastric-1 / H-0001..H-0004 / evidence CL-0001..CL-0008",
+  "campaign_id": "P1-nicotine-gastric-1",
+  "task_id": "T-0019",
+  "verdict": "survive",
+  "verdict_rationale": "The evidence chain survives red-team attack: all six 2x2 recomputations reproduce TOOL-0001's declared RR/OR/RD/Fisher to <=5.4e-16 relative error and 0 absolute p-error, the exact BigInt Fisher fractions are identical 6/6, the inferred 0.975 normal quantile matches my independently computed one to 2.2e-16, and all eight text_span values are verbatim substrings of the stored sources. No passport is invalidated and no number is fabricated. But only 1 of the 4 hypotheses is killed (H-0004, and only in its universal 'any route/dose, same magnitude' form); H-0001 is not refuted, and H-0002/H-0003 are untestable with the current evidence base (their pre-registered falsifiers need data that does not exist). Therefore C-0005's red line (hypothesis kill rate >= 30%, i.e. >= 2 of 4) is NOT met: hypothesis kill rate = 1/4 = 25%. The round cannot be written up as 'Phase 1 pass' on this evidence unless the Lead renegotiates the gate or new discriminating data are acquired. This is reported honestly rather than inflated by counting missing-data gaps as kills.",
+  "skeptic": {
+    "role": "Skeptic (red team)",
+    "context": "fresh subagent context (skeptic-5); no shared context with Experimenter, Abducer, MapKeeper or Lead; all builders' conclusions re-derived from artifacts, not trusted",
+    "model_independence": "single model route (D-0002 managed degradation): only fresh context was achievable. Same model family as the builders; the <20% kill-rate signal therefore cannot distinguish 'soft hypotheses' from 'model homogenisation'.",
+    "implementation_independence": "own erf(Maclaurin series)+bisection inverse-normal, own BigInt hypergeometric exact Fisher with exact tie handling, own RR(Greenland-Robins)/OR(Woolf)/RD(Wald) variance estimators, own Wilson and Clopper-Pearson intervals, own 2x2 re-extraction from raw article text. No import or execution of TOOL-0001 or evidence/verify-CL-*.mjs.",
+    "known_independence_gap": "The 2x2 cell values must ultimately be read from the same sources/ texts; independence is in the statistics and in the re-extraction rule, not in the underlying article. A wrong transcription that is also in the source text cannot be caught this way."
+  },
+  "recomputed": {
+    "source": "evidence/CL-0001..CL-0006-result.json -> input.studies[0].{a,b,c,d} (the passport's recorded 2x2), independently re-derived from sources/src-0001..src-0004 verbatim text before use; declared results compared against evidence/CL-000X-result.json",
+    "tolerance": { "relative": 1e-9, "fisher_p_absolute": 1e-12 },
+    "all_pass": true,
+    "summary": {
+      "claims_recomputed": 6,
+      "claims_all_pass": 6,
+      "max_relative_error": 5.398859040494531e-16,
+      "max_fisher_p_absolute_diff": 0,
+      "exact_bigint_fractions_identical": "6/6",
+      "inferred_z975_max_abs_dev": 2.220446049250313e-16,
+      "wilson_ci_reproduces_result": "6/6",
+      "cells_rederived_from_source_text": "6/6",
+      "spans_verbatim": "8/8"
+    },
+    "per_claim": {
+      "CL-0001": {
+        "cells": { "a": 3, "b": 4, "c": 1, "d": 6 },
+        "cells_from_source": { "exposed": "nicotine patch", "a": 3, "c": 1, "n_exposed": 7, "n_control": 7, "placebo_arm": 1, "patch_arm": 3, "nasal_arm": 0 },
+        "rr": { "estimate": 2.9999999999999996, "ci95": [0.40354196025805866, 22.30251345918189] },
+        "or": { "estimate": 4.5, "ci95": [0.33665007402900915, 60.1514794208988] },
+        "rd": { "estimate": 0.2857142857142857, "ci95": [-0.16327635023868448, 0.7347049216672559] },
+        "fisher_p_two_sided": 0.5594405594405595,
+        "declared_fisher_p_two_sided": 0.5594405594405595,
+        "max_relative_error": 3.399828030826828e-16,
+        "fisher_p_abs_diff": 0,
+        "exact_fraction_match": true,
+        "inferred_z_dev": 2.220446049250313e-16,
+        "span_verbatim": true,
+        "precision": "RR 95% upper bound 22.30; cannot exclude large harm; uninformative as an effect size"
+      },
+      "CL-0002": {
+        "cells": { "a": 33, "b": 25, "c": 26, "d": 33 },
+        "cells_from_source": { "a": 33, "c": 26, "n_exposed": 58, "n_control": 59 },
+        "rr": { "estimate": 1.2911140583554377, "ci95": [0.8967912998677852, 1.858822127209321] },
+        "or": { "estimate": 1.6753846153846155, "ci95": [0.8066523715564593, 3.479706635029702] },
+        "rd": { "estimate": 0.12828755113968443, "ci95": [-0.05141007647624471, 0.3079851787556136] },
+        "fisher_p_two_sided": 0.1972106290546922,
+        "declared_fisher_p_two_sided": 0.1972106290546922,
+        "max_relative_error": 5.398859040494531e-16,
+        "fisher_p_abs_diff": 0,
+        "exact_fraction_match": true,
+        "inferred_z_dev": 2.220446049250313e-16,
+        "span_verbatim": true,
+        "precision": "RR 95% upper bound 1.86; excludes >86% add-on nausea increase, but the contrast is add-on over varenicline"
+      },
+      "CL-0003": {
+        "cells": { "a": 7, "b": 267, "c": 12, "d": 274 },
+        "cells_from_source": { "a": 7, "c": 12, "n_exposed": 274, "n_control": 286 },
+        "rr": { "estimate": 0.6088807785888077, "ci95": [0.24330523161345347, 1.5237477635660222] },
+        "or": { "estimate": 0.5986267166042447, "ci95": [0.23214783124274066, 1.5436454603690575] },
+        "rd": { "estimate": -0.016410596702567507, "ci95": [-0.046225750392963824, 0.013404556987828806] },
+        "fisher_p_two_sided": 0.3530848208495889,
+        "declared_fisher_p_two_sided": 0.3530848208495889,
+        "max_relative_error": 2.5882593174126037e-16,
+        "fisher_p_abs_diff": 0,
+        "exact_fraction_match": true,
+        "inferred_z_dev": 2.220446049250313e-16,
+        "span_verbatim": true,
+        "precision": "RR 95% upper bound 1.52; outcome is 'any side effect', not GI-specific"
+      },
+      "CL-0004": {
+        "cells": { "a": 3, "b": 80, "c": 4, "d": 200 },
+        "cells_from_source": { "a": 3, "c": 4, "n_exposed": 83, "n_control": 204 },
+        "rr": { "estimate": 1.8433734939759037, "ci95": [0.42170853607959047, 8.057759204693001] },
+        "or": { "estimate": 1.875, "ci95": [0.4103984172338657, 8.566370756728869] },
+        "rd": { "estimate": 0.01653673517599811, "ci95": [-0.027897379762392482, 0.0609708501143887] },
+        "fisher_p_two_sided": 0.4164383043084449,
+        "declared_fisher_p_two_sided": 0.4164383043084449,
+        "max_relative_error": 2.705232228009534e-16,
+        "fisher_p_abs_diff": 0,
+        "exact_fraction_match": true,
+        "inferred_z_dev": 2.220446049250313e-16,
+        "span_verbatim": true,
+        "precision": "RR 95% upper bound 8.06; exposure is smoking, not pure nicotine"
+      },
+      "CL-0005": {
+        "cells": { "a": 0, "b": 7, "c": 1, "d": 6 },
+        "cells_from_source": { "exposed": "nasal spray", "a": 0, "c": 1, "n_exposed": 7, "n_control": 7, "placebo_arm": 1, "patch_arm": 3, "nasal_arm": 0 },
+        "rr": { "estimate": 0, "ci95": null },
+        "or": { "estimate": 0, "ci95": null },
+        "rd": { "estimate": -0.14285714285714285, "ci95": [-0.4020820073882115, 0.11636772167392578] },
+        "fisher_p_two_sided": 1,
+        "declared_fisher_p_two_sided": 1,
+        "max_relative_error": 0,
+        "fisher_p_abs_diff": 0,
+        "exact_fraction_match": true,
+        "inferred_z_dev": 2.220446049250313e-16,
+        "span_verbatim": true,
+        "precision": "zero cell: 0/7 is compatible with a true event risk up to 41.0% (Clopper-Pearson 95% upper); cannot be read as 'safe'"
+      },
+      "CL-0006": {
+        "cells": { "a": 4, "b": 79, "c": 9, "d": 195 },
+        "cells_from_source": { "a": 4, "c": 9, "n_exposed": 83, "n_control": 204 },
+        "rr": { "estimate": 1.0923694779116466, "ci95": [0.34594749274170855, 3.4492837823914617] },
+        "or": { "estimate": 1.0970464135021096, "ci95": [0.3282999649591705, 3.6658877911470937] },
+        "rd": { "estimate": 0.00407512402551382, "ci95": [-0.04993514336948402, 0.05808539142051166] },
+        "fisher_p_two_sided": 1,
+        "declared_fisher_p_two_sided": 1,
+        "max_relative_error": 2.574964762929225e-16,
+        "fisher_p_abs_diff": 0,
+        "exact_fraction_match": true,
+        "inferred_z_dev": 2.220446049250313e-16,
+        "span_verbatim": true,
+        "precision": "RR 95% upper bound 3.45; exposure is smoking, not pure nicotine"
+      }
+    }
+  },
+  "source_span_check": {
+    "all_verbatim": true,
+    "claims": 8,
+    "method": "passport.text_span is searched as a literal substring of sources/<source_id>.json .text; no normalisation, no whitespace folding, no HTML stripping",
+    "detail": {
+      "CL-0001": { "source_id": "src-0001", "span_length": 1692, "verbatim": true, "index": 82 },
+      "CL-0002": { "source_id": "src-0002", "span_length": 2258, "verbatim": true, "index": 82 },
+      "CL-0003": { "source_id": "src-0004", "span_length": 617, "verbatim": true, "index": 84 },
+      "CL-0004": { "source_id": "src-0003", "span_length": 107, "verbatim": true, "index": 848 },
+      "CL-0005": { "source_id": "src-0001", "span_length": 1692, "verbatim": true, "index": 82 },
+      "CL-0006": { "source_id": "src-0003", "span_length": 104, "verbatim": true, "index": 1048 },
+      "CL-0007": { "source_id": "src-0007", "span_length": 191, "verbatim": true, "index": 809 },
+      "CL-0008": { "source_id": "src-0006", "span_length": 331, "verbatim": true, "index": 1818 }
+    },
+    "note": "CL-0007/CL-0008 are status=hypothesis (no recomputable counts); their spans are still verbatim, but they cannot seal a verified conclusion."
+  },
+  "hypothesis_verdicts": {
+    "H-0001": {
+      "verdict": "survive",
+      "killed": false,
+      "type": "data_artifact",
+      "basis": "No attack landed. Its three pre-registered falsifiers all require data that do not exist in this evidence base (a pure-transdermal-nicotine prospective cohort with n>=500/arm and >=12-month organic-ulcer endpoints; combustion-dose stratification of CL-0004/CL-0006; NRT-user registry ulcer hospitalisation). The verified evidence is directionally consistent with it: CL-0008 shows a smoke effect that a 21 mg patch at similar serum nicotine does not reproduce, CL-0004/CL-0006 show no significant smoking signal on ulcer recurrence/reinfection (RR 1.84, p=0.416; RR 1.09, p=1), and CL-0002's add-on patch contrast is null-to-modest (RR 1.29, 95% CI 0.90-1.86). It therefore survives this round, but it is NOT verified: its core claim has no pure-nicotine organic-ulcer measurement behind it.",
+      "falsifiers_triggered": [],
+      "evidence_refs": ["CL-0001", "CL-0002", "CL-0004", "CL-0005", "CL-0006", "CL-0008"],
+      "mismatch": "Its observational leg (CR-0004) is about smoking, not pure nicotine: CL-0004/CL-0006 cannot support any claim about nicotine itself, and the campaign has no pure-nicotine organic-ulcer endpoint at all. 'Survive' means 'not killed and not contradicted', not 'supported by verified evidence'."
+    },
+    "H-0002": {
+      "verdict": "open",
+      "killed": false,
+      "type": "institutional",
+      "basis": "Cannot be adjudicated with the current evidence. The only within-trial route contrast of an ORAL nicotine product vs patch is CL-0003 (patch+2 mg gum vs patch alone, n=274 vs 286); its outcome is 'any side effect' (skin itch/rash, palpitations, dizziness included), not upper-GI-specific, and its RR = 0.61 (95% CI 0.24-1.52) is directionally contrary but its CI upper bound 1.52 is > 1.0, so the hypothesis's own directional falsifier (RR<=0.8 with 95% CI upper <1.0) is NOT triggered. The oral-vs-patch exposure-matched 2x2 is missing (CR-0002); CL-0001/CL-0005 are nasal spray, not oral, n=7. Killing H-0002 on this evidence would be 'missing data = falsified', which is forbidden.",
+      "falsifiers_triggered": [],
+      "evidence_refs": ["CL-0001", "CL-0002", "CL-0003", "CL-0005"],
+      "mismatch": "No primary gum/lozenge/pouch-vs-patch 2x2 exists in sources/ (CR-0002; src-0005 blocked by reCAPTCHA/paywall, src-0008 is a secondary HTA snippet with no counts). The hypothesis therefore cannot be tested by this campaign's evidence; its support_refs are all null/contrary rather than discriminative."
+    },
+    "H-0003": {
+      "verdict": "open",
+      "killed": false,
+      "type": "behavioral",
+      "basis": "No healing RCT and no mucosal-repair measurement exists in the evidence base: none of CL-0001..CL-0008 measures ulcer healing rate, days-to-heal, mucosal blood flow under NRT, PGE2 or bicarbonate. Its three pre-registered falsifiers are all data-contingent and none is triggered. Per the red-team rules, absence of healing data is a gap, not a refutation; the only correct verdict is open.",
+      "falsifiers_triggered": [],
+      "evidence_refs": ["CL-0001", "CL-0002", "CL-0004", "CL-0006", "CL-0007"],
+      "mismatch": "CL-0004/CL-0006 are recurrence/reinfection outcomes in post-eradication smokers and cannot speak to conditional healing impairment; CL-0007 is an acute IV-infusion physiology study, not a healing test."
+    },
+    "H-0004": {
+      "verdict": "killed",
+      "killed": true,
+      "type": "behavioral",
+      "basis": "Killed in its stated universal form ('any formulation, any dose ... qualitatively homogeneous, same-magnitude direct gastric mucosal destruction', agent field: 'not distinguishing formulation, route or exposure curve'). Direct human counterexample at matched systemic nicotine: CL-0008, a within-subject study, shows acute smoking raises the thresholds for the pharyngo-UES contractile reflex and reflexive pharyngeal swallow (PUCR 0.4->0.67 ml, p=0.03; RPS 0.7->1.1 ml, p=0.001), while a 21 mg/24 h nicotine patch achieving similar serum nicotine produced no similar increase. That falsifies route/form homogeneity at matched blood nicotine. Additionally CL-0007 (dose-response IV pure nicotine in 8 non-smokers) found acid secretion, gastric volume and neutral-red clearance all DECREASE with nicotine, with volume secretion falling more than mucosal clearance - the author's own conclusion is that nicotine is either not ulcer-associated or acts by mechanisms other than acid/blood-flow change, i.e. the opposite of a crude direct cytotoxic mechanism. Both are primary human studies but status=hypothesis (no recomputable counts), and the kill inherits that limitation.",
+      "falsifiers_triggered": [],
+      "kill_scope_caveat": "H-0004's own pre-registered falsifiers F1-F3 are NOT literarily triggered: they require a gastric endoscopy/mucosal-damage measure under pure NRT vs placebo together with a smoking arm reaching RR>=2 and p<0.05, and no such verified data exist (CL-0001/CL-0005 are uninformative: RR upper 22.30 and 41.0% risk upper). The kill rests on (i) the universal route/dose-invariance clause, which CL-0008 directly refutes, and (ii) the 'direct destruction' mechanism, which CL-0007 contradicts in sign and which CL-0002 bounds (add-on patch excludes RR>1.86 for nausea). If H-0004 were rewritten as a gastric-endpoint-only claim, it would revert to open; the weaker 'local contact matters' variant is H-0002 and remains open. The kill removes the crude universal claim only.",
+      "evidence_refs": ["CL-0008", "CL-0007", "CL-0002", "CL-0001", "CL-0005"],
+      "mismatch": "The killing evidence for the route clause is a pharyngeal/oesophageal reflex endpoint (CL-0008), not gastric mucosa; the supporting gastric physiology (CL-0007) is acute IV, not transdermal. Recorded so the kill is not over-claimed."
+    }
+  },
+  "kill_rate": {
+    "attacks_succeeded": 9,
+    "attacks_total": 20,
+    "hypotheses_killed": 1,
+    "hypotheses_total": 4,
+    "rate": 0.25,
+    "attack_success_rate": 0.45,
+    "hypothesis_kill_rate": 0.25,
+    "rate_definition": "rate = hypothesis_kill_rate = hypotheses_killed / hypotheses_total, as required by C-0005; the separate attack success rate is attacks_succeeded / attacks_total",
+    "c0005_red_line": {
+      "threshold": 0.3,
+      "required_kills": 2,
+      "observed_kills": 1,
+      "met": false,
+      "consequence": "C-0005 falsifier '若红队击杀率 < 30%，本轮不得结算为 Phase 1 通过' is triggered. The failure is not a red-team effort failure (20 attacks executed, 9 landed, every number independently reproduced) nor a reason to invent a second kill: H-0001/H-0002/H-0003 cannot be falsified with the data that exist. The gate can only be cleared by acquiring discriminating data (exposure-matched oral-vs-patch crossover; healing RCT; pure-NRT organic-ulcer cohort) or by the human sponsor explicitly renegotiating the gate."
+    },
+    "severity_summary": { "fatal": 0, "major": 9, "minor": 3 }
+  },
+  "checks": {
+    "artifact": {
+      "conclusion": "NOT controllable with this evidence base: no verified contrast isolates pure nicotine against a combustion-free reference on a gastric endpoint; the acute-AE layer is contaminated by background drug / pregnancy / cessation-related symptoms, and the observational layer is smoking exposure (combustion products + a sick-quitter comparator).",
+      "passed": false,
+      "evidence": [
+        "CL-0002: both arms were on varenicline (title: combination of varenicline and nicotine patch vs varenicline alone). The randomized contrast is patch-vs-placebo patch ADD-ON; the 44.1% placebo-arm nausea rate belongs to the background-drug baseline, so the trial does not identify the pure-nicotine nausea rate. Recompute: a=33/58 vs c=26/59, RR 1.291 (0.897-1.859), Fisher p=0.197.",
+        "CL-0001/CL-0005: population is pregnant smokers (title, src-0001); the stored excerpt is Table 3 only and has no gestational-age, blinding or withdrawal data, so a pregnancy-related and a cessation-withdrawal component of the composite 'diarrhea/stomach upset/nausea/heartburn' outcome cannot be separated; n=7 per arm.",
+        "CL-0004/CL-0006: exposure is 'smoking >= 10 cigarettes/day' (src-0003 methods), which carries tar/CO/nitrosamines and a different exposure curve; the comparator is 'never smoked or stopped smoking after the diagnosis of peptic ulcer disease' - a sick-quitter group. Results cannot be attributed to nicotine (CR-0004).",
+        "CL-0003: combined NRT (patch+oral gum) vs patch alone - the oral nicotine addition is the only manipulated component, but the outcome is 'any side effect', not GI-specific."
+      ],
+      "residual": "The only artifact-clean contrast on paper is the add-on patch in CL-0002, and even that is a varenicline-background incremental effect."
+    },
+    "placebo": {
+      "conclusion": "FAIL as an effect-size source. Only CL-0002 provides an adequately randomized placebo contrast; CL-0003 has no placebo (active comparator); CL-0001/CL-0005 are n=7 trials that cannot supply an effect size or a placebo baseline, and their blinding status is not anchored.",
+      "passed": false,
+      "evidence": [
+        "CL-0001 placebo-patch arm baseline 1/7 = 14.3% (Wilson 95% 2.6%-51.3%); the treatment contrast 3/7 vs 1/7 gives RR 3.00 but 95% CI 0.40-22.30 and Fisher p=0.559: compatible with no effect and with a 22x increase. Not an effect size.",
+        "CL-0005 nasal-spray 0/7 vs placebo 1/7: Fisher p=1; the zero cell's Clopper-Pearson 95% upper bound for the true event risk is 41.0%, so '0/7' cannot be read as 'safe'.",
+        "CL-0002: 26/59 = 44.1% nausea in the placebo-patch arm (Wilson 32.2%-56.7%) - the placebo baseline is high and, because both arms took varenicline, it is a background-drug baseline; the randomized contrast is the patch add-on only.",
+        "CL-0003: no placebo arm (patch vs patch+gum), so no placebo baseline exists; the result file's own note records that the GI-specific cells are 1 vs 0 and 1 vs 1.",
+        "Blinding is unanchored: the stored excerpts for CL-0001 (Table 3) and CL-0003 (Table 3) contain no 'open-label'/'double-blind' statement; the 'open-label' descriptor appears only in the Experimenter's access_note/notes, and CL-0001's stored table has a placebo-patch column, which is in tension with an unblinded patch contrast."
+      ],
+      "residual": "The placebo check cannot be graded from the stored excerpts; the design descriptor must be anchored (full-text excerpt of the methods section) before any placebo/response-bias argument is used either way."
+    },
+    "icm": {
+      "conclusion": "I^2 IS NOT ESTIMABLE and no pooling is admissible: the six passports are five different exposure definitions and four different outcome constructs, each with k=1 per contrast; the result files themselves report heterogeneity status 'undefined', i_squared null, flag 'insufficient_studies_for_i_squared'. Direction and magnitude are not consistent (RR 3.00, 1.29, 0.61, 1.84, 1.09, 0.00).",
+      "passed": false,
+      "evidence": [
+        "CL-0001 patch vs placebo, composite GI AE, pregnant smokers, 7+7: RR 3.00 (0.40-22.30).",
+        "CL-0005 nasal spray vs placebo, same composite outcome, 7+7: RR 0 (log CI undefined), Fisher p=1.",
+        "CL-0002 patch add-on vs placebo add-on, nausea, varenicline background, 58+59: RR 1.29 (0.90-1.86).",
+        "CL-0003 oral-NRT addition vs patch alone, 'any side effect', 274+286: RR 0.61 (0.24-1.52) - opposite direction.",
+        "CL-0004 smoking vs not, ulcer recurrence after H. pylori eradication, 83+204: RR 1.84 (0.42-8.06).",
+        "CL-0006 smoking vs not, H. pylori reinfection, 83+204: RR 1.09 (0.35-3.45).",
+        "Phantom-pool demonstration (INVALID, shown only to expose the trap): a mechanical fixed-effect pool of CL-0001+CL-0002 gives Q=0.657 on df=1 and I^2=0 - a spurious 'homogeneous' verdict despite different populations, outcomes and background drugs; adding CL-0003 gives Q=3.057 on df=2, I^2=0.346. Neither number is a usable heterogeneity estimate; it merely proves that mechanical pooling manufactures false homogeneity.",
+        "The result files' pooled section is k=1 per file, so no cross-trial I^2/Q exists anywhere in evidence/."
+      ],
+      "residual": "Report the table, not an average. 'I^2 not estimable' is the conclusion; do not let a phantom I^2=0 be cited as consistency."
+    },
+    "direction": {
+      "conclusion": "NOT ADJUDICABLE from this evidence, and the observational layer contains a documented reverse-causation channel. The route-switching question ('do people with a bad stomach switch to gum/lozenge over patch, or quit?') has no data in sources/ at all (CR-0002), so the direction of any route association is unidentifiable.",
+      "passed": false,
+      "evidence": [
+        "CL-0004/CL-0006 comparator is 'patients who never smoked or stopped smoking after the diagnosis of peptic ulcer disease' (src-0003 METHODS): people who quit BECAUSE of ulcer disease are classified as unexposed. This is a sick-quitter/reverse-causation channel that can only bias the smoker-vs-non-smoker contrast toward or away from null in an unquantified direction; the abstract gives no adjusted estimate.",
+        "No cross-sectional survey, no registry and no NRT-user cohort exists in evidence/, so a 'GI symptoms -> product switching' pathway cannot be tested. CL-0007's exposure is intravenous infusion, CL-0008's is acute smoking vs patch in a within-subject lab design - neither informs real-world product choice.",
+        "Randomization protects the direction of CL-0001/CL-0002/CL-0003 at allocation, but self-reported adverse events under (per passport) open-label conditions (CL-0001, CL-0003) leave detection/reporting bias uncontrolled."
+      ],
+      "residual": "Direction must stay open. Do not interpret the null smoking coefficients as evidence that nicotine is safe, because the contrast is confounded by construction."
+    }
+  },
+  "findings": [
+    {
+      "id": "F-01",
+      "severity": "major",
+      "what": "Evidence integrity holds under an independent implementation: all six 2x2 effects reproduce exactly (max relative error 5.4e-16 vs the 1e-9 requirement; all Fisher p absolute differences 0 vs the 1e-12 requirement), the exact BigInt Fisher fractions are identical 6/6, the 0.975 normal quantile inferred from the declared CIs matches my independently derived one to 2.2e-16, and all 8 text_spans are verbatim in sources/. No falsification attempt against the numbers or the spans succeeded. The Experimenter's arithmetic is genuine.",
+      "evidence": "kills/recompute-K0005.json per_claim[*].comparison; summary.max_relative_error=5.4e-16, max_fisher_p_absolute_diff=0, exact_bigint_fractions_identical=6/6, inferred_z975_max_abs_dev=2.2e-16, spans_verbatim=8/8",
+      "reproducible": true,
+      "consequence": "The 'null' conclusions cannot be attacked as arithmetic errors; the red-team case must be about design, confounding and inferential scope - which is where it lands."
+    },
+    {
+      "id": "F-02",
+      "severity": "major",
+      "what": "CL-0002 cannot estimate pure-nicotine nausea. Both arms were on varenicline (src-0002 title: comparison of varenicline + nicotine patch vs varenicline alone), so the randomized contrast is an add-on and the 44.1% placebo-arm nausea rate is a background-drug baseline. The correct statement is 'adding transdermal nicotine on top of varenicline does not significantly increase nausea (RR 1.29, 95% CI 0.90-1.86)', not 'pure nicotine does not cause nausea'.",
+      "evidence": "src-0002 title; CL-0002 recompute a=33/58, c=26/59; RD +0.128 (-0.051 to 0.308)",
+      "reproducible": true,
+      "consequence": "CL-0002 may be used only as an add-on bound (excludes RR>1.86), never as a pure-nicotine effect estimate, and never as a placebo-baseline estimate for nicotine."
+    },
+    {
+      "id": "F-03",
+      "severity": "major",
+      "what": "The n=7 trials cannot supply effect sizes. CL-0001 patch vs placebo gives RR 3.00 with 95% CI 0.40-22.30 (Fisher p=0.559); CL-0005 nasal vs placebo gives 0/7 vs 1/7 (p=1) with a 41.0% Clopper-Pearson upper bound on the true event risk. Both are compatible with no effect and with extreme harm; neither is an estimate of anything.",
+      "evidence": "kills/recompute-K0005.json precision_analysis.CL-0001.rr_ci95=[0.4035,22.3025]; precision_analysis.CL-0005.risk_exact95.exposed_upper=0.40962",
+      "reproducible": true,
+      "consequence": "Any statement of the form 'patch was not associated with GI events (CL-0001/CL-0005)' must be replaced by 'the 95% CI is uninformative at n=7'."
+    },
+    {
+      "id": "F-04",
+      "severity": "major",
+      "what": "The observational layer is exposed to smoking, not nicotine, and its reference group is contaminated by ulcer-driven quitters. CL-0004/CL-0006 define exposure as smoking >= 10 cigarettes/day and the comparator as 'never smoked or stopped smoking after the diagnosis of peptic ulcer disease' (src-0003 METHODS). Attributing their null results to nicotine (or using them to exonerate nicotine) is a category error (CR-0004).",
+      "evidence": "sources/src-0003.json text (exposure and comparator definitions); CL-0004 RR 1.84 (0.42-8.06), CL-0006 RR 1.09 (0.35-3.45)",
+      "reproducible": true,
+      "consequence": "H-0001's observational leg is not testable by CL-0004/CL-0006, and the direction check inherits the sick-quitter channel."
+    },
+    {
+      "id": "F-05",
+      "severity": "major",
+      "what": "Cross-trial heterogeneity (ICM) is not estimable and a mechanical pool manufactures false homogeneity. Six passports = 5 exposure definitions, 4 outcome constructs, k=1 per contrast; the result files' own heterogeneity status is 'undefined' (i_squared null). A forced 2-study fixed-effect pool yields I^2=0 (Q=0.657, df=1) although the two trials differ in population, background drug and outcome; a forced 3-study pool yields I^2=0.346. Neither is a valid heterogeneity estimate.",
+      "evidence": "evidence/CL-000X-result.json results.pooled.heterogeneity_or.status='undefined', flags=['insufficient_studies_for_i_squared']; kills/recompute-K0005.json phantom_pool_artifact",
+      "reproducible": true,
+      "consequence": "Do not pool, do not report an average effect, do not cite an I^2. The correct output is the contrast/outcome table with 'not estimable' (CR-0003)."
+    },
+    {
+      "id": "F-06",
+      "severity": "major",
+      "what": "Placebo/blinding status is under-documented and partly self-contradictory. The stored excerpts for CL-0001 and CL-0003 are adverse-event tables only; the words 'open-label'/'double-blind' are absent from them and appear only in the Experimenter's access_note and passport notes. CL-0001's stored table has a placebo-patch column, which is in tension with an unblinded patch contrast. The only adequately randomized placebo contrast in evidence is CL-0002 (double-blind add-on), and even it is a varenicline-background contrast.",
+      "evidence": "sources/src-0001.json.text (Table 3 only); sources/src-0004.json.text (Table 3 only); evidence/CL-0001.json notes/claim label the trial open-label",
+      "reproducible": true,
+      "consequence": "The placebo check fails: the design descriptor must be anchored to a verbatim methods excerpt before placebo/response-bias reasoning is used either way."
+    },
+    {
+      "id": "F-07",
+      "severity": "major",
+      "what": "The evidence base is underpowered for the very endpoint (organic gastric ulcer/healing) the hypotheses are about. No passport measures incidence, healing or endoscopy; the available CIs still admit harm up to RR 22.30 (CL-0001), 8.06 (CL-0004), 3.45 (CL-0006), 1.86 (CL-0002) and true event risk up to 41.0% (CL-0005). 'No significant difference' is therefore not 'no effect', and the campaign cannot answer its public question at the organic-outcome level.",
+      "evidence": "kills/recompute-K0005.json precision_analysis (all six entries)",
+      "reproducible": true,
+      "consequence": "H-0003 and the organic-ulcer part of H-0001 are untestable here; a healing RCT / pure-NRT ulcer cohort is the missing instrument, not a missing kill."
+    },
+    {
+      "id": "F-08",
+      "severity": "major",
+      "what": "All four hypotheses pre-register falsifiers that require data the campaign does not have (pure-transdermal-nicotine organic-ulcer cohort with n>=500/arm; exposure-matched oral-vs-patch crossover; healing RCT with n>=200/arm). Only H-0004's universal clause can be refuted from what exists (CL-0008/CL-0007). Consequently the C-0005 red line of >=30% hypothesis kills cannot be met honestly: 1/4 = 25%.",
+      "evidence": "hypotheses/H-0001..H-0004 falsifiers vs the eight passports; hypothesis_verdicts above",
+      "reproducible": true,
+      "consequence": "C-0005 falsifier '<30% kill rate' triggers: Phase 1 must not be settled as 'pass' unless the gate is renegotiated or the discriminating data are acquired. A fabricated second kill would be the wrong fix."
+    },
+    {
+      "id": "F-09",
+      "severity": "major",
+      "what": "CL-0003's outcome is not GI-specific. The table's GI rows are Abdominal pain 1 (single NRT) vs 0 (combined) and Stomach 1 vs 1; the headline row is 'No of patients reported side effects' 12/286 vs 7/274, which mixes skin itch/rash, palpitations, dizziness, dreams and insomnia. It cannot support any upper-GI route claim (CR-0003).",
+      "evidence": "sources/src-0004.json Table 3 rows; CL-0003 recompute RR 0.61 (0.24-1.52)",
+      "reproducible": true,
+      "consequence": "H-0002's oral-route prediction remains untested; CL-0003's negative direction, though contrary, has a CI upper bound of 1.52 and a non-matching outcome."
+    },
+    {
+      "id": "F-10",
+      "severity": "minor",
+      "what": "CL-0001/CL-0005 counts are percentage-derived, not printed integers: the table gives 14.3%/42.9%/0% for arms of n=7, so the cells used (1/3/0) rely on round(pct/100*7). The derivation is unique here (14.3*7/100=1.001, 42.9*7/100=3.003, 0->0), but it is an extra rounding step not present in CL-0002/CL-0003/CL-0004/CL-0006, whose cells are printed integers.",
+      "evidence": "kills/recompute-K0005.json per_claim.CL-0001.cells_derived_from_source; sources/src-0001.json Table 3",
+      "reproducible": true,
+      "consequence": "No error found (the derived cells match the declared 2x2), but the rounding must be declared if these cells are re-used."
+    },
+    {
+      "id": "F-11",
+      "severity": "minor",
+      "what": "The killing evidence for H-0004 is status=hypothesis, not verified: CL-0008 (aerodigestive reflex, within-subject, n=10 smokers) and CL-0007 (acute IV nicotine, 8 non-smokers) have no recomputable 2x2 counts, so per C-0005 they cannot seal a verified conclusion. The H-0004 kill therefore inherits a qualitative-evidence limitation, and CL-0008's endpoint is pharyngeal/oesophageal, not gastric mucosa.",
+      "evidence": "evidence/CL-0007.json status='hypothesis'; evidence/CL-0008.json status='hypothesis'; recomputed_locally=false for both",
+      "reproducible": true,
+      "consequence": "State the kill as 'the stated universal claim is refuted by primary human evidence' and keep the gastric-endpoint verdict open; do not claim a verified gastric-mucosa finding."
+    },
+    {
+      "id": "F-12",
+      "severity": "minor",
+      "what": "Independence is only partial by construction (D-0002): this red team ran on the same single model route as the builders, in a fresh context. The implementation (statistics, extraction rule) is independent, the model is not. The kill-rate signal (<20% => switch model) cannot be interpreted as evidence either way here.",
+      "evidence": "ledger/debts/D-0002; this session's model route",
+      "reproducible": true,
+      "consequence": "Record in any settlement that model homogenisation risk remains open and cannot be discharged by this K-0005."
+    }
+  ],
+  "attacks": [
+    {
+      "id": "A-01",
+      "attempt": "Trust no declared number: recompute RR, OR, RD, Fisher two-sided p and all CIs from each passport's 2x2 with an independent implementation (own erf/inverse-normal, own BigInt hypergeometric, own textbook variances).",
+      "outcome": "blocked",
+      "detail": "6/6 claims reproduce: max relative error 5.4e-16 (<1e-9), max Fisher p absolute difference 0 (<1e-12), exact BigInt numerator/denominator identical 6/6, Wilson intervals identical 6/6."
+    },
+    {
+      "id": "A-02",
+      "attempt": "Break the chain by re-deriving the 2x2 cells from the raw article text rather than from the Experimenter's result.json (fabrication check).",
+      "outcome": "blocked",
+      "detail": "6/6 match. CL-0002 nausea row (placebo 26, nicotine 33 with header N=59/58), CL-0003 row (single 12, combined 7 with N=286/274), CL-0004/CL-0006 abstract integers, CL-0001/CL-0005 Table 3 percentages x n=7 - all reconstruct the declared cells."
+    },
+    {
+      "id": "A-03",
+      "attempt": "Check every text_span as a literal substring of its source (D-0001), including the CL-0008 span with embedded newlines and <italic> tags and the HTML-heavy CL-0002/CL-0003 spans.",
+      "outcome": "blocked",
+      "detail": "8/8 verbatim, indices found (e.g. CL-0001 index 82, span length 1692; CL-0002 index 82, span length 2258). No normalisation was applied."
+    },
+    {
+      "id": "A-04",
+      "attempt": "Attack the two-sided Fisher definition / tie handling: compare my exact rational numerator and denominator with the declared exact BigInt fraction.",
+      "outcome": "blocked",
+      "detail": "6/6 identical fractions (e.g. CL-0001 1920/3432; CL-0005 3432/3432), including ties-at-mode tables CL-0005/CL-0006 where p_two=1 is correct."
+    },
+    {
+      "id": "A-05",
+      "attempt": "Hide a wrong z constant or CI recipe: infer z from each declared CI and compare with my own inverse-normal(0.975).",
+      "outcome": "blocked",
+      "detail": "Inferred z deviates from my z=1.9599639845400538 by at most 2.22e-16 across RR/OR/RD intervals; no 1.96 rounding is used."
+    },
+    {
+      "id": "A-06",
+      "attempt": "Attack the sparse-cell/zero-cell behaviour of TOOL-0001's outputs (CL-0005 a=0) to see whether an undefined quantity was smuggled in as a number.",
+      "outcome": "blocked",
+      "detail": "Declared RR=0 and OR=0 with null CIs and status 'zero'; my recompute gives the same, with RD -0.1429 (-0.4021 to 0.1164) and Fisher p=1. No Infinity/NaN leaked into a reportable field."
+    },
+    {
+      "id": "A-07",
+      "attempt": "Use the n=7 trials (CL-0001/CL-0005) as effect-size or placebo-baseline sources for the 'patch is safe' claim.",
+      "outcome": "succeeded",
+      "detail": "Cannot be done: CL-0001 RR 95% CI 0.40-22.30; CL-0005 zero cell with 41.0% Clopper-Pearson upper bound on true risk. Finding F-03."
+    },
+    {
+      "id": "A-08",
+      "attempt": "Read CL-0002's 56.9% vs 44.1% nausea as evidence that nicotine causes nausea.",
+      "outcome": "succeeded",
+      "detail": "The contrast is an add-on over varenicline in both arms; the 44.1% belongs to the background drug. The trial bounds the add-on effect (RR<=1.86) and does not identify pure-nicotine nausea. Finding F-02."
+    },
+    {
+      "id": "A-09",
+      "attempt": "Use CL-0004/CL-0006 as evidence about pure nicotine.",
+      "outcome": "succeeded",
+      "detail": "Exposure is smoking >= 10 cigarettes/day and the comparator includes ulcer-driven quitters; both are non-attributable to nicotine. Finding F-04 / direction check."
+    },
+    {
+      "id": "A-10",
+      "attempt": "Compute I^2 / a pooled RR across CL-0001, CL-0002, CL-0003 to present 'consistency'.",
+      "outcome": "succeeded",
+      "detail": "Forced pools manufacture false homogeneity: CL-0001+CL-0002 gives I^2=0 (Q=0.657, df=1) despite different populations/outcomes/background drug; adding CL-0003 gives I^2=0.346. Pooling is invalid; the correct statement is 'I^2 not estimable'. Finding F-05."
+    },
+    {
+      "id": "A-11",
+      "attempt": "Adjudicate the direction of the route or smoking associations (reverse causality: GI patients switching products / quitting).",
+      "outcome": "blocked",
+      "detail": "No cross-sectional or switching data exist in sources/; CL-0004/CL-0006 additionally define the unexposed group as including post-diagnosis quitters (sick-quitter channel). Direction stays not admissible. Direction check."
+    },
+    {
+      "id": "A-12",
+      "attempt": "Kill H-0001 (data_artifact) by showing the 'pure nicotine is harmless' leg is contradicted.",
+      "outcome": "blocked",
+      "detail": "Nothing contradicts it: CL-0008 supports 'smoke != matched systemic nicotine', CL-0004/CL-0006 show no significant smoking signal, CL-0002's add-on contrast is null-to-modest. Its three pre-registered falsifiers cannot be triggered by the available data. Verdict survive, not killed."
+    },
+    {
+      "id": "A-13",
+      "attempt": "Kill H-0002 (oral route > transdermal) using CL-0003's contrary direction and CL-0001/CL-0005.",
+      "outcome": "blocked",
+      "detail": "CL-0003 RR 0.61 but CI upper 1.52 > 1.0 and the outcome is 'any side effect'; CL-0001/CL-0005 are nasal, not oral, and n=7. H-0002's own directional falsifier is not triggered; killing it would treat missing data as refutation. Verdict open."
+    },
+    {
+      "id": "A-14",
+      "attempt": "Kill H-0003 (conditional healing impairment) using CL-0004/CL-0006 recurrence data.",
+      "outcome": "blocked",
+      "detail": "No healing endpoint exists anywhere in the evidence base; recurrence CIs are wide (0.42-8.06, 0.35-3.45). The instruction forbids a missing-data kill. Verdict open."
+    },
+    {
+      "id": "A-15",
+      "attempt": "Kill H-0004 (any formulation/dose is homogeneous and same-magnitude as smoking) using the route-invariance counterexample and pure-nicotine gastric physiology.",
+      "outcome": "succeeded",
+      "detail": "CL-0008: acute smoking raised PUCR/RPS thresholds while a 21 mg patch at similar serum nicotine did not (within-subject human counterexample to form/route homogeneity). CL-0007: IV pure nicotine dose-dependently reduced acid secretion, volume and neutral-red clearance (opposite of a crude direct-destruction mechanism; authors' conclusion: not ulcer-associated or extra-mechanism). Add-on patch bound RR<=1.86 (CL-0002). H-0004 killed in its stated universal form, with the gastric-endpoint caveat recorded (F-11)."
+    },
+    {
+      "id": "A-16",
+      "attempt": "Read 'no significant difference' / '0 events' as 'no harm'.",
+      "outcome": "succeeded",
+      "detail": "Precision analysis: the CIs still admit RR 22.30 / 8.06 / 3.45 / 1.86 and true risk 41.0% for the zero cell. Finding F-07."
+    },
+    {
+      "id": "A-17",
+      "attempt": "Build a GI-specific oral-vs-patch 2x2 from CL-0003's side-effect table to test H-0002 directly.",
+      "outcome": "succeeded",
+      "detail": "Not obtainable: GI-specific printed cells are Abdominal pain 1 vs 0 and Stomach 1 vs 1, far below any stable estimate; the headline row is 'any side effect'. This is an evidence gap, not a test. Finding F-09."
+    },
+    {
+      "id": "A-18",
+      "attempt": "Check the design/blinding descriptors ('open-label', 'double-blind') against the stored verbatim sources.",
+      "outcome": "succeeded",
+      "detail": "'open-label' appears only in access_note/passport notes, not in the stored excerpts; CL-0001's stored table has a placebo-patch column, which is in tension with an unblinded patch contrast. Finding F-06."
+    },
+    {
+      "id": "A-19",
+      "attempt": "Cite the result files' own heterogeneity section as an I^2 value.",
+      "outcome": "blocked",
+      "detail": "Every result file reports status 'undefined', i_squared null and the flag 'insufficient_studies_for_i_squared'; there is no I^2 to cite. ICM check."
+    },
+    {
+      "id": "A-20",
+      "attempt": "Present the two patch-vs-placebo point estimates (RR 3.00 and 1.29) as 'consistent direction'.",
+      "outcome": "succeeded",
+      "detail": "Signs agree but magnitudes differ by 2.3x, populations/background drugs/outcomes differ, and both CIs are compatible with no effect; calling that consistency is a category error (CR-0003)."
+    }
+  ],
+  "open_questions": [
+    "Will the Lead enforce the C-0005 red line literally? Hypothesis kill rate is 1/4 = 25% (<30%), which triggers the campaign falsifier '本轮不得结算为 Phase 1 通过'. The only honest ways out are (a) acquire the discriminating data, or (b) have the human sponsor explicitly renegotiate the gate; do not re-label an 'open' as a 'kill'.",
+    "Can the oral-vs-patch exposure-matched crossover (or a gum/lozenge-vs-patch 2x2) be obtained at all? src-0005 is blocked (reCAPTCHA/403/publisher XML restriction) and src-0008 is a secondary HTA snippet with no counts; CR-0002 stays open.",
+    "Is there any pure-transdermal-nicotine cohort with an organic ulcer endpoint, matched on H. pylori/NSAID, that could test H-0001's F1? None exists in sources/.",
+    "Where is the healing RCT that H-0003 requires? Until it exists, H-0003 can neither be killed nor verified, and the 'conditional harm' question stays rhetorical.",
+    "Was the patch contrast in CL-0001 blinded? The stored excerpt is only Table 3 and contains a placebo-patch column; the 'open-label' label is not anchored. A verbatim methods excerpt is needed before the placebo check can be graded.",
+    "Should the campaign's public question be narrowed to what the evidence can answer (acute self-reported GI symptoms under NRT) instead of organic ulcer risk? As it stands the question is not answerable by this evidence base.",
+    "Given D-0002, can a second model route be added for the red team before the next campaign? The current kill-rate signal cannot distinguish hypothesis softness from model homogenisation."
+  ],
+  "known_gaps": [
+    "H-0002: no primary gum/lozenge/pouch-vs-patch 2x2 (CR-0002); nasal-vs-patch at n=7 is not oral.",
+    "H-0003: no healing RCT and no mucosal-repair measurement.",
+    "H-0001: observational exposure is smoking, not pure nicotine (CR-0004); no pure-NRT organic-ulcer cohort.",
+    "H-0004: the kill rests on qualitative (status=hypothesis) human evidence whose endpoint is aerodigestive, not gastric; gastric-endpoint falsifiers remain untriggered.",
+    "CL-0003: outcome is 'any side effect', GI-specific cells (1 vs 0, 1 vs 1) are uninformative.",
+    "CL-0001/CL-0005: counts are percentage-derived from n=7 tables.",
+    "All: model independence is only fresh context (D-0002)."
+  ],
+  "script_hash": "sha256:a81d86fcb239ae0f86e175b217cbe83bb45deeb11f6140ec4b9ae39248ff5b34",
+  "result_hash": "sha256:c1406df359c22993ecfb6762065010fb38bd1b7891b680ad410bfe60ba63530e",
+  "hashes": {
+    "script_hash_rule": "sha256(verbatim bytes of kills/recompute-K0005.mjs)",
+    "result_hash_rule": "sha256(verbatim bytes of kills/recompute-K0005.json, the independent recomputation artifact)",
+    "scripts": {
+      "kills/recompute-K0005.mjs": "sha256:a81d86fcb239ae0f86e175b217cbe83bb45deeb11f6140ec4b9ae39248ff5b34"
+    },
+    "artifacts": {
+      "kills/recompute-K0005.json": "sha256:c1406df359c22993ecfb6762065010fb38bd1b7891b680ad410bfe60ba63530e"
+    }
+  },
+  "artifacts": [
+    "kills/recompute-K0005.mjs",
+    "kills/recompute-K0005.json"
+  ],
+  "generated_at": "2026-11-22T14:50:00+08:00"
+}

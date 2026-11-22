@@ -1,0 +1,35 @@
+{
+  "schema": "drwho.task_card.v1",
+  "task_id": "T-0023",
+  "type": "write",
+  "owner_role": "Reader",
+  "state": "done",
+  "summary": "第二轮 Reader 盲读（一页纸已按 RV-0001 修正）并核对护照链",
+  "input_artifacts": [],
+  "output_artifacts": [
+    "writing/review/RV-0002.json"
+  ],
+  "acceptance": {
+    "kind": "deterministic",
+    "spec": "node scripts/judge.mjs exit 0；RV-0002 按 schemas/review.schema.json，reader_is_author=false",
+    "verdict": "pass"
+  },
+  "blocked_by": [
+    "T-0020"
+  ],
+  "write_scopes": [
+    "writing/review/"
+  ],
+  "budget": {
+    "tokens": 100000,
+    "wall_clock_s": 1200,
+    "tool_calls": 30
+  },
+  "rejections": [],
+  "result": {
+    "review": "writing/review/RV-0002.json",
+    "recreated": true,
+    "status": "pass",
+    "confusions": []
+  }
+}

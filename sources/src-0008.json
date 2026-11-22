@@ -1,0 +1,12 @@
+{
+  "schema": "drwho.source.v1",
+  "source_id": "src-0008",
+  "title": "Search snippet: NRT route-specific gastrointestinal adverse events (health-technology assessment secondary source)",
+  "url": "https://www.cda-amc.ca/sites/default/files/pdf/H0486_Smoking_Cessation_tr_e.pdf",
+  "pmid": null,
+  "doi": null,
+  "fetched_at": "2026-11-22T14:37:00+08:00",
+  "source_status": "snippet",
+  "access_note": "Only a search-engine snippet was available; the PDF itself was not fetched and this item is a SECONDARY/TERtiary synthesis (HTA), not a primary trial report. It reports route-contrast ORs without raw 2x2 counts, so it cannot be locally recomputed and is deliberately NOT used to sign any verified passport. Recorded only to document the route-comparison evidence landscape and the missing primary counts (gum/lozenge/pouch vs patch).",
+  "text": "Nicotine sublingual was associated with higher rates of nausea or vomiting compared with nicotine patch (OR 3.80 ... nicotine gum (OR 2.95 ... Treatment with nicotine patch was less likely to be associated with gastrointestinal disturbance compared with nicotine gum (OR 0.37, 95% CrI 0.16 to 0.86), nicotine inhaler (OR 0.22..."
+}

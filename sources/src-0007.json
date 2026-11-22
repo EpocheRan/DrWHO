@@ -1,0 +1,13 @@
+{
+  "schema": "drwho.source.v1",
+  "source_id": "src-0007",
+  "title": "Effect of nicotine on gastric mucosal blood flow and acid secretion.",
+  "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=1419697&retmode=xml",
+  "canonical_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC1419697/",
+  "pmid": "7076029",
+  "doi": "10.1136/gut.23.6.532",
+  "fetched_at": "2026-11-22T14:41:25+08:00",
+  "source_status": "fetched",
+  "access_note": "NLM PMC via NCBI efetch. Publisher restricts full-text XML: only the abstract element is available. Human study (8 non-smokers given IV nicotine 2.5-10 ug/kg/h; 5 smokers smoking 5 cigarettes/2 h). Mechanism evidence only — no 2x2 counts, so no local recomputation.",
+  "text": "<abstract><p>The effects of an intravenous infusion of nicotine at a dose of 2 . 5, 5 . 0, 7 . 5, or 10 . 0 micrograms kg-1h-1 on pentagastrin-stimulated gastric mucosal blood flow and acid secretion were investigated in eight healthy male non-smokers. Each dose was tested in two males. Gastric neutral red clearance served as a measure of mucosal blood flow. Nicotine reduced volume secretion, acid secretion, and neutral red clearance in a dose dependent manner. In five healthy male smokers smoking of five cigarettes per two hours induced similar changes to the intravenous infusion of 5 micrograms kg-1h-1 nicotine. As volume secretion was inhibited more than neutral red clearance, it is concluded that nicotine increases blood supply to the gastric mucosa relatively to the reduced gastric secretion. Nicotine is either not associated with the development of peptic ulcers, or it exerts its ulcerogenic action via other mechanisms than change of acid secretion and gastric mucosal blood flow.</p></abstract>"
+}

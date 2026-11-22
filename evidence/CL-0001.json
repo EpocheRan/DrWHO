@@ -1,0 +1,33 @@
+{
+  "schema": "drwho.evidence_passport.v1",
+  "claim_id": "CL-0001",
+  "source_id": "src-0001",
+  "claim": "在妊娠吸烟者开放标签预试验（每组 n=7）中，「腹泻、胃部不适、恶心、烧心」复合治疗期不良事件的报告数：尼古丁贴片 3/7（42.9%）vs 安慰剂贴片 1/7（14.3%）。本地重算 RR=3.00（95% CI 0.40–22.30），OR=4.50（0.34–60.15），RD=+0.286（−0.163–0.735），Fisher 精确双侧 p=0.559。方向为正但不显著，四格均 <5（sparse_cells_lt5）。",
+  "text_span": "<caption><p>Treatment Emergent Adverse Effects</p></caption><table frame=\"hsides\" rules=\"groups\"><thead><tr><th valign=\"bottom\" align=\"left\" rowspan=\"1\" colspan=\"1\">Adverse Effects</th><th valign=\"bottom\" align=\"center\" rowspan=\"1\" colspan=\"1\">Placebo (n = 7)</th><th valign=\"bottom\" align=\"center\" rowspan=\"1\" colspan=\"1\">Nicotine Patch (n = 7)</th><th valign=\"bottom\" align=\"center\" rowspan=\"1\" colspan=\"1\">Nasal Spray (n = 7)</th></tr></thead><tbody><tr><td align=\"left\" valign=\"top\" rowspan=\"1\" colspan=\"1\">Nasal irritation, runny nose, sneezing, and eyes watering</td><td align=\"center\" valign=\"top\" rowspan=\"1\" colspan=\"1\">14.3%</td><td align=\"center\" valign=\"top\" rowspan=\"1\" colspan=\"1\">28.5%</td><td align=\"center\" valign=\"top\" rowspan=\"1\" colspan=\"1\">42.9%</td></tr><tr><td align=\"left\" valign=\"top\" rowspan=\"1\" colspan=\"1\">Throat irritation, coughing, and dry mouth</td><td align=\"center\" valign=\"top\" rowspan=\"1\" colspan=\"1\">0.00%</td><td align=\"center\" valign=\"top\" rowspan=\"1\" colspan=\"1\">14.39%</td><td align=\"center\" valign=\"top\" rowspan=\"1\" colspan=\"1\">14.3%</td></tr><tr><td align=\"left\" valign=\"top\" rowspan=\"1\" colspan=\"1\">Skin redness, and warmth near patch</td><td align=\"center\" valign=\"top\" rowspan=\"1\" colspan=\"1\">0.00%</td><td align=\"center\" valign=\"top\" rowspan=\"1\" colspan=\"1\">42.9%</td><td align=\"center\" valign=\"top\" rowspan=\"1\" colspan=\"1\">0%</td></tr><tr><td align=\"left\" valign=\"top\" rowspan=\"1\" colspan=\"1\">Diarrhea, stomach upset, nausea, and heartburn</td><td align=\"center\" valign=\"top\" rowspan=\"1\" colspan=\"1\">14.3%</td><td align=\"center\" valign=\"top\" rowspan=\"1\" colspan=\"1\">42.9%</td><td align=\"center\" valign=\"top\" rowspan=\"1\" colspan=\"1\">0%</td></tr>",
+  "locator": {
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3169999/",
+    "doi": "10.3109/14767050902994515",
+    "page": null,
+    "fetched_at": "2026-11-22T14:33:10+08:00"
+  },
+  "source_type": "primary_text",
+  "reliability": "B",
+  "credibility": 3,
+  "recomputed_locally": true,
+  "recompute": {
+    "script_path": "evidence/verify-CL-0001.mjs",
+    "script_hash": "sha256:d3b0d54b255a60de7c661095c397d2620ab56846437c3e8b5111cba9dac42c7c",
+    "result_path": "evidence/CL-0001-result.json",
+    "result_hash": "sha256:7b70290e655d802063837fc4442b3a25dd7efa86b3f403377bca3805cadeb9cf"
+  },
+  "cross_checks": [
+    "TOOL-0001 已登记于 tools/registry.json 且卡片 tools/cards/TOOL-0001.json 记录三关校准（known-answer 17/17 PASS、metamorphic PASS、cross-tool PASS，calibrated_at 2026-11-22T14:31:04+08:00）",
+    "2×2 四格均为原文可读的非负整数，n1>0、n2>0，落在 TOOL-0001 validity_domain（完整 2×2 计数）内；未做 0.5 连续性校正",
+    "text_span 写盘前用 String.includes 对 sources 原文做逐字子串自检（构建脚本断言通过）",
+    "计数与原文表格逐格核对：a/b 取自暴露列，c/d 取自对照列，分母 = 表头报告的每组 n"
+  ],
+  "contradictions": [],
+  "status": "verified",
+  "tool_id": "TOOL-0001",
+  "notes": "限制：n=7/组；开放标签；妊娠三期人群；复合结局把腹泻/胃部不适/恶心/烧心合并，无法拆分；论文用 Fisher exact + Bonferroni，本文重算未做多重比较校正。结论只能当「纯尼古丁（贴片）在该小样本未显示显著胃部事件增加/减少」，不能当效应量估计。"
+}

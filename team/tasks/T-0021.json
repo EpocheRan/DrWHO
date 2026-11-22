@@ -4,15 +4,15 @@
   "type": "write",
   "summary": "撰写 P1-0001 一页纸与 settlement 草稿（含单模型降级声明）",
   "owner_role": "Lead",
-  "state": "pending",
+  "state": "done",
   "input_artifacts": [],
   "output_artifacts": [
-    "T-0019"
+    "writing/P1-0001-onepager.md"
   ],
   "acceptance": {
     "kind": "deterministic",
     "spec": "node scripts/judge.mjs exit 0；见 campaign 承诺卡 C-0005 与本卡 summary 的红线",
-    "verdict": "pending"
+    "verdict": "pass"
   },
   "blocked_by": [
     "T-0019"
@@ -25,5 +25,9 @@
     "wall_clock_s": 3600,
     "tool_calls": 80
   },
-  "rejections": []
+  "rejections": [],
+  "result": {
+    "onepager": "writing/P1-0001-onepager.md",
+    "note": "四问已答；本轮裁定为不通过（击杀率 25% < 30%）"
+  }
 }

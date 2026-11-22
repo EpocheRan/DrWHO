@@ -1,0 +1,16 @@
+{
+  "schema": "drwho.crack.v1",
+  "crack_id": "CR-0002",
+  "map_id": "P1-nicotine-gastric-1",
+  "claim_a": "二级/三手 HTA 合成（src-0008，source_status=snippet，仅为检索摘要，非一手试验报告）声称给药途径决定胃肠道风险方向：舌下尼古丁的恶心/呕吐率高于贴片（摘要片段给出 OR 3.80……），口香糖高于贴片（OR 2.95……），且贴片相对口香糖的胃肠道紊乱更少（OR 0.37，95% CrI 0.16–0.86）、相对吸入剂更少（OR 0.22……），即「经口/舌下 > 经皮」的途径排序。",
+  "claim_b": "能裁决上述排序的一手 2×2 计数在本轮完全缺失：src-0005（PMC2563666，BMJ Tobacco Control 社区 RCT 的 Table 2）source_status=blocked（PMC 返回 reCAPTCHA 中间页；NLM efetch 仅得前页并注明出版方不允许 XML 全文；BMJ 站点 HTTP 403），其不良事件计数不可得，且未被任何 evidence/ 护照引用；本轮 sources/ 中也没有任何口含袋（pouch）vs 贴片的 RCT 一手计数。唯一可得的一手同试验途径对比是 CL-0001/CL-0005 的鼻喷 vs 贴片（鼻喷 0/7、贴片 3/7、安慰剂 1/7），但 n=7 且鼻喷并非经口含服途径，不能裁决 gum/lozenge/pouch vs patch。",
+  "statement": "这是「证据缺口型」裂缝，不是可计算的方向冲突：一端是二级 HTA 摘要给出的途径排序（无原始计数、无法本地重算、只能停在 hypothesis 级线索），另一端是能裁决该排序的一手 2×2 计数在本轮完全缺失（src-0005 blocked；口含袋 pouch 的 RCT 未找到）。因此不得让二级 OR 冒充已验证效应量，不得为缺失的计数补数或据摘要编造四格，也不得把 CL-0001/CL-0005 的鼻喷-vs-贴片零事件（n=7）外推成「经口途径安全」或「经皮更安全」。在取得口香糖/含片/口含袋 vs 贴片的 A/B 级一手计数并本地重算之前，本条保持 open。",
+  "evidence_refs": [
+    "sources/src-0005.json",
+    "sources/src-0008.json",
+    "sources/src-0001.json",
+    "evidence/CL-0001.json",
+    "evidence/CL-0005.json"
+  ],
+  "status": "open"
+}

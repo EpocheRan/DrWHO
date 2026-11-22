@@ -4,13 +4,13 @@
   "type": "tool",
   "summary": "构建 TOOL-0001：2×2 计数效应量（RR/OR/RD/Wilson CI/Fisher 精确/Mantel-Haenszel/I²）与三关自检",
   "owner_role": "Toolsmith",
-  "state": "pending",
+  "state": "done",
   "input_artifacts": [],
   "output_artifacts": [],
   "acceptance": {
     "kind": "deterministic",
     "spec": "node scripts/judge.mjs exit 0；见 campaign 承诺卡 C-0005 与本卡 summary 的红线",
-    "verdict": "pending"
+    "verdict": "pass"
   },
   "blocked_by": [
     "T-0013"
@@ -23,5 +23,12 @@
     "wall_clock_s": 3600,
     "tool_calls": 80
   },
-  "rejections": []
+  "rejections": [],
+  "result": {
+    "selftest": "8/8 cases, 56/56 checks",
+    "files": [
+      "tools/sandbox/tool-0001.mjs",
+      "tools/sandbox/TOOL-0001-card-draft.json"
+    ]
+  }
 }

@@ -1,0 +1,33 @@
+{
+  "schema": "drwho.evidence_passport.v1",
+  "claim_id": "CL-0003",
+  "source_id": "src-0004",
+  "claim": "在 560 例香港基层戒烟随机试验中，联合 NRT（贴片+2mg 口香糖，n=274）vs 单用贴片（n=286）任何「报告副作用」的人数：7/274（2.6%）vs 12/286（4.2%）。本地重算 RR=0.61（95% CI 0.24–1.52），OR=0.60（0.23–1.54），RD=−0.016（−0.046–0.013），Fisher 精确双侧 p=0.353。",
+  "text_span": "<caption><p>Side effects in both treatment groups</p></caption><table frame=\"hsides\" rules=\"groups\"><thead><tr><th colspan=\"1\" rowspan=\"1\"/><th colspan=\"1\" rowspan=\"1\">Single NRT (<italic toggle=\"yes\">N</italic> = 286)</th><th colspan=\"1\" rowspan=\"1\">Combined NRT (<italic toggle=\"yes\">N</italic> = 274)</th><th colspan=\"1\" rowspan=\"1\"><italic toggle=\"yes\">p</italic>-value</th></tr></thead><tbody><tr><td colspan=\"1\" rowspan=\"1\">No of patients reported side effects</td><td colspan=\"1\" rowspan=\"1\">12 (4.2)</td><td colspan=\"1\" rowspan=\"1\">7 (2.6)</td><td char=\".\" align=\"char\" colspan=\"1\" rowspan=\"1\">0.315</td></tr>",
+  "locator": {
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6796337/",
+    "doi": "10.1186/s12889-019-7634-z",
+    "page": null,
+    "fetched_at": "2026-11-22T14:39:15+08:00"
+  },
+  "source_type": "primary_text",
+  "reliability": "B",
+  "credibility": 2,
+  "recomputed_locally": true,
+  "recompute": {
+    "script_path": "evidence/verify-CL-0003.mjs",
+    "script_hash": "sha256:a321df98411176a2f119c92648939823d9cc922cdcb8049a6e76b3b9b47a88a1",
+    "result_path": "evidence/CL-0003-result.json",
+    "result_hash": "sha256:3d68af78347e8a3bb17dd1144b92ee1d4d5cdfe4f98676b9e3d5466c00cb9c5b"
+  },
+  "cross_checks": [
+    "TOOL-0001 已登记于 tools/registry.json 且卡片 tools/cards/TOOL-0001.json 记录三关校准（known-answer 17/17 PASS、metamorphic PASS、cross-tool PASS，calibrated_at 2026-11-22T14:31:04+08:00）",
+    "2×2 四格均为原文可读的非负整数，n1>0、n2>0，落在 TOOL-0001 validity_domain（完整 2×2 计数）内；未做 0.5 连续性校正",
+    "text_span 写盘前用 String.includes 对 sources 原文做逐字子串自检（构建脚本断言通过）",
+    "计数与原文表格逐格核对：a/b 取自暴露列，c/d 取自对照列，分母 = 表头报告的每组 n"
+  ],
+  "contradictions": [],
+  "status": "verified",
+  "tool_id": "TOOL-0001",
+  "notes": "限制：开放标签；结局是「任何副作用」自报总数（含皮肤瘙痒/皮疹/心悸等），不是胃肠专属；表中胃肠单列仅 Abdominal pain 1 vs 0、Stomach 1 vs 1（各格 <5，无法给出稳定 OR）；因此本护照只能支持「加口服尼古丁（口香糖）未显著增加总体副作用报告」，不能单独归因于胃。"
+}

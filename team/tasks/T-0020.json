@@ -4,15 +4,15 @@
   "type": "write",
   "summary": "非作者盲读一页纸并核对护照链，产出 writing/review/RV-0001.json",
   "owner_role": "Reader",
-  "state": "pending",
+  "state": "done",
   "input_artifacts": [],
   "output_artifacts": [
-    "T-0021"
+    "writing/review/RV-0001.json"
   ],
   "acceptance": {
     "kind": "deterministic",
     "spec": "node scripts/judge.mjs exit 0；见 campaign 承诺卡 C-0005 与本卡 summary 的红线",
-    "verdict": "pending"
+    "verdict": "pass"
   },
   "blocked_by": [
     "T-0021"
@@ -25,5 +25,11 @@
     "wall_clock_s": 3600,
     "tool_calls": 80
   },
-  "rejections": []
+  "rejections": [],
+  "result": {
+    "review": "writing/review/RV-0001.json",
+    "recreated": true,
+    "status": "fail",
+    "note": "首轮 8 处越界，Lead 已修正"
+  }
 }

@@ -20,13 +20,34 @@
     "若无法取得任何 A/B 级一手计数数据，本 campaign 只能产出 hypothesis 级结论，不得宣称已验证。"
   ],
   "deadline": "2026-12-06T23:59:59+08:00",
-  "budget": { "tokens": 900000, "wall_clock_s": 28800, "tool_calls": 400 },
-  "tasks": ["T-0013", "T-0014", "T-0015", "T-0016", "T-0017", "T-0018", "T-0019", "T-0020", "T-0021", "T-0022"],
+  "budget": {
+    "tokens": 900000,
+    "wall_clock_s": 28800,
+    "tool_calls": 400
+  },
+  "tasks": [
+    "T-0013",
+    "T-0014",
+    "T-0015",
+    "T-0016",
+    "T-0017",
+    "T-0018",
+    "T-0019",
+    "T-0020",
+    "T-0021",
+    "T-0022"
+  ],
   "constraints": {
     "no_memory": "严禁用模型记忆或二手科普充当来源；每条引用必须有 sources/ 工件。",
     "model_degradation": "红队/读者：全新上下文，单模型降级运行（D-0002）。",
     "tool_first": "TOOL-0001 未登记前不得签发 verified 护照。"
   },
-  "status": "open",
-  "settled_by": null
+  "status": "partially_settled",
+  "settled_by": "Skeptic K-0005 + Reader RV-0002 + Lead",
+  "settlement": {
+    "ref": "writing/P1-0001-settlement.json",
+    "ruling": "NOT PASSED：红队假说击杀率 1/4=25% < 30% 红线，C-0005 falsifier 触发。证据链本身干净（6 verified + 2 hypothesis，红队独立复算误差 5.4e-16），失败点是判别性数据不足，不是造假。",
+    "phase1_gate": "open（能力闸门未撤销；本 campaign 未通过）",
+    "why_not_settled": "缺三类判别性数据（经口 vs 贴片交叉、愈合 RCT、纯 NRT 器质性溃疡队列），见 D-0011。"
+  }
 }
