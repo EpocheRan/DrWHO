@@ -1,0 +1,30 @@
+{
+  "schema": "drwho.task_card.v1",
+  "task_id": "T-0026",
+  "type": "tool",
+  "summary": "TOOL-0002 三关校准与最终工具卡",
+  "owner_role": "Calibrator",
+  "state": "pending",
+  "input_artifacts": [],
+  "output_artifacts": [
+    "tools/calibration/TOOL-0002-report.json",
+    "tools/calibration/TOOL-0002-card.json"
+  ],
+  "acceptance": {
+    "kind": "deterministic",
+    "spec": "node scripts/judge.mjs exit 0；红线见 C-0006 与 summary",
+    "verdict": "pending"
+  },
+  "blocked_by": [
+    "T-0025"
+  ],
+  "write_scopes": [
+    "tools/calibration/"
+  ],
+  "budget": {
+    "tokens": 250000,
+    "wall_clock_s": 7200,
+    "tool_calls": 120
+  },
+  "rejections": []
+}

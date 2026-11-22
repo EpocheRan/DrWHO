@@ -1,0 +1,32 @@
+{
+  "schema": "drwho.task_card.v1",
+  "task_id": "T-0029",
+  "type": "abduce",
+  "summary": "细化竞争假说（更新证伪条件与 support_refs，新 hash）",
+  "owner_role": "Abducer",
+  "state": "pending",
+  "input_artifacts": [],
+  "output_artifacts": [
+    "hypotheses/H-0001.json",
+    "hypotheses/H-0002.json",
+    "hypotheses/H-0003.json",
+    "hypotheses/H-0004.json"
+  ],
+  "acceptance": {
+    "kind": "deterministic",
+    "spec": "node scripts/judge.mjs exit 0；红线见 C-0006 与 summary",
+    "verdict": "pending"
+  },
+  "blocked_by": [
+    "T-0028"
+  ],
+  "write_scopes": [
+    "hypotheses/"
+  ],
+  "budget": {
+    "tokens": 250000,
+    "wall_clock_s": 7200,
+    "tool_calls": 120
+  },
+  "rejections": []
+}

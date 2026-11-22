@@ -1,0 +1,29 @@
+{
+  "schema": "drwho.task_card.v1",
+  "task_id": "T-0027",
+  "type": "map",
+  "summary": "检索覆盖账本：≥2 一级库、同义词全谱系、Snowballing 记录",
+  "owner_role": "Scout",
+  "state": "pending",
+  "input_artifacts": [],
+  "output_artifacts": [
+    "sources/scout/P1-nicotine-gastric-2-scout.json"
+  ],
+  "acceptance": {
+    "kind": "deterministic",
+    "spec": "node scripts/judge.mjs exit 0；红线见 C-0006 与 summary",
+    "verdict": "pending"
+  },
+  "blocked_by": [
+    "T-0026"
+  ],
+  "write_scopes": [
+    "sources/scout/"
+  ],
+  "budget": {
+    "tokens": 250000,
+    "wall_clock_s": 7200,
+    "tool_calls": 120
+  },
+  "rejections": []
+}

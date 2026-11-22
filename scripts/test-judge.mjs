@@ -671,6 +671,70 @@ add('suite-threshold-not-bound', 'must-fail', 'suite 阈值无法回绑 design',
   buildAnchoredProbe(d, { suiteRequired: true, suiteK: 999 });
 }, /suite G3\.k 999 != design\.gates\.G3\.k 3/);
 
+/* ---------------- C-0006 防漏检机制 fixtures ---------------- */
+const CAMPAIGN = 'P1-nicotine-gastric-2';
+const SCOUT_PATH = `sources/scout/${CAMPAIGN}-scout.json`;
+
+function scoutLedger(over = {}) {
+  return {
+    schema: 'drwho.scout_ledger.v1',
+    campaign_id: CAMPAIGN,
+    created_at: '2026-11-22T18:00:00+08:00',
+    libraries: [
+      { id: 'clinicaltrials.gov', api: 'https://clinicaltrials.gov/api/v2', queries: ['nicotine patch nausea'], n_hits: 12 },
+      { id: 'europepmc', api: 'https://www.ebi.ac.uk/europepmc/webservices/rest', queries: ['nicotine patch adverse events'], n_hits: 40 },
+    ],
+    exposure_synonyms: ['nicotine patch', 'nicotine gum', 'lozenge', 'sublingual', 'pouch', 'snus', 'NRT'],
+    outcome_terms: ['nausea', 'dyspepsia', 'abdominal pain'],
+    snowballing: [{ from_source: 'sources/src-0008.json', extracted_primary_refs: [{ pmid: '12345678' }] }],
+    ...over,
+  };
+}
+function setRequiresScout(dir) {
+  const p = path.join(dir, 'team/board.json');
+  const b = JSON.parse(fs.readFileSync(p, 'utf8'));
+  b.requires_scout = true;
+  fs.writeFileSync(p, JSON.stringify(b, null, 2) + '\n', 'utf8');
+}
+
+add('sparse-flag-missing', 'must-fail', '稀疏护照未标 sparse_underpowered', (d) => {
+  const p = path.join(d, 'evidence/CL-0001.json');
+  const doc = JSON.parse(fs.readFileSync(p, 'utf8'));
+  delete doc.sparse_underpowered;
+  fs.writeFileSync(p, JSON.stringify(doc, null, 2) + '\n', 'utf8');
+}, /sparse_underpowered must be true/);
+add('sparse-flag-wrong', 'must-fail', '非稀疏护照被误标 sparse_underpowered', (d) => {
+  const p = path.join(d, 'evidence/CL-0002.json');
+  const doc = JSON.parse(fs.readFileSync(p, 'utf8'));
+  doc.sparse_underpowered = true;
+  fs.writeFileSync(p, JSON.stringify(doc, null, 2) + '\n', 'utf8');
+}, /sparse_underpowered must be false/);
+add('scout-ledger-missing', 'must-fail', '启用 requires_scout 却没有检索账本', (d) => {
+  setRequiresScout(d);
+}, /missing scout coverage ledger/);
+add('scout-single-library', 'must-fail', '检索账本只有 1 个一级库（缺 ClinicalTrials.gov）', (d) => {
+  setRequiresScout(d);
+  writeJson(d, SCOUT_PATH, scoutLedger({
+    libraries: [{ id: 'europepmc', queries: ['nicotine patch'], n_hits: 5 }],
+  }));
+}, /at least 2 independent primary libraries|must include clinicaltrials\.gov/);
+add('scout-missing-synonym', 'must-fail', '暴露同义词谱系缺 snus', (d) => {
+  setRequiresScout(d);
+  writeJson(d, SCOUT_PATH, scoutLedger({
+    exposure_synonyms: ['nicotine patch', 'nicotine gum', 'lozenge', 'sublingual', 'pouch'],
+  }));
+}, /must include "snus"/);
+add('scout-no-snowball', 'must-fail', '抓到综述却没有 Snowballing 记录', (d) => {
+  setRequiresScout(d);
+  writeJson(d, SCOUT_PATH, scoutLedger({ snowballing: [] }));
+}, /snowballing record is required/);
+add('kill-v3-no-omission', 'must-fail', 'schema v3 红队卡缺 omission 检查', (d) => {
+  writeJson(d, 'kills/K-0099.json', {
+    schema_version: 3, kill_id: 'K-0099', target: 'X', verdict: 'survive', findings: [],
+    checks: { artifact: {}, placebo: {}, icm: {}, direction: {} },
+  });
+}, /requires checks\.omission/);
+
 /* ---------------- runner ---------------- */
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'drwho-negative-'));
 let copyNo = 0;

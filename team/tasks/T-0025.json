@@ -1,0 +1,30 @@
+{
+  "schema": "drwho.task_card.v1",
+  "task_id": "T-0025",
+  "type": "tool",
+  "summary": "构建 TOOL-0002：ClinicalTrials.gov API v2 + Europe PMC 结构化检索与结果表提取器",
+  "owner_role": "Toolsmith",
+  "state": "pending",
+  "input_artifacts": [],
+  "output_artifacts": [
+    "tools/sandbox/tool-0002.mjs",
+    "tools/sandbox/TOOL-0002-card-draft.json"
+  ],
+  "acceptance": {
+    "kind": "deterministic",
+    "spec": "node scripts/judge.mjs exit 0；红线见 C-0006 与 summary",
+    "verdict": "pending"
+  },
+  "blocked_by": [
+    "T-0024"
+  ],
+  "write_scopes": [
+    "tools/sandbox/"
+  ],
+  "budget": {
+    "tokens": 250000,
+    "wall_clock_s": 7200,
+    "tool_calls": 120
+  },
+  "rejections": []
+}

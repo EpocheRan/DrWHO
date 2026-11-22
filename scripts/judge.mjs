@@ -90,6 +90,9 @@ historyLines.forEach((line, i) => {
 
 /* ---------- evidence passports ---------- */
 const evidenceIndex = new Map();
+let verifiedCount = 0;
+let verifiedSparseCount = 0;
+let evidenceWithResult = 0;
 // 只把 evidence/CL-XXXX.json 当护照；重算脚本与其结果文件可以是任意名字，不被误判。
 for (const file of walk(path.join(WS, 'evidence'), (p) => /^CL-[0-9]{4}\.json$/.test(path.basename(p)))) {
   counts.evidence++;
@@ -175,6 +178,36 @@ for (const file of walk(path.join(WS, 'evidence'), (p) => /^CL-[0-9]{4}\.json$/.
   }
   for (const hit of findAbsolutePaths(doc)) {
     errors.push(`${where}: contains a local absolute path at ${hit.at} (${hit.sample}) (D-0001)`);
+  }
+
+  // 稀疏/重度混杂降权（C-0006）：单臂 n<20 或 RR CI 上下限比值 >10 的护照必须显式标 sparse_underpowered。
+  if (doc.status === 'verified') {
+    verifiedCount++;
+    let expectedSparse = null;
+    if (doc.recompute && typeof doc.recompute.result_path === 'string') {
+      const resultFile = readInside(WS, doc.recompute.result_path);
+      if (resultFile) {
+        const res = readJsonSafe(resultFile.abs);
+        const inputStudy = res && res.input && Array.isArray(res.input.studies) ? res.input.studies[0] : null;
+        const rrCi = res && res.results && Array.isArray(res.results.studies) && res.results.studies[0]
+          ? res.results.studies[0].rr && res.results.studies[0].rr.ci95 : null;
+        if (inputStudy && ['a', 'b', 'c', 'd'].every((k) => Number.isInteger(inputStudy[k]))) {
+          evidenceWithResult++;
+          const n1 = inputStudy.a + inputStudy.b;
+          const n2 = inputStudy.c + inputStudy.d;
+          const ratio = Array.isArray(rrCi) && rrCi[0] > 0 ? rrCi[1] / rrCi[0] : null;
+          expectedSparse = Math.min(n1, n2) < 20 || (ratio !== null && ratio > 10);
+        }
+      }
+    }
+    if (expectedSparse !== null) {
+      if (doc.sparse_underpowered !== expectedSparse) {
+        errors.push(`${where}: sparse_underpowered must be ${expectedSparse} (single arm n<20 or RR CI upper/lower >10) — got ${doc.sparse_underpowered} (C-0006)`);
+      }
+      if (expectedSparse === true) verifiedSparseCount++;
+    } else if (doc.sparse_underpowered !== undefined && typeof doc.sparse_underpowered !== 'boolean') {
+      errors.push(`${where}: sparse_underpowered must be boolean when present`);
+    }
   }
   // 矛盾必须进裂缝，不许取平均。
   for (const cr of doc.contradictions || []) {
@@ -1058,6 +1091,14 @@ for (const file of walk(path.join(WS, 'kills'), (p) => /^K-[0-9]{4}\.json$/.test
   if (!['kill', 'survive'].includes(doc.verdict)) errors.push(`${where}: verdict must be kill/survive`);
   if (!doc.checks) {
     warnings.push(`${where}: legacy kill card without the four checks (artifact/placebo/ICM/direction); new cards must set schema_version 2`);
+  } else if (doc.schema_version >= 3) {
+    // 第 5 道检查：omission 漏检审计（C-0006）
+    const omission = doc.checks.omission;
+    if (!omission || typeof omission !== 'object') {
+      errors.push(`${where}: schema_version >= 3 requires checks.omission (blind-search omission audit) (C-0006)`);
+    } else if (!['pass', 'fail', 'blocked'].includes(String(omission.verdict))) {
+      errors.push(`${where}: checks.omission.verdict must be pass/fail/blocked (C-0006)`);
+    }
   }
 }
 
@@ -1102,6 +1143,52 @@ if (!board) {
   for (const id of board.tasks || []) {
     if (!taskIds.has(id)) errors.push(`team/board.json: task "${id}" has no card in team/tasks/`);
   }
+}
+
+/* ---------- scout coverage ledger（C-0006 防漏检机制） ---------- */
+if (board && board.requires_scout === true) {
+  const scoutPath = path.join(WS, 'sources', 'scout', `${board.campaign_id}-scout.json`);
+  const where = rel(scoutPath, WS);
+  const scout = readJsonSafe(scoutPath);
+  if (!scout) {
+    errors.push(`${where}: missing scout coverage ledger — an empirical campaign may not claim "no primary data" without it (C-0006)`);
+  } else {
+    requireFields(scout, ['schema', 'campaign_id', 'libraries', 'exposure_synonyms', 'snowballing'], where, errors);
+    if (scout.campaign_id !== board.campaign_id) {
+      errors.push(`${where}: campaign_id ${scout.campaign_id} != board campaign ${board.campaign_id}`);
+    }
+    const libs = Array.isArray(scout.libraries) ? scout.libraries : [];
+    if (libs.length < 2) errors.push(`${where}: at least 2 independent primary libraries are required (C-0006)`);
+    const libIds = libs.map((l) => String(l && l.id || '').toLowerCase());
+    if (!libIds.includes('clinicaltrials.gov')) errors.push(`${where}: libraries must include clinicaltrials.gov (structured trial API) (C-0006)`);
+    if (!libIds.some((id) => ['pubmed', 'pmc', 'europepmc', 'pubmed/pmc'].includes(id))) {
+      errors.push(`${where}: libraries must include pubmed/pmc/europepmc (C-0006)`);
+    }
+    for (const lib of libs) {
+      if (!lib || typeof lib.id !== 'string') errors.push(`${where}: each library needs an id`);
+      else if (!Array.isArray(lib.queries) || lib.queries.length === 0) errors.push(`${where}: library ${lib.id} must record its queries`);
+    }
+    const synonyms = Array.isArray(scout.exposure_synonyms) ? scout.exposure_synonyms.join(' ').toLowerCase() : '';
+    for (const term of ['patch', 'gum', 'lozenge', 'sublingual', 'pouch', 'snus']) {
+      if (!synonyms.includes(term)) errors.push(`${where}: exposure synonym spectrum must include "${term}" (C-0006)`);
+    }
+    const snow = Array.isArray(scout.snowballing) ? scout.snowballing : [];
+    if (snow.length === 0) errors.push(`${where}: snowballing record is required — a review/HTA (e.g. src-0008) must be traced to its primary RCTs (C-0006)`);
+    for (const entry of snow) {
+      if (!entry || typeof entry.from_source !== 'string') { errors.push(`${where}: each snowballing entry needs from_source`); continue; }
+      const refs = Array.isArray(entry.extracted_primary_refs) ? entry.extracted_primary_refs : [];
+      if (refs.length === 0 && entry.exhausted !== true) {
+        errors.push(`${where}: snowballing from ${entry.from_source} must extract primary refs or set exhausted=true with a note (C-0006)`);
+      }
+    }
+  }
+} else if (board && verifiedCount > 0) {
+  warnings.push('team/board.json: verified evidence exists but requires_scout is not enabled — empirical campaigns must set requires_scout=true (C-0006)');
+}
+
+/* ---------- campaign-level sparse evidence guard（C-0006） ---------- */
+if (verifiedCount > 0 && verifiedSparseCount === verifiedCount && evidenceWithResult > 0) {
+  errors.push(`evidence: all ${verifiedCount} verified passports are sparse_underpowered — a campaign may not rest its core discrimination solely on sparse evidence (C-0006)`);
 }
 
 /* ---------- report ---------- */

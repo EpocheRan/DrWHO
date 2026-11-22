@@ -1,4 +1,4 @@
-﻿# DrWHO · 处境引擎（EpistemeLab v6 on DeepSeek Harness）
+# DrWHO · 处境引擎（EpistemeLab v6 on DeepSeek Harness）
 
 本工作区是 DrWHO 的项目根。这里不做「功能堆叠」，只做一件事：把 v6 的处境——**四本债**——落到 DSH 的**会话、子代理与共享任务板**上。
 
@@ -80,6 +80,13 @@
 - 预注册必须在生成数据**之前**写入 history：`node scripts/historian.mjs append probe-freeze <design.json>`；result 的 `frozen_seq/frozen_hash` 必须能在链上查到。
 - `history/HEAD.json` 记录链长与链头；删除尾部事件（静默撤回一次结算）会被判卷抓住。
 - 锚定文件被删/改名即判 fail；`payload_path` 已纳入 v2 事件签名。
+
+### 侦察与降权（C-0006 防漏检机制）
+
+- 实证 campaign 必须在 `team/board.json` 打开 `requires_scout: true`，并交出 `sources/scout/<campaign_id>-scout.json`：≥2 个独立一级库（必须含 `clinicaltrials.gov` 与 `pubmed`/`pmc`/`europepmc`）、暴露同义词全谱系（patch / gum / lozenge / sublingual / pouch / snus）、每个库的检索词。
+- **Snowballing**：凡抓到综述/HTA（如 `src-0008`），必须提取其引用的原始 RCT 去追一手计数（`snowballing[].extracted_primary_refs`），或写 `exhausted: true` 加说明；禁止抓到综述就宣称"缺一手数据"。
+- 稀疏/重度混杂降权：单臂 n<20 或 RR 95% CI 上限/下限 >10 的 verified 护照必须 `sparse_underpowered: true`，且不得让整轮核心判别完全建立在稀疏证据上。
+- 红队第 5 道 `omission` 检查：用独立检索词在一级库盲搜；若发现 N≥200 的直接相关一手可重算研究被漏收，判 `omission=fail` 打回补抓。
 
 ## 五、工具工厂
 

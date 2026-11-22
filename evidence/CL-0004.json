@@ -29,5 +29,6 @@
   "contradictions": [],
   "status": "verified",
   "tool_id": "TOOL-0001",
-  "notes": "限制：仅拿到 PubMed 摘要级计数（全文付费墙），无法核对随访与失访细节；观察性、无随机化；事件数极少（sparse_cells_lt5）；暴露是「吸烟」而非纯尼古丁，不能把结果归给尼古丁本身。"
+  "notes": "限制：仅拿到 PubMed 摘要级计数（全文付费墙），无法核对随访与失访细节；观察性、无随机化；事件数极少（sparse_cells_lt5）；暴露是「吸烟」而非纯尼古丁，不能把结果归给尼古丁本身。",
+  "sparse_underpowered": true
 }

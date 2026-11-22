@@ -1,20 +1,20 @@
 {
   "schema": "drwho.board.v1",
-  "campaign_id": "P1-nicotine-gastric-1",
-  "goal_id": "goal-9cb8ef6f-38fe-4557-83a1-197a3a0fbf68",
+  "campaign_id": "P1-nicotine-gastric-2",
+  "goal_id": "goal-0ecc6074-0ade-4e46-9d47-9ff4feb000fb",
   "tasks": [
-    "T-0013",
-    "T-0014",
-    "T-0015",
-    "T-0016",
-    "T-0017",
-    "T-0018",
-    "T-0019",
-    "T-0020",
-    "T-0021",
-    "T-0022"
+    "T-0024",
+    "T-0025",
+    "T-0026",
+    "T-0027",
+    "T-0028",
+    "T-0029",
+    "T-0030",
+    "T-0031",
+    "T-0032",
+    "T-0033"
   ],
-  "state": "settled_with_defect",
+  "state": "running",
   "settlements": [
     "writing/P0-0001-settlement.json",
     "writing/P0-0002-settlement.json",
@@ -24,21 +24,19 @@
   ],
   "phase1_gate": "open",
   "open_debts": [
-    "D-0001",
     "D-0002",
     "D-0006",
-    "D-0010",
     "D-0011"
   ],
   "closed_debts": [
+    "D-0001",
     "D-0003",
+    "D-0004",
     "D-0005",
     "D-0007",
     "D-0008",
-    "D-0004",
     "D-0009",
-    "D-0001",
     "D-0010"
   ],
-  "next_task": null
+  "next_task": "T-0024"
 }

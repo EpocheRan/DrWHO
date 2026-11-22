@@ -1,0 +1,31 @@
+{
+  "schema": "drwho.task_card.v1",
+  "task_id": "T-0028",
+  "type": "experiment",
+  "summary": "用 TOOL-0002 抓大样本纯 NRT / 经口 / Snus 一手 2×2，TOOL-0001 重算，签发 CL-0009+ 护照",
+  "owner_role": "Experimenter",
+  "state": "pending",
+  "input_artifacts": [],
+  "output_artifacts": [
+    "sources/src-0009.json",
+    "evidence/CL-0009.json"
+  ],
+  "acceptance": {
+    "kind": "deterministic",
+    "spec": "node scripts/judge.mjs exit 0；红线见 C-0006 与 summary",
+    "verdict": "pending"
+  },
+  "blocked_by": [
+    "T-0027"
+  ],
+  "write_scopes": [
+    "sources/",
+    "evidence/"
+  ],
+  "budget": {
+    "tokens": 250000,
+    "wall_clock_s": 7200,
+    "tool_calls": 120
+  },
+  "rejections": []
+}

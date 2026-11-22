@@ -29,5 +29,6 @@
   "contradictions": [],
   "status": "verified",
   "tool_id": "TOOL-0001",
-  "notes": "限制：开放标签；结局是「任何副作用」自报总数（含皮肤瘙痒/皮疹/心悸等），不是胃肠专属；表中胃肠单列仅 Abdominal pain 1 vs 0、Stomach 1 vs 1（各格 <5，无法给出稳定 OR）；因此本护照只能支持「加口服尼古丁（口香糖）未显著增加总体副作用报告」，不能单独归因于胃。"
+  "notes": "限制：开放标签；结局是「任何副作用」自报总数（含皮肤瘙痒/皮疹/心悸等），不是胃肠专属；表中胃肠单列仅 Abdominal pain 1 vs 0、Stomach 1 vs 1（各格 <5，无法给出稳定 OR）；因此本护照只能支持「加口服尼古丁（口香糖）未显著增加总体副作用报告」，不能单独归因于胃。",
+  "sparse_underpowered": false
 }
