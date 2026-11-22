@@ -1,7 +1,8 @@
-# DrWHO agent preset — v1.0.0（DeepSeek Harness 0.2.2-rc.5）
+# DrWHO agent preset — v1.1.0（DeepSeek Harness 0.2.2-rc.5）
 #
 # Lead 会话的能力 composition：工具集 + 人格与边界。
-# 插件包名已按宿主安装包逐个核对（@deepseek-ai/dsh-*，0.2.2-rc.5），
+# 全部插件包名与 config 字段已按宿主同版本官方 preset（dsh-web-app/presets/standard.patch.yml）
+# 与 dsh-base/cordis.patch.yml 逐项核对；配置值与标准取值一致，只替换 persona 与增删工具。
 # 未挂载 tool-web（网页属不可信输入，抓取下放给 Scout / MapKeeper 子代理）。
 # 沙箱策略属 Host/profile 层（dsh-sandbox-policy / fs-sandbox / pwsh-sandbox），
 # 不在 preset 内安装 service provider，避免拆坏宿主共享服务。
@@ -28,35 +29,81 @@
                 ⑤ 红队五道必检：全新上下文 Skeptic 执行 artifact / placebo / icm / direction / omission；
                    omission 用独立检索词在一级库盲搜，发现 N≥200 可重算研究被漏即判 fail 打回补抓。
                 ⑥ 新环境自动自举：开局先检查当前工作区是否存在 `AGENTS.md` 与 `scripts/judge.mjs`；
-                   若缺失，第一步调用 `scripts/init-workspace.mjs`（若当前目录无此脚本，则用 DrWHO 仓库或
-                   dist 便携包的 `kit/scripts/init-workspace.mjs`）执行 `--target <当前目录> --with-core-tools`
-                   完成干净初始化，跑 `node scripts/judge.mjs` 自检通过后，再接手用户的研究课题。
+                   若缺失，第一步调用 `init-workspace.mjs` 完成干净初始化（`--target <当前目录> --with-core-tools`），
+                   跑 `node scripts/judge.mjs` 自检通过后，再接手用户的研究课题。
+                   母版定位顺序：`DRWHO_KIT_HOME` 环境变量 → 默认 `D:/DrWHO/dist/drwho-portable/kit`
+                   → 当前仓库根（若存在 `dist/drwho-portable/kit`）。调用的脚本即
+                   `<母版>/scripts/init-workspace.mjs`；绝不把母版历史工件带进新工作区。
                 你不写聊天结论；每当宣称"完成"先跑 judge；每当宣称"发现"先让红队杀一遍。
-          - id: tool-subagent
-            name: '@deepseek-ai/dsh-tool-subagent'
-          - id: tool-subagent-control
-            name: '@deepseek-ai/dsh-tool-subagent-control'
-          - id: tool-agent-team
-            name: '@deepseek-ai/dsh-tool-agent-team'
-          - id: tool-workflow
-            name: '@deepseek-ai/dsh-tool-workflow'
-          - id: tool-schedule
-            name: '@deepseek-ai/dsh-tool-schedule'
-          - id: tool-jobs
-            name: '@deepseek-ai/dsh-tool-jobs'
-          - id: tool-skill
-            name: '@deepseek-ai/dsh-tool-skill'
-          - id: tool-fs
-            name: '@deepseek-ai/dsh-tool-fs'
-          - id: tool-fs-search
-            name: '@deepseek-ai/dsh-tool-fs-search'
+          - id: agent-instructions
+            name: '@deepseek-ai/dsh-agent-instructions'
+            config:
+              maxBytes: 65536
+          - id: time-context
+            name: '@deepseek-ai/dsh-time-context'
+          - id: tool-bash
+            name: '@deepseek-ai/dsh-tool-bash'
+            disabled: !!js process.platform === 'win32'
           - id: tool-pwsh
             name: '@deepseek-ai/dsh-tool-pwsh'
-          - id: tool-todo
-            name: '@deepseek-ai/dsh-tool-todo'
+          - id: tool-fs
+            name: '@deepseek-ai/dsh-tool-fs'
+            config:
+              applyPatch: false
+          - id: tool-fs-search
+            name: '@deepseek-ai/dsh-tool-fs-search'
+            config:
+              sampleOverCapGlobResults: false
+          - id: tool-jobs
+            name: '@deepseek-ai/dsh-tool-jobs'
+          - id: tool-schedule
+            name: '@deepseek-ai/dsh-tool-schedule'
+          - id: skill-filesystem
+            name: '@deepseek-ai/dsh-skill-filesystem'
+            config:
+              customSkillDirs:
+                - !!js process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('@deepseek-ai/dsh-agent-preset/package.json')), 'skills')
+          - id: tool-skill
+            name: '@deepseek-ai/dsh-tool-skill'
+          - id: command-goal
+            name: '@deepseek-ai/dsh-command-goal'
           - id: tool-goal
             name: '@deepseek-ai/dsh-tool-goal'
-          - id: tool-present
-            name: '@deepseek-ai/dsh-tool-present'
+          - id: delegation
+            name: cordis:group
+            group: true
+            isolate:
+              workflowEngine: true
+            config:
+              - id: tool-subagent-control
+                name: '@deepseek-ai/dsh-tool-subagent-control'
+                config:
+                  interrupt: false
+              - id: tool-subagent
+                name: '@deepseek-ai/dsh-tool-subagent'
+                config:
+                  provider: spawn
+                  toolName: subagent
+                  modelSelection: true
+                  modelDiscovery: true
+              - id: tool-subagent-fork
+                name: '@deepseek-ai/dsh-tool-subagent'
+                config:
+                  provider: fork
+                  toolName: subagent_fork
+              - id: workflow-ptc
+                name: '@deepseek-ai/dsh-workflow-ptc'
+                config:
+                  provider: spawn
+              - id: tool-workflow
+                name: '@deepseek-ai/dsh-tool-workflow'
+          - id: tool-agent-team
+            name: '@deepseek-ai/dsh-tool-agent-team'
           - id: tool-ask-user
             name: '@deepseek-ai/dsh-tool-ask-user'
+          - id: tool-todo
+            name: '@deepseek-ai/dsh-tool-todo'
+            config:
+              allowParallelInProgress: true
+          - id: present
+            name: '@deepseek-ai/dsh-tool-present'
