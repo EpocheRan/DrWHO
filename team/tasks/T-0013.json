@@ -7,8 +7,8 @@
   "state": "done",
   "input_artifacts": [],
   "output_artifacts": [
-    "D-0001",
-    "D-0010"
+    "scripts/judge.mjs",
+    "scripts/test-judge.mjs"
   ],
   "acceptance": {
     "kind": "deterministic",
