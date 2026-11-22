@@ -55,6 +55,30 @@ for (const [name, schema] of Object.entries(schemas)) {
 const registry = readJsonSafe(path.join(WS, 'tools', 'registry.json'));
 const registeredTools = new Set(registry && Array.isArray(registry.tools) ? registry.tools : []);
 
+/* ---------- 实质校验辅助（D-0001 / D-0010） ---------- */
+function findAbsolutePaths(value, at = '$', out = []) {
+  if (typeof value === 'string') {
+    if (/(^|[^A-Za-z])[A-Za-z]:[\\/]/.test(value) || /^\\\\[^\\]/.test(value)) out.push({ at, sample: value.slice(0, 120) });
+  } else if (Array.isArray(value)) {
+    value.forEach((v, i) => findAbsolutePaths(v, `${at}[${i}]`, out));
+  } else if (value && typeof value === 'object') {
+    for (const [k, v] of Object.entries(value)) findAbsolutePaths(v, `${at}.${k}`, out);
+  }
+  return out;
+}
+const ADMIRALTY_RULES = {
+  primary_data: ['A', 'B'],
+  primary_text: ['A', 'B'],
+  secondary: ['C', 'D'],
+  tertiary: ['D', 'E', 'F'],
+  llm_generated: ['D', 'E', 'F'],
+};
+function readInside(rootDir, relPath) {
+  const abs = path.join(rootDir, relPath);
+  if (!inside(rootDir, abs) || !fs.existsSync(abs)) return null;
+  return { abs, text: readText(abs) };
+}
+
 /* ---------- history chain (parsed first: probes need frozen anchors) ---------- */
 const historyFile = path.join(WS, 'history', 'events.jsonl');
 const headFile = path.join(WS, 'history', 'HEAD.json');
@@ -66,7 +90,8 @@ historyLines.forEach((line, i) => {
 
 /* ---------- evidence passports ---------- */
 const evidenceIndex = new Map();
-for (const file of walk(path.join(WS, 'evidence'), (p) => p.endsWith('.json'))) {
+// 只把 evidence/CL-XXXX.json 当护照；重算脚本与其结果文件可以是任意名字，不被误判。
+for (const file of walk(path.join(WS, 'evidence'), (p) => /^CL-[0-9]{4}\.json$/.test(path.basename(p)))) {
   counts.evidence++;
   const where = rel(file, WS);
   const doc = readJsonSafe(file);
@@ -106,6 +131,50 @@ for (const file of walk(path.join(WS, 'evidence'), (p) => p.endsWith('.json'))) 
   if (doc.source_id) {
     const sourceFile = path.join(WS, 'sources', `${doc.source_id}.json`);
     if (!fs.existsSync(sourceFile)) errors.push(`${where}: source_id ${doc.source_id} has no sources/${doc.source_id}.json`);
+  }
+
+  // D-0001：verified 护照必须绑定真实的重算工件与真实原文子串，且不得泄露本机路径。
+  if (doc.status === 'verified') {
+    if (!doc.source_id) {
+      errors.push(`${where}: verified passport must name source_id so its text_span can be anchored`);
+    } else {
+      const source = readJsonSafe(path.join(WS, 'sources', `${doc.source_id}.json`));
+      if (source) {
+        if (source.source_status !== 'fetched') {
+          errors.push(`${where}: source ${doc.source_id} is ${source.source_status}, not fetched — it cannot anchor verified evidence`);
+        } else if (typeof source.text !== 'string' || source.text.length === 0) {
+          errors.push(`${where}: source ${doc.source_id} has no text field; text_span cannot be verified as a verbatim substring`);
+        } else if (typeof doc.text_span === 'string' && !source.text.includes(doc.text_span)) {
+          errors.push(`${where}: text_span is not a verbatim substring of sources/${doc.source_id}.json (D-0001)`);
+        }
+      }
+    }
+    if (doc.recompute && typeof doc.recompute.script_path === 'string') {
+      const script = readInside(WS, doc.recompute.script_path);
+      if (!script) errors.push(`${where}: recompute.script_path ${doc.recompute.script_path} is missing or outside the workspace (D-0001)`);
+      else if (sha256(script.text) !== doc.recompute.script_hash) errors.push(`${where}: recompute.script_hash does not match ${doc.recompute.script_path} bytes (D-0001)`);
+    } else if (doc.recompute) {
+      errors.push(`${where}: recompute.script_path is required for verified evidence — a hash without a file cannot be checked (D-0001)`);
+    }
+    if (doc.recompute && typeof doc.recompute.result_path === 'string') {
+      const resultFile = readInside(WS, doc.recompute.result_path);
+      if (!resultFile) errors.push(`${where}: recompute.result_path ${doc.recompute.result_path} is missing or outside the workspace (D-0001)`);
+      else if (sha256(resultFile.text) !== doc.recompute.result_hash) errors.push(`${where}: recompute.result_hash does not match ${doc.recompute.result_path} bytes (D-0001)`);
+    } else if (doc.recompute) {
+      errors.push(`${where}: recompute.result_path is required for verified evidence (D-0001)`);
+    }
+  }
+
+  // source_type × Admiralty 分级一致性（D-0001）
+  const allowedReliability = ADMIRALTY_RULES[doc.source_type];
+  if (allowedReliability && !allowedReliability.includes(String(doc.reliability))) {
+    errors.push(`${where}: source_type ${doc.source_type} is inconsistent with reliability ${doc.reliability} (allowed ${allowedReliability.join('/')}) (D-0001)`);
+  }
+  if (['secondary', 'tertiary'].includes(doc.source_type) && doc.status === 'verified') {
+    errors.push(`${where}: ${doc.source_type} sources may not be verified — they are leads, not evidence (D-0001)`);
+  }
+  for (const hit of findAbsolutePaths(doc)) {
+    errors.push(`${where}: contains a local absolute path at ${hit.at} (${hit.sample}) (D-0001)`);
   }
   // 矛盾必须进裂缝，不许取平均。
   for (const cr of doc.contradictions || []) {
@@ -331,6 +400,15 @@ for (const file of walk(path.join(WS, 'sources'), (p) => p.endsWith('.json'))) {
   requireFields(doc, ['url', 'fetched_at', 'source_status'], where, errors);
   if (!['fetched', 'blocked', 'snippet'].includes(doc.source_status)) {
     errors.push(`${where}: source_status must be fetched/blocked/snippet`);
+  }
+  // D-0001：verified 证据要靠 sources 的原文做逐字校验，抓取成功就必须留下正文。
+  if (doc.source_status === 'fetched') {
+    if (typeof doc.text !== 'string' || doc.text.length === 0) {
+      errors.push(`${where}: fetched source must carry non-empty text (verified evidence text_span is checked against it)`);
+    }
+    if (!['pmid', 'doi', 'nct_id'].some((k) => typeof doc[k] === 'string' && doc[k].length > 0)) {
+      warnings.push(`${where}: fetched source has no pmid/doi/nct_id — provenance is weaker than an A/B primary source`);
+    }
   }
 }
 
@@ -576,6 +654,25 @@ for (const file of walk(path.join(WS, 'probes'), (p) => p.endsWith('-suite.json'
   const powerWorlds = worlds.filter((w) => w.kind === 'power');
   const gates = suite.gates || {};
 
+  // D-0010：suite 的阈值必须能回绑 design（只对新探针强制，避免误伤已冻结的 P0-0003）。
+  if (design.dryrun && design.dryrun.anchor_required === true) {
+    const designGates = design.gates || {};
+    const bind = (gate, key, suiteValue, designValue) => {
+      if (typeof designValue !== 'number') {
+        errors.push(`${where}: design.gates.${gate}.${key} is missing — suite thresholds must be traceable to the frozen design (D-0010)`);
+      } else if (suiteValue !== designValue) {
+        errors.push(`${where}: suite ${gate}.${key} ${suiteValue} != design.gates.${gate}.${key} ${designValue} (D-0010)`);
+      }
+    };
+    if (gates.G3) bind('G3', 'k', gates.G3.k, designGates.G3?.k ?? designGates.G1?.k_G1);
+    if (gates.G4) bind('G4', 'p_threshold', gates.G4.p_threshold, designGates.G4?.p_threshold);
+    if (gates.G5) bind('G5', 'threshold', gates.G5.threshold, designGates.G5?.threshold);
+    if (gates.G6) {
+      bind('G6', 'fdr_max', gates.G6.fdr_max, designGates.G6?.fdr_max);
+      bind('G6', 'power_min', gates.G6.power_min, designGates.G6?.power_min);
+    }
+  }
+
   // G3 置换闸门
   const g3 = gates.G3;
   if (g3) {
@@ -787,6 +884,57 @@ for (const file of walk(path.join(WS, 'probes'), (p) => p.endsWith('-result.json
     if (Object.prototype.hasOwnProperty.call(designFamilyBudget, banned)) {
       errors.push(`${where}: design.family_budget.${banned} is forbidden — design.json is frozen before the dry run, so it may only carry pre-registered thresholds (D-0008 timing deadlock)`);
     }
+  }
+
+  // D-0010：gate_pass 不许自述，必须能从逐 replica 的诊断数值重算。
+  const designGates = design.gates || {};
+  const gateNumber = (name, key) => (designGates[name] && typeof designGates[name][key] === 'number' ? designGates[name][key] : null);
+  const kG1 = gateNumber('G1', 'k_G1');
+  const g2Min = gateNumber('G2', 'threshold');
+  const kG3 = gateNumber('G3', 'k') ?? kG1;
+  const g4P = gateNumber('G4', 'p_threshold');
+  const g5Min = gateNumber('G5', 'threshold');
+  if ([kG1, g2Min, kG3, g4P, g5Min].some((v) => v === null)) {
+    errors.push(`${where}: design.gates must expose k_G1 / G2.threshold / G3.k / G4.p_threshold / G5.threshold so gate_pass can be recomputed (D-0010)`);
+  } else {
+    for (const per of dry.per_replica) {
+      const recomputed = {
+        G1: typeof per.noise_discoveries === 'number' ? per.noise_discoveries <= kG1 : undefined,
+        G2: typeof per.g2_min_rate === 'number' ? per.g2_min_rate >= g2Min : undefined,
+        G3: (typeof per.m1_noise_discoveries === 'number' && typeof per.m2_noise_discoveries === 'number')
+          ? (per.m1_noise_discoveries <= kG3 && per.m2_noise_discoveries <= kG3) : undefined,
+        G4: typeof per.min_ks_p === 'number' ? per.min_ks_p > g4P : undefined,
+        G5: typeof per.g5_agreement === 'number' ? per.g5_agreement >= g5Min : undefined,
+      };
+      for (const gate of Object.keys(recomputed)) {
+        if (recomputed[gate] === undefined) {
+          errors.push(`${where}: dry run replica ${per.r} lacks diagnostics to recompute ${gate} (D-0010)`);
+          continue;
+        }
+        if (per.gate_pass && typeof per.gate_pass[gate] === 'boolean' && per.gate_pass[gate] !== recomputed[gate]) {
+          errors.push(`${where}: dry run replica ${per.r} gate_pass.${gate}=${per.gate_pass[gate]} contradicts its own diagnostics (recomputed ${recomputed[gate]}) (D-0010)`);
+        }
+      }
+      // G6 是判别矩阵：E0 的决策指标（G1 G2）+ E4 被拒。
+      const g6 = recomputed.G1 === true && recomputed.G2 === true && per.e4_verdict === 'fail';
+      if (per.gate_pass && typeof per.gate_pass.G6 === 'boolean' && per.gate_pass.G6 !== g6) {
+        errors.push(`${where}: dry run replica ${per.r} gate_pass.G6=${per.gate_pass.G6} contradicts recomputed ${g6} (D-0010)`);
+      }
+    }
+  }
+
+  // D-0010：引擎字节必须与 design.engine_sha256 绑定。
+  const enginePath = path.join(WS, 'probes', `${probeId}-engine.mjs`);
+  if (!fs.existsSync(enginePath)) {
+    errors.push(`${where}: probes/${probeId}-engine.mjs is missing — engine bytes cannot be bound to design.engine_sha256 (D-0010)`);
+  } else {
+    const engineHash = sha256(readText(enginePath));
+    if (!design.engine_sha256) {
+      errors.push(`${where}: design.engine_sha256 is required for an anchored probe — the frozen code must be pinned (D-0010)`);
+    } else if (design.engine_sha256 !== engineHash) {
+      errors.push(`${where}: design.engine_sha256 does not match probes/${probeId}-engine.mjs bytes (D-0010)`);
+    }
+    if (result.script_hash !== engineHash) errors.push(`${where}: result.script_hash does not match the engine bytes (D-0010)`);
   }
 
   const threshold = typeof designFamilyBudget.whole_rule_threshold === 'number' ? designFamilyBudget.whole_rule_threshold : 0.10;

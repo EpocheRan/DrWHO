@@ -5,11 +5,21 @@
   "title": "judge 对 dryrun 诊断字段、engine_sha256 绑定与 suite 阈值回溯仍有缺口",
   "opened_at": "2026-11-22T15:00:00+08:00",
   "opened_by": "Lead",
-  "statement": "K-0004 的红队指出三处：F-01 judge 的 whole_rule 只从 dryrun 的 gate_pass 布尔与 e4_verdict 结构重算，不核对同一条记录里现成的 noise_discoveries/m1/m2/min_ks_p/g5_agreement，因此伪造 gate_pass 的 dryrun 可以算出 0/200；F-03 judge 不校验 design.engine_sha256 是否等于引擎字节，也不把 suite 的 G3.k/G4/G5/G6 阈值绑回 design；F-05 不检查 design.created_at 与冻结事件的时间一致性。",
-  "evidence_refs": ["kills/K-0004.json（F-01/F-03/F-05）", "probes/P0-0004-dryrun.json", "probes/P0-0004-design.json"],
-  "why_dangerous": "P0-0004 这次的红队抽样重放证明工件自洽，所以结论仍然成立；但换一个「愿意伪造布尔」的建造者，judge 会照样放行。Phase 1 开始产出证据后，这条缺口会从探针链蔓延到证据链。",
-  "possible_fix": "1) judge 从 dryrun.per_replica 的原始诊断字段重算 gate_pass，而不是采信布尔；2) 校验 design.engine_sha256 == sha256(engine 字节) 且 result.script_hash 一致；3) suite 的每道闸门阈值必须能在 design 中找到同名字段；4) 校验 design.created_at <= freeze 事件时间（容忍时钟偏差需显式记录）。",
-  "status": "open",
+  "updated_at": "2026-11-22T16:40:00+08:00",
+  "statement": "K-0004 指出三处：dryrun 的 gate_pass 布尔不被诊断数值校验、design.engine_sha256 不被核验、suite 阈值不回溯 design。P1 首战前已全部关闭。",
+  "evidence_refs": ["kills/K-0004.json（F-01/F-03/F-05）", "scripts/judge.mjs", "scripts/test-judge.mjs"],
+  "why_dangerous": "伪造 gate_pass 布尔即可让 dryrun 看起来零失败；引擎字节不绑定则冻结代码可被偷换。",
+  "status": "closed",
+  "closed_at": "2026-11-22T16:40:00+08:00",
+  "closure": {
+    "what_changed": [
+      "对 design.dryrun.anchor_required=true 的探针：judge 从 per_replica 的诊断数值（noise_discoveries / g2_min_rate / m1 / m2 / min_ks_p / g5_agreement）按 design.gates 阈值重算 G1–G5，并用 G6 = (G1 && G2 && E4 被拒) 重算判别矩阵布尔；与自报 gate_pass 不符即 fail。",
+      "design.engine_sha256 必须存在且等于 probes/<id>-engine.mjs 字节哈希；result.script_hash 也必须等于同一哈希。",
+      "suite v2 的 G3.k / G4.p_threshold / G5.threshold / G6.fdr_max / G6.power_min 必须逐项等于 design.gates 中的同名阈值。"
+    ],
+    "proof": "负向测试新增 dryrun-gatepass-contradicts-diagnostics、engine-sha-not-bound、suite-threshold-not-bound 三例，must-fail 50/50 全抓住；P0-0004 冻结工件仍 PASS（G6 约定经 200 条 per_replica 复核 0 不一致）。",
+    "residual": "dryrun 每 replica 只落 E0 与 E4 的判定，E1/E2/E3/E5 的逐 replica verdict 未存储，无法逐个 replay（它们是结构性 transform，主运行侧由 suite 复算）；历史链仍可整体重写。"
+  },
   "owner_role": "Toolsmith",
   "resolution_criteria": [
     "伪造 dryrun.gate_pass（但诊断字段不达标）能被 judge 判 fail",

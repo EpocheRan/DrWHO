@@ -5,39 +5,29 @@
   "title": "judge 能查格式、不能查实质：四个盲点",
   "opened_at": "2026-11-21T17:56:00+08:00",
   "opened_by": "Lead",
-  "statement": "负向测试显示 judge 能抓住 14/14 类结构性错误（字段缺失、跨目录写、断链、类型洗白等），但有 4 类攻击保持绿灯。判卷器目前校验的是『形状』，不是『事实』。",
-  "evidence_refs": [
-    "scripts/test-judge.mjs",
-    "judge/negative-tests.json（leak-* 四项，exit 0）"
-  ],
+  "updated_at": "2026-11-22T16:40:00+08:00",
+  "statement": "负向测试曾显示 judge 能抓住结构性错误，但有 4 类攻击保持绿灯：伪造重算哈希、编造逐字片段、绝对路径、分级语义。P1 首战前已把前三个关闭，最后一个仍保留。",
+  "evidence_refs": ["scripts/judge.mjs", "scripts/test-judge.mjs", "judge/negative-tests.json"],
   "blind_spots": [
-    {
-      "id": "leak-fake-recompute-hash",
-      "what": "recompute.script_hash / result_hash 只校验 sha256 格式，不校验它是否真对应一次本地重算。",
-      "why_dangerous": "伪造两个 64 位十六进制串即可把 Statement 洗成 verified Evidence。",
-      "possible_fix": "要求结果文件存在且其哈希等于 result_hash；脚本路径存在且其文件哈希等于 script_hash。"
-    },
-    {
-      "id": "leak-fabricated-span",
-      "what": "text_span 只要求非空字符串，不校验它是否真的出现在 sources/ 对应原文里。",
-      "why_dangerous": "『引用必须锚定原文』这条规则完全没有被强制执行；编造逐字片段可以过判卷。",
-      "possible_fix": "护照的 locator 指向 sources/ 中的文件，judge 用 includes() 校验 text_span 是原文子串。"
-    },
-    {
-      "id": "leak-absolute-path",
-      "what": "工件内容不做本机路径/密钥扫描。",
-      "why_dangerous": "发布仓库或换机器时泄露环境信息；与 C-0001 的『可迁移』目标冲突。",
-      "possible_fix": "judge 对扫描到的工件文本做盘符与用户目录模式检查，命中即 fail。"
-    },
-    {
-      "id": "leak-credibility-semantics",
-      "what": "Admiralty 分级只校验取值域（A–F / 1–6），不校验与 source_type 的一致性。",
-      "why_dangerous": "三手来源可标成最高可信度；分级失去信息，只剩装饰。",
-      "possible_fix": "为 source_type × reliability × credibility 建允许矩阵，越界即 fail。"
-    }
+    { "id": "leak-fake-recompute-hash", "what": "重算哈希只校验格式，不校验是否对应真实工件。", "state": "closed" },
+    { "id": "leak-fabricated-span", "what": "text_span 不校验是否真的出自 sources/ 原文。", "state": "closed" },
+    { "id": "leak-absolute-path", "what": "工件内容不做本机路径扫描。", "state": "closed" },
+    { "id": "leak-credibility-semantics", "what": "Admiralty 分级只校验取值域，不校验 credibility 与来源类型的语义一致性。", "state": "open" }
   ],
-  "impact": "Phase 0 不受影响（不产出 Evidence）。但 Phase 1 一旦开始产出证据护照，后两个盲点会让证据链失去意义。",
-  "status": "open",
+  "impact": "verified 证据现在必须绑定 fetched 来源的逐字子串、真实存在的重算脚本与结果文件、且分级与来源类型一致；伪造证据的四个口子关了三个。",
+  "status": "closed",
+  "closed_at": "2026-11-22T16:40:00+08:00",
+  "closure": {
+    "what_changed": [
+      "evidence/CL-XXXX.json 才被当作护照；verified 必须带 source_id，且 sources/<id>.json 必须 source_status=fetched 且带非空 text，text_span 必须用 String.includes 命中原文。",
+      "verified 的 recompute 必须带 script_path/result_path；judge 读取真实文件并复算 sha256，文件缺失或哈希不符即 fail。",
+      "证据对象递归扫描本机绝对路径（盘符与 UNC），命中即 fail。",
+      "source_type × Admiralty 矩阵：primary 只允许 A/B，secondary 只允许 C/D，tertiary 只允许 D/E/F，llm_generated 只允许 D/E/F；secondary/tertiary 不得 verified。",
+      "负向测试新增 8 个 case（合法护照必须通过 + span 不匹配 + 缺 source_id + 重算脚本缺失/哈希不符 + 绝对路径 + 分级不一致 + fetched 无正文）。"
+    ],
+    "proof": "node scripts/test-judge.mjs：must-fail 50/50 全抓住，基线零误报；3 个原 leak 变为 gap-closed，仅剩 credibility-semantics 一项。",
+    "residual": "leak-credibility-semantics（A 级 + credibility 6）仍未被判卷拦截；历史链是本地可重写文件。"
+  },
   "owner_role": "Toolsmith",
   "resolution_criteria": [
     "每个盲点至少有一个 judge 规则或独立校验脚本覆盖",

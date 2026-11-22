@@ -1,0 +1,30 @@
+{
+  "schema": "drwho.task_card.v1",
+  "task_id": "T-0016",
+  "type": "experiment",
+  "summary": "一手文献侦察与本地重算：抓取 A/B 级原文，TOOL-0001 重算，签发 CL-* 护照与 sources/",
+  "owner_role": "Experimenter",
+  "state": "pending",
+  "input_artifacts": [],
+  "output_artifacts": [
+    "T-0015"
+  ],
+  "acceptance": {
+    "kind": "deterministic",
+    "spec": "node scripts/judge.mjs exit 0；见 campaign 承诺卡 C-0005 与本卡 summary 的红线",
+    "verdict": "pending"
+  },
+  "blocked_by": [
+    "T-0015"
+  ],
+  "write_scopes": [
+    "sources/",
+    "evidence/"
+  ],
+  "budget": {
+    "tokens": 200000,
+    "wall_clock_s": 3600,
+    "tool_calls": 80
+  },
+  "rejections": []
+}

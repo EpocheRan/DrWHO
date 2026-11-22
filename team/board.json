@@ -1,9 +1,9 @@
 {
   "schema": "drwho.board.v1",
-  "campaign_id": "P0-pure-noise-4",
-  "goal_id": "goal-6e0cc7ab-cd73-463f-abe8-53504b07dc79",
-  "tasks": ["T-0010", "T-0011", "T-0012"],
-  "state": "settled",
+  "campaign_id": "P1-nicotine-gastric-1",
+  "goal_id": "goal-9cb8ef6f-38fe-4557-83a1-197a3a0fbf68",
+  "tasks": ["T-0013", "T-0014", "T-0015", "T-0016", "T-0017", "T-0018", "T-0019", "T-0020", "T-0021", "T-0022"],
+  "state": "running",
   "settlements": [
     "writing/P0-0001-settlement.json",
     "writing/P0-0002-settlement.json",
@@ -13,5 +13,5 @@
   "phase1_gate": "open",
   "open_debts": ["D-0001", "D-0002", "D-0006", "D-0010"],
   "closed_debts": ["D-0003", "D-0005", "D-0007", "D-0008", "D-0004", "D-0009"],
-  "next_task": null
+  "next_task": "T-0013"
 }

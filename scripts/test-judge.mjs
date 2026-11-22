@@ -518,6 +518,159 @@ add('registry-traversal', 'registry', 'registry.mjs 拒绝 ../ 的 tool_id', (d)
   writeJson(d, 'tmp-card.json', card);
 });
 
+/* ---------------- D-0001 / D-0010 fixtures ---------------- */
+function runNode(dir, script, args) {
+  return spawnSync(process.execPath, [path.join(dir, 'scripts', script), ...args], { cwd: dir, stdio: 'ignore', timeout: 60000 });
+}
+function readEvents(dir) {
+  return fs.readFileSync(path.join(dir, 'history/events.jsonl'), 'utf8')
+    .split(/\r?\n/).filter(Boolean).map((l) => JSON.parse(l));
+}
+const SOURCE_SPAN = 'Nicotine patch group: nausea 10/179; placebo 7/143.';
+
+function verifiedEvidence(dir, over = {}) {
+  registerTool(dir);
+  writeJson(dir, 'sources/src-0001.json', {
+    url: 'https://example.org/pmc', pmid: '12345678', fetched_at: '2026-11-22T00:00:00Z',
+    source_status: 'fetched', text: SOURCE_SPAN,
+  });
+  writeText(dir, 'evidence/verify-CL-0001.mjs', '// deterministic recompute\n');
+  writeText(dir, 'evidence/CL-0001-result.json', '{"rr":1.14}\n');
+  const scriptHash = sha256(fs.readFileSync(path.join(dir, 'evidence/verify-CL-0001.mjs'), 'utf8'));
+  const resultHash = sha256(fs.readFileSync(path.join(dir, 'evidence/CL-0001-result.json'), 'utf8'));
+  const doc = {
+    claim_id: 'CL-0001', source_id: 'src-0001',
+    text_span: 'Nicotine patch group: nausea 10/179',
+    locator: { url: 'https://example.org/pmc', fetched_at: '2026-11-22T00:00:00Z' },
+    source_type: 'primary_text', reliability: 'B', credibility: 2,
+    recomputed_locally: true,
+    recompute: {
+      script_path: 'evidence/verify-CL-0001.mjs', script_hash: scriptHash,
+      result_path: 'evidence/CL-0001-result.json', result_hash: resultHash,
+    },
+    status: 'verified', tool_id: 'TOOL-0001',
+    ...over,
+  };
+  for (const key of Object.keys(doc)) if (doc[key] === undefined) delete doc[key];
+  writeJson(dir, 'evidence/CL-0001.json', doc);
+}
+
+function buildAnchoredProbe(dir, { corruptGatePass = false, wrongEngineSha = false, suiteRequired = false, suiteK = 3 } = {}) {
+  const probeId = 'P1-9999';
+  const engineText = '// fixture engine\n';
+  writeText(dir, `probes/${probeId}-engine.mjs`, engineText);
+  const engineHash = sha256(engineText);
+  const design = {
+    probe_id: probeId, alpha: 0.05, n_mechanisms: 3, R: 1,
+    gates: {
+      G1: { k_G1: 3 }, G2: { threshold: 0.8 }, G3: { k: 3 },
+      G4: { p_threshold: 0.002 }, G5: { threshold: 0.95 }, G6: { fdr_max: 0.05, power_min: 0.8 },
+    },
+    acceptance: { fdr_noise_max: 0.075, power_min: 0.8 },
+    family_budget: { whole_rule_threshold: 0.10 },
+    dryrun: { anchor_required: true },
+    engine_sha256: wrongEngineSha ? hex(9) : engineHash,
+    ...(suiteRequired ? { suite_required: true } : {}),
+  };
+  const designHash = sha256(canonical(design));
+  writeJson(dir, `probes/${probeId}-design.json`, { ...design, design_hash: designHash });
+  runNode(dir, 'historian.mjs', ['append', 'probe-freeze-4x', `probes/${probeId}-design.json`]);
+  const freeze = readEvents(dir).slice(-1)[0];
+
+  const per = {
+    r: 0,
+    gate_pass: { G1: true, G2: true, G3: true, G4: true, G5: true, G6: true },
+    e4_verdict: 'fail', family_failing: [], whole_rule_fail: false,
+    noise_discoveries: corruptGatePass ? 5 : 0,
+    m1_noise_discoveries: 0, m2_noise_discoveries: 0,
+    min_ks_p: 0.5, g2_min_rate: 0.9, g5_agreement: 0.99,
+  };
+  writeJson(dir, `probes/${probeId}-dryrun.json`, {
+    probe_id: probeId, replicas: 1, per_replica: [per],
+    summary: {
+      family_false_failure: { failures: 0, rate: 0, pass: true },
+      e4_false_pass: { count: 0, rate: 0 },
+      whole_rule: { failures: 0, rate: 0, threshold: 0.1, pass: true },
+    },
+  });
+  runNode(dir, 'historian.mjs', ['dryrun', `probes/${probeId}-dryrun.json`]);
+  const dryEv = readEvents(dir).slice(-1)[0];
+
+  const raw = {
+    probe_id: probeId,
+    worlds: [
+      { world_id: 'n0', kind: 'noise', p_values: [0.5, 0.5, 0.5], discovered: false },
+      { world_id: 'p0', kind: 'power', class: 'power_1', p_values: [0.001, 0.5, 0.5], discovered: true },
+    ],
+  };
+  writeJson(dir, `probes/${probeId}-raw.json`, raw);
+  writeJson(dir, `probes/${probeId}-result.json`, {
+    probe_id: probeId, alpha: 0.05, R: 1, fdr_noise: 0, power: 1, verdict: 'pass',
+    design_hash: designHash, script_hash: engineHash, result_hash: sha256(canonical(raw)),
+    frozen_seq: freeze.seq, frozen_hash: freeze.hash,
+    dryrun_seq: dryEv.seq, dryrun_hash: dryEv.hash,
+    family_budget: {
+      whole_rule_measured_rate: 0, whole_rule_measured_failures: 0,
+      whole_rule_pass: true, measured_pass: true, whole_rule_measured_replicas: 1,
+    },
+  });
+  if (suiteRequired) {
+    writeJson(dir, `probes/${probeId}-suite.json`, {
+      schema: 'drwho.probe_suite.v2', suite_version: 2, probe_id: probeId,
+      gates: {
+        G3: {
+          k: suiteK,
+          m1: { noise_discoveries: 0, p_values_by_world: [[0.5, 0.5, 0.5]], pass: true },
+          m2: { noise_discoveries: 0, p_values_by_world: [[0.5, 0.5, 0.5]], pass: true },
+        },
+      },
+    });
+  }
+}
+
+add('evidence-valid-passport', 'must-pass', '合法 verified 护照（原文子串 + 重算工件哈希）', (d) => {
+  verifiedEvidence(d);
+});
+add('evidence-span-not-substring', 'must-fail', 'text_span 不是 sources 原文的逐字子串', (d) => {
+  verifiedEvidence(d, { text_span: '这句话不在原文里' });
+}, /not a verbatim substring/);
+add('evidence-verified-no-source-id', 'must-fail', 'verified 护照没有 source_id', (d) => {
+  verifiedEvidence(d, { source_id: undefined });
+}, /must name source_id/);
+add('evidence-recompute-script-missing', 'must-fail', '重算脚本文件不存在', (d) => {
+  verifiedEvidence(d);
+  const doc = JSON.parse(fs.readFileSync(path.join(d, 'evidence/CL-0001.json'), 'utf8'));
+  doc.recompute.script_path = 'evidence/does-not-exist.mjs';
+  writeJson(d, 'evidence/CL-0001.json', doc);
+}, /script_path .* is missing/);
+add('evidence-recompute-hash-mismatch', 'must-fail', '重算脚本哈希与文件不符', (d) => {
+  verifiedEvidence(d);
+  const doc = JSON.parse(fs.readFileSync(path.join(d, 'evidence/CL-0001.json'), 'utf8'));
+  doc.recompute.script_hash = hex(9);
+  writeJson(d, 'evidence/CL-0001.json', doc);
+}, /script_hash does not match/);
+add('evidence-absolute-path', 'must-fail', '证据里出现本机绝对路径', (d) => {
+  verifiedEvidence(d, { locator: { url: 'D:\\data\\paper.pdf', fetched_at: '2026-11-22T00:00:00Z' } });
+}, /local absolute path/);
+add('evidence-admiralty-inconsistent', 'must-fail', 'source_type 与 Admiralty 分级不一致', (d) => {
+  verifiedEvidence(d, { source_type: 'secondary', reliability: 'B' });
+}, /inconsistent with reliability/);
+add('source-fetched-without-text', 'must-fail', '抓取成功的来源没有正文', (d) => {
+  verifiedEvidence(d);
+  const src = JSON.parse(fs.readFileSync(path.join(d, 'sources/src-0001.json'), 'utf8'));
+  delete src.text;
+  writeJson(d, 'sources/src-0001.json', src);
+}, /must carry non-empty text/);
+add('dryrun-gatepass-contradicts-diagnostics', 'must-fail', 'gate_pass 自报通过但诊断数值不达标', (d) => {
+  buildAnchoredProbe(d, { corruptGatePass: true });
+}, /gate_pass\.G1=true contradicts its own diagnostics/);
+add('engine-sha-not-bound', 'must-fail', 'design.engine_sha256 与引擎字节不符', (d) => {
+  buildAnchoredProbe(d, { wrongEngineSha: true });
+}, /engine_sha256 does not match/);
+add('suite-threshold-not-bound', 'must-fail', 'suite 阈值无法回绑 design', (d) => {
+  buildAnchoredProbe(d, { suiteRequired: true, suiteK: 999 });
+}, /suite G3\.k 999 != design\.gates\.G3\.k 3/);
+
 /* ---------------- runner ---------------- */
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'drwho-negative-'));
 let copyNo = 0;

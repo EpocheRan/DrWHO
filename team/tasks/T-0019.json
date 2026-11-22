@@ -1,0 +1,31 @@
+{
+  "schema": "drwho.task_card.v1",
+  "task_id": "T-0019",
+  "type": "redteam",
+  "summary": "红队狙击：四道必检 + 独立重算 + 原文子串核查，击杀率 ≥30%，K-0005 schema v2",
+  "owner_role": "Skeptic",
+  "state": "pending",
+  "input_artifacts": [],
+  "output_artifacts": [
+    "T-0017",
+    "T-0018"
+  ],
+  "acceptance": {
+    "kind": "deterministic",
+    "spec": "node scripts/judge.mjs exit 0；见 campaign 承诺卡 C-0005 与本卡 summary 的红线",
+    "verdict": "pending"
+  },
+  "blocked_by": [
+    "T-0017",
+    "T-0018"
+  ],
+  "write_scopes": [
+    "kills/"
+  ],
+  "budget": {
+    "tokens": 200000,
+    "wall_clock_s": 3600,
+    "tool_calls": 80
+  },
+  "rejections": []
+}

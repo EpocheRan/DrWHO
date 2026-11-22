@@ -1,0 +1,32 @@
+{
+  "schema": "drwho.commitment.v1",
+  "commitment_id": "C-0005",
+  "campaign_id": "P1-nicotine-gastric-1",
+  "phase": 1,
+  "created_at": "2026-11-22T16:00:00+08:00",
+  "goal_id": "goal-9cb8ef6f-38fe-4557-83a1-197a3a0fbf68",
+  "public_question": "剥离烟草燃烧产物、给药途径差异与黏膜修复条件之后，纯尼古丁对人类胃部到底做了什么？",
+  "hard_core": [
+    "一手证据：所有 status=verified 的证据护照必须来自 sources/ 中已抓取的 A/B 级一手材料（PubMed/PMC/ClinicalTrials.gov），text_span 必须是该来源原文的逐字子串，且由 TOOL-0001 在本地重算并写入 script_hash/result_hash；无原始计数可重算的机理内容一律停在 hypothesis。",
+    "工具先行：TOOL-0001 必须过三关并在 registry.json 登记后，才允许产出证据；域外使用自动降级为外推。",
+    "单一模型降级（D-0002）：本环境只有一条模型路由，红队与读者只能用「全新上下文」满足独立性；模型同质化风险必须在承诺卡与本轮结论中显式声明，不得当作已解决。",
+    "红队击杀率 ≥ 30%：若 K-0005 无法判死任何假说，说明假说过软或红队失效，本轮不得结案。",
+    "矛盾必须进 map/cracks/，不许取平均；动物/受体层面的机理与人类临床数据冲突时，两者并列保留。"
+  ],
+  "falsifiers": [
+    "若任一 verified 护照的 text_span 无法在 sources/ 原文中逐字命中，或 TOOL-0001 重算结果与声明不符，该证据作废，本轮结论降级。",
+    "若红队击杀率 < 30%，本轮不得结算为 Phase 1 通过。",
+    "若 H-0004（单相损伤粗糙假说）存活而 H-0001–H-0003 全部被击杀，则课题前提（存在途经/混杂差异）被推翻。",
+    "若无法取得任何 A/B 级一手计数数据，本 campaign 只能产出 hypothesis 级结论，不得宣称已验证。"
+  ],
+  "deadline": "2026-12-06T23:59:59+08:00",
+  "budget": { "tokens": 900000, "wall_clock_s": 28800, "tool_calls": 400 },
+  "tasks": ["T-0013", "T-0014", "T-0015", "T-0016", "T-0017", "T-0018", "T-0019", "T-0020", "T-0021", "T-0022"],
+  "constraints": {
+    "no_memory": "严禁用模型记忆或二手科普充当来源；每条引用必须有 sources/ 工件。",
+    "model_degradation": "红队/读者：全新上下文，单模型降级运行（D-0002）。",
+    "tool_first": "TOOL-0001 未登记前不得签发 verified 护照。"
+  },
+  "status": "open",
+  "settled_by": null
+}

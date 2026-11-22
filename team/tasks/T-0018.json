@@ -1,0 +1,29 @@
+{
+  "schema": "drwho.task_card.v1",
+  "task_id": "T-0018",
+  "type": "map",
+  "summary": "文献冲突绘测为 map/cracks/CR-*，不许取平均",
+  "owner_role": "MapKeeper",
+  "state": "pending",
+  "input_artifacts": [],
+  "output_artifacts": [
+    "T-0016"
+  ],
+  "acceptance": {
+    "kind": "deterministic",
+    "spec": "node scripts/judge.mjs exit 0；见 campaign 承诺卡 C-0005 与本卡 summary 的红线",
+    "verdict": "pending"
+  },
+  "blocked_by": [
+    "T-0016"
+  ],
+  "write_scopes": [
+    "map/cracks/"
+  ],
+  "budget": {
+    "tokens": 200000,
+    "wall_clock_s": 3600,
+    "tool_calls": 80
+  },
+  "rejections": []
+}

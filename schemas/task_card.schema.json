@@ -16,7 +16,7 @@
     },
     "owner_role": {
       "type": "string",
-      "enum": ["Lead", "MapKeeper", "Abducer", "Experimenter", "Skeptic", "Reader", "Toolsmith", "Calibrator", "Scout", "Auditor"]
+      "enum": ["Lead", "Builder", "MapKeeper", "Abducer", "Experimenter", "Skeptic", "Reader", "Toolsmith", "Calibrator", "Scout", "Auditor"]
     },
     "state": { "type": "string", "enum": ["pending", "in_progress", "blocked", "done"] },
     "input_artifacts": {

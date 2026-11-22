@@ -4,9 +4,10 @@
   "runtime": "DeepSeek Harness",
   "roles": {
     "Lead": ["ledger/", "team/", "writing/"],
+    "Builder": ["scripts/", "schemas/", "presets/"],
     "MapKeeper": ["map/cracks/", "map/bridges/", "map/boundaries/"],
     "Abducer": ["hypotheses/"],
-    "Experimenter": ["probes/", "sources/raw/", "evidence/"],
+    "Experimenter": ["probes/", "sources/raw/", "sources/scout/", "sources/", "evidence/"],
     "Skeptic": ["kills/"],
     "Reader": ["writing/review/"],
     "Toolsmith": ["tools/sandbox/"],
@@ -19,5 +20,8 @@
     "skeptic_model": "different-from-experimenter",
     "skeptic_context": "fresh-subagent",
     "reader_not_author": true
+  },
+  "degradation": {
+    "D-0002": "本环境只有一条模型路由（deepseek-official/deepseek-flash）；红队与读者只能靠全新上下文满足独立性，模型同质化未解决。"
   }
 }
