@@ -1,0 +1,22 @@
+{
+  "schema": "drwho.source.v1",
+  "source_id": "src-0038",
+  "title": "Pharmacogenetics of Nicotine Addiction Treatment",
+  "url": "https://clinicaltrials.gov/api/v2/studies/NCT01314001?fields=NCTId%2CBriefTitle%2CEnrollmentCount%2CResultsSection",
+  "canonical_url": "https://clinicaltrials.gov/study/NCT01314001",
+  "nct_id": "NCT01314001",
+  "fetched_at": "2026-11-22T08:43:31.014Z",
+  "source_status": "fetched",
+  "retrieval": {
+    "tool_id": "TOOL-0002",
+    "level": "A_new_data",
+    "command": "node tools/sandbox/tool-0002.mjs extract --db ctgov --id NCT01314001 --event \"Diarrhea\" --exposed EG003 --control EG001",
+    "artifact_sha256": "sha256:ece2fee037b42e47e6b0333b43222b44d618f942daadc65aa15055b6ad40f45e",
+    "raw_response": {
+      "cache": "tools/sandbox/cache/NCT01314001.json",
+      "raw_sha256": "sha256:cabb1a5fdc15416ca9b6f1ac17a7fd977066cd3201298d2f40bf5392dabb9617"
+    }
+  },
+  "access_note": "TOOL-0002 extract：事件 \"Diarrhea\"（Gastrointestinal disorders / other）；暴露组 EG003 Nicotine Patch (Normal Metabolizers) 24/191 vs 对照组 EG001 Placebo (Normal Metabolizers) 45/193。用于 CL-0027 的 strata 级交叉核对。",
+  "text": "{\"a\":24,\"atRisk\":{\"control\":193,\"exposed\":191},\"b\":167,\"c\":45,\"d\":148,\"matchedEvent\":{\"organSystem\":\"Gastrointestinal disorders\",\"term\":\"Diarrhea\",\"type\":\"other\"},\"matchedGroups\":{\"control\":{\"id\":\"EG001\",\"title\":\"Placebo (Normal Metabolizers)\"},\"exposed\":{\"id\":\"EG003\",\"title\":\"Nicotine Patch (Normal Metabolizers)\"}},\"provenance\":{\"fetched_at\":\"2026-11-22T08:43:31.014Z\",\"raw_sha256\":\"sha256:cabb1a5fdc15416ca9b6f1ac17a7fd977066cd3201298d2f40bf5392dabb9617\",\"url\":\"https://clinicaltrials.gov/api/v2/studies/NCT01314001?fields=NCTId%2CBriefTitle%2CEnrollmentCount%2CResultsSection\"}}\n"
+}

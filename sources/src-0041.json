@@ -1,0 +1,22 @@
+{
+  "schema": "drwho.source.v1",
+  "source_id": "src-0041",
+  "title": "A Comparative Effectiveness & Long Term Health Study in Wisconsin Smokers",
+  "url": "https://clinicaltrials.gov/api/v2/studies/NCT01553084?fields=NCTId%2CBriefTitle%2CEnrollmentCount%2CResultsSection",
+  "canonical_url": "https://clinicaltrials.gov/study/NCT01553084",
+  "nct_id": "NCT01553084",
+  "fetched_at": "2026-11-22T08:43:17.756Z",
+  "source_status": "fetched",
+  "retrieval": {
+    "tool_id": "TOOL-0002",
+    "level": "A_new_data",
+    "command": "node tools/sandbox/tool-0002.mjs extract --db ctgov --id NCT01553084 --event \"Hiccups\" --exposed EG001 --control EG000",
+    "artifact_sha256": "sha256:eb3230682feb719725d42bbc50374291b7f07440083797bd7d39f40e622b473e",
+    "raw_response": {
+      "cache": "tools/sandbox/cache/NCT01553084.json",
+      "raw_sha256": "sha256:b58afc539842cfaba00063ab73641a6f6134945874216f38ec13667786024cdd"
+    }
+  },
+  "access_note": "TOOL-0002 extract：事件 \"Hiccups\"（Gastrointestinal disorders / other）；暴露组 EG001 Combination NRT（贴片+含片）26/421 vs 对照组 EG000 单贴片 0/241（对照组零单元格）。",
+  "text": "{\"a\":26,\"atRisk\":{\"control\":241,\"exposed\":421},\"b\":395,\"c\":0,\"d\":241,\"matchedEvent\":{\"organSystem\":\"Gastrointestinal disorders\",\"term\":\"Hiccups\",\"type\":\"other\"},\"matchedGroups\":{\"control\":{\"id\":\"EG000\",\"title\":\"Effectiveness of Nicotine Patch Only\"},\"exposed\":{\"id\":\"EG001\",\"title\":\"Effectiveness of Combination NRT\"}},\"provenance\":{\"fetched_at\":\"2026-11-22T08:43:17.756Z\",\"raw_sha256\":\"sha256:b58afc539842cfaba00063ab73641a6f6134945874216f38ec13667786024cdd\",\"url\":\"https://clinicaltrials.gov/api/v2/studies/NCT01553084?fields=NCTId%2CBriefTitle%2CEnrollmentCount%2CResultsSection\"}}\n"
+}

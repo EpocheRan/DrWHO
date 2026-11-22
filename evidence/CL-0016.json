@@ -1,0 +1,33 @@
+{
+  "schema": "drwho.evidence_passport.v1",
+  "claim_id": "CL-0016",
+  "source_id": "src-0017",
+  "claim": "在 随机、双盲、平行、安慰剂对照薄荷尼古丁含片试验（PMID 31658113 / PMC7012347）高依赖层（4 mg 分层） 中，尼古丁含片 4 mg（Nicotine，n=119） 与 匹配安慰剂含片 4 mg（4 mg Placebo，n=118） 的恶心（Nausea）报告数：7/119（5.88%）vs 8/118（6.78%）。本地重算 RR=0.868（95% CI 0.325–2.316），OR=0.859（0.301–2.451），RD=−0.0090（-0.0710–0.0530），Fisher 精确双侧 p=0.797。经口（含片）vs 匹配安慰剂；与 CL-0015 属同一试验的独立 4 mg 分层随机化。",
+  "text_span": "<thead><tr><td rowspan=\"1\" colspan=\"1\"/><td colspan=\"2\" rowspan=\"1\">Low-dependence Stratum (2 mg)</td><td colspan=\"2\" rowspan=\"1\">High-dependence Stratum (4 mg)</td></tr><tr><td rowspan=\"1\" colspan=\"1\">AE, n %</td><td rowspan=\"1\" colspan=\"1\">Nicotine (n = 241)</td><td rowspan=\"1\" colspan=\"1\">2 mg Placebo (n = 242)</td><td rowspan=\"1\" colspan=\"1\">Nicotine (n = 119)</td><td rowspan=\"1\" colspan=\"1\">4 mg Placebo (n = 118)</td></tr></thead><tbody><tr><td rowspan=\"1\" colspan=\"1\">Any AE</td><td rowspan=\"1\" colspan=\"1\">111 (46.1)</td><td rowspan=\"1\" colspan=\"1\">91 (37.6)</td><td rowspan=\"1\" colspan=\"1\">61 (51.3)</td><td rowspan=\"1\" colspan=\"1\">58 (49.2)</td></tr><tr><td rowspan=\"1\" colspan=\"1\">URTI</td><td rowspan=\"1\" colspan=\"1\">27 (11.2)</td><td rowspan=\"1\" colspan=\"1\">19 (7.9)</td><td rowspan=\"1\" colspan=\"1\">17 (14.3)</td><td rowspan=\"1\" colspan=\"1\">11 (9.3)</td></tr><tr><td rowspan=\"1\" colspan=\"1\">Nasopharyngitis</td><td rowspan=\"1\" colspan=\"1\">16 (6.6)</td><td rowspan=\"1\" colspan=\"1\">14 (5.8)</td><td rowspan=\"1\" colspan=\"1\">13 (10.9)</td><td rowspan=\"1\" colspan=\"1\">5 (4.2)</td></tr><tr><td rowspan=\"1\" colspan=\"1\">Nausea</td><td rowspan=\"1\" colspan=\"1\">15 (6.2)</td><td rowspan=\"1\" colspan=\"1\">10 (4.1)</td><td rowspan=\"1\" colspan=\"1\">7 (5.9)</td><td rowspan=\"1\" colspan=\"1\">8 (6.8)</td></tr>",
+  "locator": {
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7012347/",
+    "doi": "10.1097/adm.0000000000000547",
+    "page": null,
+    "fetched_at": "2026-11-22T15:56:41+08:00"
+  },
+  "source_type": "primary_text",
+  "reliability": "B",
+  "credibility": 2,
+  "recomputed_locally": true,
+  "recompute": {
+    "script_path": "evidence/verify-CL-0016.mjs",
+    "script_hash": "sha256:89137be83bdabd80439678f31aeb26a4cd7b621bee0cf9eac14cbbdfb98ab7e6",
+    "result_path": "evidence/CL-0016-result.json",
+    "result_hash": "sha256:df09b04f4b3eaf7a6c56923ce2d2c2d82737a3221253e97ed6997dd9a7a7045d"
+  },
+  "cross_checks": [
+    "TOOL-0001 已登记；2×2 由 Table 3 表头分母（Nicotine n=119 / 4 mg Placebo n=118）与 Nausea 行（7 / 8）逐格读出",
+    "a+b=119、c+d=118 与表头 n 一致",
+    "text_span 写盘前用 String.includes 对 sources/src-0017.json 的 text 做逐字子串自检（构建脚本断言通过）"
+  ],
+  "contradictions": [],
+  "status": "verified",
+  "tool_id": "TOOL-0001",
+  "notes": "限制：4 mg 分层 n 更小、事件数 7 vs 8 很小（RR CI 比值 7.13≤10，按机械规则非 sparse，但功效很低）；方向与 2 mg 分层相反，提示噪声/剂量差异。",
+  "sparse_underpowered": false
+}

@@ -1,0 +1,1 @@
+{"cache_path":"cache/query-f243c497eeb66fe8.json","command":"search-epmc","fetched_at":"2026-11-22T07:31:46.258Z","raw_sha256":"sha256:0c4b468c2d9e1281f8dd351b20aee77e9b3da82912d71a78dc6360ddca1f0689","url":"https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=%22nicotine+patch%22+AND+%22nausea%22&format=json&pageSize=30"}

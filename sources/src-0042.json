@@ -1,0 +1,20 @@
+{
+  "schema": "drwho.source.v1",
+  "source_id": "src-0042",
+  "title": "A Comparative Effectiveness & Long Term Health Study in Wisconsin Smokers",
+  "url": "https://clinicaltrials.gov/api/v2/studies/NCT01553084?fields=NCTId%2CBriefTitle%2CEnrollmentCount%2CDesignModule%2CArmsInterventionsModule",
+  "canonical_url": "https://clinicaltrials.gov/study/NCT01553084",
+  "nct_id": "NCT01553084",
+  "fetched_at": "2026-11-22T08:43:37.287Z",
+  "source_status": "fetched",
+  "retrieval": {
+    "tool_id": null,
+    "method": "direct ClinicalTrials.gov API v2 GET (DesignModule + ArmsInterventionsModule)",
+    "command": "node sources/raw/_fetch-protocols-T0037.mjs",
+    "raw_sha256": "sha256:aae381a20bb855480cbf9129c8ef83fe5ffc49175645ff5dcf4bb6032621b891",
+    "bytes": 2434,
+    "scope_note": "design/arms facts only; no 2x2 counts are derived from this record"
+  },
+  "access_note": "仅供设计/分组事实锚定：allocation=RANDOMIZED、interventionModel=PARALLEL、masking=SINGLE（仅 PARTICIPANT）、PHASE4、3 个 armGroups、enrollment=1086 ACTUAL。暴露差异是「单贴片 → 贴片+含片」：EG001 Combination NRT 同时给 Nicotine lozenge（2mg/4mg 按晨起吸烟潜伏期）+ Nicotine Patch，EG000 只给 Nicotine Patch（8 周 21mg→2 周 14mg→2 周 7mg）；不是「纯经口 vs 纯经皮」。本记录不派生任何 2×2 计数。",
+  "text": "{\"protocolSection\":{\"identificationModule\":{\"nctId\":\"NCT01553084\",\"briefTitle\":\"A Comparative Effectiveness & Long Term Health Study in Wisconsin Smokers\"},\"designModule\":{\"studyType\":\"INTERVENTIONAL\",\"phases\":[\"PHASE4\"],\"designInfo\":{\"allocation\":\"RANDOMIZED\",\"interventionModel\":\"PARALLEL\",\"primaryPurpose\":\"TREATMENT\",\"maskingInfo\":{\"masking\":\"SINGLE\",\"whoMasked\":[\"PARTICIPANT\"]}},\"enrollmentInfo\":{\"count\":1086,\"type\":\"ACTUAL\"}},\"armsInterventionsModule\":{\"armGroups\":[{\"label\":\"Effectiveness of Nicotine patch only\",\"type\":\"EXPERIMENTAL\",\"interventionNames\":[\"Drug: Nicotine Patch\"]},{\"label\":\"Effectiveness of Combination NRT\",\"type\":\"EXPERIMENTAL\",\"interventionNames\":[\"Drug: Nicotine lozenge\",\"Drug: Nicotine Patch\"]},{\"label\":\"Effectiveness of Varenicline [Chantix]\",\"type\":\"EXPERIMENTAL\",\"interventionNames\":[\"Drug: Varenicline\"]}],\"interventions\":[{\"type\":\"DRUG\",\"name\":\"Varenicline\",\"description\":\"Participants will receive 12 weeks of pharmacotherapy during the post-quit period plus an additional 7 day pre-quit run-in. Participants will be asked to take a 0.5 mg pill once a day for the first 3 days and then increase to a 0.5 mg pill twice a day (8 hours apart) for 4 days. On the 8th day, their target quit date, they will increase to their target maintenance dose of a 1 mg pill twice daily. If participants report significant adverse events such as nausea, a dose reduction to two 0.5 mg doses per day will be advised.\",\"armGroupLabels\":[\"Effectiveness of Varenicline [Chantix]\"]},{\"type\":\"DRUG\",\"name\":\"Nicotine lozenge\",\"description\":\"Participants will receive 12 weeks NRT. Participants will be given 2 mg or 4 mg lozenges based on morning smoking latency, and will be given package insert use instructions. Medication use will start on the morning of their assigned quit day. They will be urged to use at least 5 pieces/day, unless this amount produces adverse effects.\",\"armGroupLabels\":[\"Effectiveness of Combination NRT\"]},{\"type\":\"DRUG\",\"name\":\"Nicotine Patch\",\"description\":\"Participants will receive 12 weeks NRT. Patch dosing will be 8 weeks of 21 mg, then 2 weeks of 14 mg, then 2 weeks of 7 mg (those smoking 5-10 cigs/day will receive reduced patch dosing). Medication use will start on the morning of their assigned quit day. They will be urged to use 1 patch/day, unless it produces adverse effects.\",\"armGroupLabels\":[\"Effectiveness of Combination NRT\",\"Effectiveness of Nicotine patch only\"]}]}}}"
+}

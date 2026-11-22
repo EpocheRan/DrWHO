@@ -1,0 +1,1 @@
+{"cache_path":"cache/query-08cc275aed5fcf49.json","command":"search-epmc","fetched_at":"2026-11-22T07:33:47.738Z","raw_sha256":"sha256:4a0750ecb4675e0823b77f2456e0a6c033dc469adbc1a49712140ebc9ebc249f","url":"https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=%22nicotine+gum%22+AND+%22nausea%22&format=json&pageSize=30"}

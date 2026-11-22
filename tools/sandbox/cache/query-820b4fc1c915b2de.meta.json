@@ -1,0 +1,1 @@
+{"cache_path":"cache/query-820b4fc1c915b2de.json","command":"search-epmc","fetched_at":"2026-11-22T07:47:15.300Z","raw_sha256":"sha256:788000bf4105913daa6b0908568e9ba1805e47e65249223ccd4684e974c82a35","url":"https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=%22nicotine+patch%22+AND+%22dyspepsia%22&format=json&pageSize=30"}

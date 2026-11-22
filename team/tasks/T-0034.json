@@ -1,0 +1,35 @@
+{
+  "schema": "drwho.task_card.v1",
+  "task_id": "T-0034",
+  "type": "experiment",
+  "summary": "补抓 omission 漏收的 4 个 N≥200 一手研究并签发 CL-0019+",
+  "owner_role": "Experimenter",
+  "state": "done",
+  "input_artifacts": [],
+  "output_artifacts": [
+    "sources/src-0020.json",
+    "evidence/CL-0019.json"
+  ],
+  "acceptance": {
+    "kind": "deterministic",
+    "spec": "node scripts/judge.mjs exit 0；红线见 C-0006",
+    "verdict": "pass"
+  },
+  "blocked_by": [
+    "T-0031"
+  ],
+  "write_scopes": [
+    "sources/",
+    "evidence/"
+  ],
+  "budget": {
+    "tokens": 250000,
+    "wall_clock_s": 7200,
+    "tool_calls": 120
+  },
+  "rejections": [],
+  "result": {
+    "passports": "CL-0019..CL-0025",
+    "note": "4 个漏收研究补抓"
+  }
+}

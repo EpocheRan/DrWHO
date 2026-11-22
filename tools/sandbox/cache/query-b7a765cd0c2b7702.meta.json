@@ -1,0 +1,1 @@
+{"cache_path":"cache/query-b7a765cd0c2b7702.json","command":"search-epmc","fetched_at":"2026-11-22T07:48:31.658Z","raw_sha256":"sha256:3fca82805b669798aa27b9cbae2390291be50623a0331301375bf6de41092234","url":"https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=%22nicotine+replacement%22+AND+%22gastrointestinal%22+AND+%22adverse%22&format=json&pageSize=100"}

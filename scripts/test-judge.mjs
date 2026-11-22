@@ -711,6 +711,7 @@ add('sparse-flag-wrong', 'must-fail', '非稀疏护照被误标 sparse_underpowe
 }, /sparse_underpowered must be false/);
 add('scout-ledger-missing', 'must-fail', '启用 requires_scout 却没有检索账本', (d) => {
   setRequiresScout(d);
+  fs.rmSync(path.join(d, 'sources/scout'), { recursive: true, force: true });
 }, /missing scout coverage ledger/);
 add('scout-single-library', 'must-fail', '检索账本只有 1 个一级库（缺 ClinicalTrials.gov）', (d) => {
   setRequiresScout(d);
@@ -747,6 +748,13 @@ function fresh() {
       const relPath = path.relative(ROOT, src);
       if (relPath.startsWith('.git')) return false;
       if (relPath.split(path.sep).includes('node_modules')) return false;
+      // 大体积侦察原始输出与工具缓存不参与判卷，复制时跳过以保持负向测试速度。
+      if (relPath.split(path.sep)[0] === 'sources' && relPath.split(path.sep)[1] === 'raw') return false;
+      if (relPath.split(path.sep)[0] === 'sources' && relPath.split(path.sep)[1] === 'scout') {
+        const second = relPath.split(path.sep)[2];
+        if (second && !/-scout\.json$/.test(second)) return false;
+      }
+      if (relPath.split(path.sep)[0] === 'tools' && relPath.split(path.sep)[1] === 'sandbox' && relPath.split(path.sep)[2] === 'cache') return false;
       const base = path.basename(relPath);
       if (/^report(\..+)?\.json$/.test(base) && relPath.split(path.sep)[0] === 'judge') return false;
       if (base === 'negative-tests.json') return false;

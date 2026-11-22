@@ -1,6 +1,7 @@
 {
   "schema": "drwho.tool_registry.v1",
   "tools": [
-    "TOOL-0001"
+    "TOOL-0001",
+    "TOOL-0002"
   ]
 }

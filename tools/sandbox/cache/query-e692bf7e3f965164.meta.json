@@ -1,0 +1,1 @@
+{"cache_path":"cache/query-e692bf7e3f965164.json","command":"search-epmc","fetched_at":"2026-11-22T07:48:19.437Z","raw_sha256":"sha256:773682a7b0b0f22cd45eee96e1277c98be959ed94e6844421db00f7de0b0ee95","url":"https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=%22snus%22+AND+%22heartburn%22&format=json&pageSize=30"}

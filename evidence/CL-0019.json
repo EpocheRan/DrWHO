@@ -1,0 +1,36 @@
+{
+  "schema": "drwho.evidence_passport.v1",
+  "claim_id": "CL-0019",
+  "source_id": "src-0021",
+  "claim": "在 NCT02351167（Genetically Informed Smoking Cessation Trial；随机、平行、三盲（TRIPLE：participant / care provider / investigator）、phase 4、实际入组 822）中，联合 NRT（尼古丁贴片 + 含片，12 周）联合强化咨询组 与 全安慰剂组（安慰剂药片 + 安慰剂含片 + 安慰剂贴片 + 咨询） 的恶心（Nausea）报告数：53/275（19.27%）vs 59/273（21.61%）。本地重算 RR=0.8918（95% CI 0.6405–1.242），OR=0.8659（0.5714–1.312），RD=-0.02339（-0.0909–0.04412），Fisher 精确双侧 p=0.526。这是本证据库此前缺失的大样本纯尼古丁 vs 全安慰剂三盲对照（事件分析集合计 548 / 入组 822），方向为阴性（RR<1，95% CI 含 1）。",
+  "text_span": "{\"a\":53,\"atRisk\":{\"control\":273,\"exposed\":275},\"b\":222,\"c\":59,\"d\":214,\"matchedEvent\":{\"organSystem\":\"Gastrointestinal disorders\",\"term\":\"Nausea\",\"type\":\"other\"},\"matchedGroups\":{\"control\":{\"id\":\"EG002\",\"title\":\"Placebo Medicine and Counseling\"},\"exposed\":{\"id\":\"EG000\",\"title\":\"Combination NRT and Counseling\"}}",
+  "locator": {
+    "url": "https://clinicaltrials.gov/api/v2/studies/NCT02351167?fields=NCTId%2CBriefTitle%2CEnrollmentCount%2CResultsSection",
+    "doi": null,
+    "page": null,
+    "fetched_at": "2026-11-22T08:23:48.796Z"
+  },
+  "source_type": "primary_data",
+  "reliability": "A",
+  "credibility": 2,
+  "recomputed_locally": true,
+  "recompute": {
+    "script_path": "evidence/verify-CL-0019.mjs",
+    "script_hash": "sha256:fb414add3f2530853e797e5d712d1f13001ed5e7d3e84c05d9b8e6272a66a500",
+    "result_path": "evidence/CL-0019-result.json",
+    "result_hash": "sha256:33b63961ec73b8c4d6b291acfd24220befcf226c7a8ccc77bbd9fb3ddd68fe94"
+  },
+  "cross_checks": [
+    "TOOL-0001 与 TOOL-0002 均已登记于 tools/registry.json（registered, calibrated）；2×2 计数由 TOOL-0002 extract 从 ClinicalTrials.gov API v2 resultsSection 提取（命令见 sources/src-0021.json 的 retrieval.command），raw_sha256=sha256:1b18e9876e051b70b6330235d3aa900c807598e6f9748571a3fc983473f4f0c5；统计量由 TOOL-0001 本地重算（evidence/CL-0019-result.json）。",
+    "a/b 取自组 EG000（Combination NRT and Counseling）的 affected/atRisk，c/d 取自组 EG002（Placebo Medicine and Counseling）；a+b=275、c+d=273 与事件级 atRisk 一致。TOOL-0002 不校验两组是否构成合法比较，比较组的合法性由本护照按 arm 结构判断。",
+    "设计/分组背景由 sources/src-0032.json 的 protocolSection 锚定（allocation=RANDOMIZED、interventionModel=PARALLEL、masking=TRIPLE（PARTICIPANT, CARE_PROVIDER, INVESTIGATOR）、enrollment=822 ACTUAL）；该来源是直接 API v2 GET，只用于设计事实，不派生任何计数。",
+    "text_span 写盘前用 String.includes 对 sources/src-0021.json 的 text 做逐字子串自检（构建脚本断言通过）；span 含 a/b/c/d、atRisk、matchedEvent、matchedGroups。",
+    "事件匹配：TOOL-0002 以子串唯一命中 NCT02351167 的 term=\"Nausea\"（type=other, organSystem=Gastrointestinal disorders），未做 MedDRA 归并或同义词扩展。",
+    "快照稳定性交叉核对：本轮独立重抓的 raw_sha256 与先前 omission 审计留下的提取工件（kills/ 内只读）完全一致 → 两次抓取命中同一登记库快照；但本护照的 a/b/c/d 与统计量均由本轮自己的 TOOL-0002 extract 重新得到，未读取红队结果文件。"
+  ],
+  "contradictions": [],
+  "status": "verified",
+  "tool_id": "TOOL-0001",
+  "notes": "暴露是联合 NRT（贴片 + 含片，12 周；protocol 见 sources/src-0032.json），因此本护照不能拆出经口或经皮路径的单独贡献，也不得与单药贴片试验（如 CL-0009）直接合并。对照组为三重模拟：安慰剂药片 + 安慰剂含片 + 安慰剂贴片，故这是干净的全部安慰剂对照。登记库 resultsSection 只发布达到研究设定频率阈值的事件（TOOL-0002 归一化不保留 frequencyThreshold 字段），因此「未列出」不等于「零发生」；b/d 仍按事件级 atRisk 计算。AE 为自报条目；登记库未在本工具输出中给出资助方信息，未做资助偏倚评估。事件分析集为 275 vs 273（不是入组 822），分母口径见 eventGroups atRisk。本护照的用途是补上被漏收的大样本阴性结果，纠正「只收阳性试验」的选择偏差；它不构成「尼古丁无 GI 风险」的证据，只说明该特定联合 NRT 方案在 12 周内恶心未见升高。",
+  "sparse_underpowered": false
+}

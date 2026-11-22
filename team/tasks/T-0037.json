@@ -1,0 +1,34 @@
+{
+  "schema": "drwho.task_card.v1",
+  "task_id": "T-0037",
+  "type": "experiment",
+  "summary": "补抓 K-0007 新漏收的 NCT01314001 与 NCT01553084，签发 CL-0026+",
+  "owner_role": "Experimenter",
+  "state": "done",
+  "input_artifacts": [],
+  "output_artifacts": [
+    "sources/src-0035.json",
+    "evidence/CL-0026.json"
+  ],
+  "acceptance": {
+    "kind": "deterministic",
+    "spec": "node scripts/judge.mjs exit 0",
+    "verdict": "pass"
+  },
+  "blocked_by": [
+    "T-0035"
+  ],
+  "write_scopes": [
+    "sources/",
+    "evidence/"
+  ],
+  "budget": {
+    "tokens": 250000,
+    "wall_clock_s": 7200,
+    "tool_calls": 120
+  },
+  "rejections": [],
+  "result": {
+    "passports": "CL-0026..CL-0030"
+  }
+}

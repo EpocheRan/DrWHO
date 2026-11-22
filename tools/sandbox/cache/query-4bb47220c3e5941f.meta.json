@@ -1,0 +1,1 @@
+{"cache_path":"cache/query-4bb47220c3e5941f.json","command":"search-epmc","fetched_at":"2026-11-22T07:34:20.596Z","raw_sha256":"sha256:8320e9bf24ba8a4059ad67dba8e0159479fc48bfc9077ae6f874705e0cd09d1e","url":"https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=%22nicotine+gum%22+AND+%22dyspepsia%22&format=json&pageSize=30"}

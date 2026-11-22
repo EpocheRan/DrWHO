@@ -1,0 +1,1 @@
+{"cache_path":"cache/query-2d3b28a31e715306.json","command":"search-epmc","fetched_at":"2026-11-22T07:47:04.446Z","raw_sha256":"sha256:ba32de12dd0f3e8dd3b9b2c7c42bf4feb365d2345d11c37ef6a6dc78af209a7a","url":"https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=%22snus%22+AND+%22gastric+ulcer%22&format=json&pageSize=30"}

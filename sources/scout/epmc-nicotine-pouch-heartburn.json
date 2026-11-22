@@ -1,0 +1,18 @@
+{
+  "schema": "drwho.source.v1",
+  "source_id": "scout-epmc-nicotine-pouch-heartburn",
+  "title": "TOOL-0002 epmc search: \"nicotine pouch\" AND \"heartburn\" (returned 7)",
+  "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=%22nicotine+pouch%22+AND+%22heartburn%22&format=json&pageSize=30",
+  "fetched_at": "2026-11-22T07:39:39.176Z",
+  "source_status": "fetched",
+  "text": "[{\"doi\":\"10.18332/tpc/207753\",\"isOpenAccess\":true,\"pmcid\":\"PMC12359081\",\"pmid\":\"40831452\",\"title\":\"Assessing the gastrointestinal and psychological impacts of nicotine pouch use among adults in Saudi Arabia: A cross-sectional study.\",\"year\":2025},{\"doi\":\"10.2196/84025\",\"isOpenAccess\":true,\"pmcid\":\"PMC13012227\",\"pmid\":\"41875243\",\"title\":\"Instagram Memes of Oral Nicotine Pouches: Content Analysis Study.\",\"year\":2026},{\"doi\":\"10.1002/14651858.cd016220.pub2\",\"isOpenAccess\":true,\"pmcid\":\"PMC12549188\",\"pmid\":\"41130602\",\"title\":\"Oral nicotine pouches for cessation or reduction of use of other tobacco or nicotine products.\",\"year\":2025},{\"doi\":\"10.1016/j.pmedr.2024.102619\",\"isOpenAccess\":true,\"pmcid\":\"PMC10874858\",\"pmid\":\"38375170\",\"title\":\"Adult perceptions of cigarettes and e-cigarettes: A Pakistan focus group study.\",\"year\":2024},{\"doi\":\"10.1002/14651858.cd010216.pub9\",\"isOpenAccess\":true,\"pmcid\":\"PMC11776059\",\"pmid\":\"39878158\",\"title\":\"Electronic cigarettes for smoking cessation.\",\"year\":2025},{\"doi\":\"10.1002/14651858.cd010216.pub8\",\"isOpenAccess\":false,\"pmcid\":\"PMC10772980\",\"pmid\":\"38189560\",\"title\":\"Electronic cigarettes for smoking cessation.\",\"year\":2024},{\"doi\":\"10.1002/14651858.cd010216.pub7\",\"isOpenAccess\":false,\"pmcid\":\"PMC9668543\",\"pmid\":\"36384212\",\"title\":\"Electronic cigarettes for smoking cessation.\",\"year\":2022}]\n",
+  "tool_id": "TOOL-0002",
+  "tool_command": "search",
+  "db": "epmc",
+  "query": "\"nicotine pouch\" AND \"heartburn\"",
+  "max": 30,
+  "hits": 7,
+  "cache_key": "query-b01fa66537868972",
+  "tool_output_sha256": "sha256:f000aa6d8ec4c7dc06e257270de33d7be7d85026ee70fe8a3db3825235d42d44",
+  "wrapper_note": "Raw TOOL-0002 stdout bytes are preserved verbatim in the `text` field and in <stem>.raw.jsonl; this wrapper exists because scripts/judge.mjs requires every sources/**/*.json to carry url/fetched_at/source_status."
+}

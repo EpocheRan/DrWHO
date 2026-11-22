@@ -1,0 +1,1 @@
+{"cache_path":"cache/query-95e196fa08cc6f32.json","command":"search-epmc","fetched_at":"2026-11-22T07:39:12.388Z","raw_sha256":"sha256:88fde64ec710d34c48628877e68f849277c67887cbcbff7757e3021c4646723d","url":"https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=%22nicotine+pouch%22+AND+%22abdominal+pain%22&format=json&pageSize=30"}

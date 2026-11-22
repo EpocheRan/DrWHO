@@ -1,0 +1,1 @@
+{"cache_path":"cache/query-e1bf27862d934092.json","command":"search-epmc","fetched_at":"2026-11-22T07:34:56.713Z","raw_sha256":"sha256:8cf659cce15002d7e9b3cfed1fe57d57f5bfc8163cf91583386edbb318ed0b3b","url":"https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=%22nicotine+gum%22+AND+%22vomiting%22&format=json&pageSize=30"}

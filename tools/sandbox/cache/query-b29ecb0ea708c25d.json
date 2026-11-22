@@ -1,0 +1,8 @@
+{"studies":[
+{"protocolSection":{"identificationModule":{"nctId":"NCT01238627","briefTitle":"Bioequivalence Between Two Oral Nicotine Sublingual Tablets, 2 mg and 4 mg"},"statusModule":{"overallStatus":"COMPLETED"},"designModule":{"enrollmentInfo":{"count":40}}},"hasResults":false},
+{"protocolSection":{"identificationModule":{"nctId":"NCT01887847","briefTitle":"Pilot Pharmacokinetic Study of Investigational Sublingual Nicotine Tablet Versus COMMIT Nicotine Lozenge"},"statusModule":{"overallStatus":"COMPLETED"},"designModule":{"enrollmentInfo":{"count":6}}},"hasResults":false},
+{"protocolSection":{"identificationModule":{"nctId":"NCT01838460","briefTitle":"Sublingual Nicotine Tablets Compared With Swedish Snus"},"statusModule":{"overallStatus":"COMPLETED"},"designModule":{"enrollmentInfo":{"count":16}}},"hasResults":false},
+{"protocolSection":{"identificationModule":{"nctId":"NCT04654585","briefTitle":"Preference-based Tools for Smoking Cessation Among Disadvantaged Smokers, a Pragmatic Randomised Controlled Trial"},"statusModule":{"overallStatus":"COMPLETED"},"designModule":{"enrollmentInfo":{"count":167}}},"hasResults":false},
+{"protocolSection":{"identificationModule":{"nctId":"NCT02906995","briefTitle":"Pharmacokinetics of Nicotine Sublingual Tablets Versus Nicorette Lozenge in Healthy Smokers"},"statusModule":{"overallStatus":"COMPLETED"},"designModule":{"enrollmentInfo":{"count":24}}},"hasResults":false},
+{"protocolSection":{"identificationModule":{"nctId":"NCT01980550","briefTitle":"Association of Functional COMT Val108/Met Polymorphism With Smoking Cessation in Nicotine Replacement Therapy"},"statusModule":{"overallStatus":"COMPLETED"},"designModule":{"enrollmentInfo":{"count":250}}},"hasResults":false}
+]}

@@ -1,0 +1,34 @@
+{
+  "schema": "drwho.evidence_passport.v1",
+  "claim_id": "CL-0012",
+  "source_id": "src-0015",
+  "claim": "在 随机、开放标签（masking NONE）、平行自然主义试验 NCT01509586（n=1236） 中，无烟（非燃烧）口含烟草制品 PREP 组（EG000，atRisk=626） 与 继续吸卷烟组（Cigarette Group，EG001，atRisk=610） 的恶心（nausea）报告数：93/626（14.86%）vs 82/610（13.44%）。本地重算 RR=1.105（95% CI 0.839–1.455），OR=1.124（0.816–1.548），RD=+0.0141（-0.0247–0.0530），Fisher 精确双侧 p=0.514。暴露是无烟烟草制品（smokeless, spit-free tobacco pouch，同时提供尼古丁与烟草），不是纯尼古丁，也不是 NRT 制剂。",
+  "text_span": "{\"organSystem\":\"Gastrointestinal disorders\",\"stats\":[{\"affected\":93,\"atRisk\":626,\"groupId\":\"EG000\"},{\"affected\":82,\"atRisk\":610,\"groupId\":\"EG001\"}],\"term\":\"nausea\",\"type\":\"other\"}",
+  "locator": {
+    "url": "https://clinicaltrials.gov/study/NCT01509586",
+    "doi": null,
+    "page": null,
+    "fetched_at": "2026-11-22T07:54:29.941Z"
+  },
+  "source_type": "primary_data",
+  "reliability": "A",
+  "credibility": 2,
+  "recomputed_locally": true,
+  "recompute": {
+    "script_path": "evidence/verify-CL-0012.mjs",
+    "script_hash": "sha256:b659c738ef5745cbd50e7889cbaf1ef712b8a9ca00dfedbe6697f4c67d652f6a",
+    "result_path": "evidence/CL-0012-result.json",
+    "result_hash": "sha256:3738494ac470cc739af9eb7115867d96fdea649efbf3c9df5606ad821fb19dc2"
+  },
+  "cross_checks": [
+    "TOOL-0001 已登记；数表由 TOOL-0002 从 ClinicalTrials.gov API v2 resultsSection 提取，raw_sha256 见 sources/src-0015.json 的 access_note",
+    "a/b 取自 EG000（PREP, atRisk=626），c/d 取自 EG001（Cigarette, atRisk=610）；a+b=626、c+d=610",
+    "暴露性质（无烟、spit-free 烟草制品；对照组为不干预的继续吸烟）由 sources/src-0016.json 的 protocolSection 锚定",
+    "text_span 写盘前用 String.includes 对 sources/src-0015.json 的 text 做逐字子串自检（构建脚本断言通过）"
+  ],
+  "contradictions": [],
+  "status": "verified",
+  "tool_id": "TOOL-0001",
+  "notes": "限制：暴露不是纯尼古丁（含烟草），且为开放标签、自然主义行为试验；对照组继续吸烟而非安慰剂，因此该对比只能读作「非燃烧烟草 vs 燃烧烟草」，不能当作「纯尼古丁 vs 无尼古丁」的证据。",
+  "sparse_underpowered": false
+}

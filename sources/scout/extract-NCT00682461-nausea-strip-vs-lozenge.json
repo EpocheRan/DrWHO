@@ -1,0 +1,19 @@
+{
+  "schema": "drwho.source.v1",
+  "source_id": "scout-extract-NCT00682461-nausea-strip-vs-lozenge",
+  "title": "TOOL-0002 extract https://clinicaltrials.gov/api/v2/studies/NCT00682461?fields=NCTId%2CBriefTitle%2CEnrollmentCount%2CResultsSection",
+  "url": "https://clinicaltrials.gov/api/v2/studies/NCT00682461?fields=NCTId%2CBriefTitle%2CEnrollmentCount%2CResultsSection",
+  "fetched_at": "2026-11-22T07:31:46.006Z",
+  "source_status": "fetched",
+  "text": "{\"a\":11,\"atRisk\":{\"control\":100,\"exposed\":100},\"b\":89,\"c\":14,\"d\":86,\"matchedEvent\":{\"organSystem\":\"Gastrointestinal disorders\",\"term\":\"Nausea\",\"type\":\"other\"},\"matchedGroups\":{\"control\":{\"id\":\"EG001\",\"title\":\"Nicotine Lozenge (2.0 mg)\"},\"exposed\":{\"id\":\"EG000\",\"title\":\"Nicotine Mouth Strip (2.5 mg)\"}},\"provenance\":{\"fetched_at\":\"2026-11-22T07:31:46.006Z\",\"raw_sha256\":\"sha256:062b1877ed30b865fa3375779c6dad3a35d8e23658062789e6099b1ae2f12278\",\"url\":\"https://clinicaltrials.gov/api/v2/studies/NCT00682461?fields=NCTId%2CBriefTitle%2CEnrollmentCount%2CResultsSection\"}}\n",
+  "tool_id": "TOOL-0002",
+  "tool_command": "extract",
+  "db": "ctgov",
+  "query": null,
+  "max": null,
+  "hits": 1,
+  "nct_id": "NCT00682461",
+  "tool_output_sha256": "sha256:102f47fe1c9f05aba5224b15c411799eb3a448d08d5621766452ca332e327d1b",
+  "upstream_raw_sha256": "sha256:062b1877ed30b865fa3375779c6dad3a35d8e23658062789e6099b1ae2f12278",
+  "wrapper_note": "Raw TOOL-0002 stdout bytes are preserved verbatim in the `text` field and in <stem>.raw.jsonl; this wrapper exists because scripts/judge.mjs requires every sources/**/*.json to carry url/fetched_at/source_status."
+}

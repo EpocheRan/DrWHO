@@ -1,0 +1,212 @@
+[
+  {
+    "claim": "CL-0019",
+    "src": "src-0021",
+    "nct": "NCT02351167",
+    "event": "Nausea",
+    "rawFile": "NCT02351167-nausea.json",
+    "a": 53,
+    "b": 222,
+    "c": 59,
+    "d": 214,
+    "atRisk": {
+      "control": 273,
+      "exposed": 275
+    },
+    "eventTerm": "Nausea",
+    "organSystem": "Gastrointestinal disorders",
+    "type": "other",
+    "exposed": {
+      "id": "EG000",
+      "title": "Combination NRT and Counseling"
+    },
+    "control": {
+      "id": "EG002",
+      "title": "Placebo Medicine and Counseling"
+    },
+    "label": "NCT02351167 Nausea Combination NRT and Counseling vs Placebo Medicine and Counseling",
+    "rawSha": "sha256:1b18e9876e051b70b6330235d3aa900c807598e6f9748571a3fc983473f4f0c5",
+    "fetchedAt": "2026-11-22T08:23:48.796Z",
+    "url": "https://clinicaltrials.gov/api/v2/studies/NCT02351167?fields=NCTId%2CBriefTitle%2CEnrollmentCount%2CResultsSection"
+  },
+  {
+    "claim": "CL-0020",
+    "src": "src-0022",
+    "nct": "NCT02351167",
+    "event": "Indigestion",
+    "rawFile": "NCT02351167-indigestion.json",
+    "a": 41,
+    "b": 234,
+    "c": 36,
+    "d": 237,
+    "atRisk": {
+      "control": 273,
+      "exposed": 275
+    },
+    "eventTerm": "Indigestion",
+    "organSystem": "Gastrointestinal disorders",
+    "type": "other",
+    "exposed": {
+      "id": "EG000",
+      "title": "Combination NRT and Counseling"
+    },
+    "control": {
+      "id": "EG002",
+      "title": "Placebo Medicine and Counseling"
+    },
+    "label": "NCT02351167 Indigestion Combination NRT and Counseling vs Placebo Medicine and Counseling",
+    "rawSha": "sha256:1b18e9876e051b70b6330235d3aa900c807598e6f9748571a3fc983473f4f0c5",
+    "fetchedAt": "2026-11-22T08:23:49.372Z",
+    "url": "https://clinicaltrials.gov/api/v2/studies/NCT02351167?fields=NCTId%2CBriefTitle%2CEnrollmentCount%2CResultsSection"
+  },
+  {
+    "claim": "CL-0021",
+    "src": "src-0024",
+    "nct": "NCT00392379",
+    "event": "Reflux",
+    "rawFile": "NCT00392379-reflux.json",
+    "a": 15,
+    "b": 121,
+    "c": 1,
+    "d": 133,
+    "atRisk": {
+      "control": 134,
+      "exposed": 136
+    },
+    "eventTerm": "Reflux",
+    "organSystem": "Gastrointestinal disorders",
+    "type": "other",
+    "exposed": {
+      "id": "EG000",
+      "title": "Nicotine Lozenge"
+    },
+    "control": {
+      "id": "EG001",
+      "title": "Placebo Nicotine Lozenge"
+    },
+    "label": "NCT00392379 Reflux Nicotine Lozenge vs Placebo Nicotine Lozenge",
+    "rawSha": "sha256:e282c6b558f6d0843b732b270ed025f0d567365cf22f36d0080aaaf3c5c442ab",
+    "fetchedAt": "2026-11-22T08:23:49.887Z",
+    "url": "https://clinicaltrials.gov/api/v2/studies/NCT00392379?fields=NCTId%2CBriefTitle%2CEnrollmentCount%2CResultsSection"
+  },
+  {
+    "claim": "CL-0022",
+    "src": "src-0026",
+    "nct": "NCT01506908",
+    "event": "Nausea",
+    "rawFile": "NCT01506908-nausea.json",
+    "a": 24,
+    "b": 138,
+    "c": 1,
+    "d": 160,
+    "atRisk": {
+      "control": 161,
+      "exposed": 162
+    },
+    "eventTerm": "Nausea",
+    "organSystem": "Gastrointestinal disorders",
+    "type": "other",
+    "exposed": {
+      "id": "EG000",
+      "title": "Nicotine Lozenge 4 mg"
+    },
+    "control": {
+      "id": "EG001",
+      "title": "Placebo Lozenge"
+    },
+    "label": "NCT01506908 Nausea Nicotine Lozenge 4 mg vs Placebo Lozenge",
+    "rawSha": "sha256:275d71de25f9044d5bd35b6025bfa4d6888098792dc55146a617133664fde9c0",
+    "fetchedAt": "2026-11-22T08:23:50.397Z",
+    "url": "https://clinicaltrials.gov/api/v2/studies/NCT01506908?fields=NCTId%2CBriefTitle%2CEnrollmentCount%2CResultsSection"
+  },
+  {
+    "claim": "CL-0023",
+    "src": "src-0027",
+    "nct": "NCT01506908",
+    "event": "Dyspepsia",
+    "rawFile": "NCT01506908-dyspepsia.json",
+    "a": 7,
+    "b": 155,
+    "c": 0,
+    "d": 161,
+    "atRisk": {
+      "control": 161,
+      "exposed": 162
+    },
+    "eventTerm": "Dyspepsia",
+    "organSystem": "Gastrointestinal disorders",
+    "type": "other",
+    "exposed": {
+      "id": "EG000",
+      "title": "Nicotine Lozenge 4 mg"
+    },
+    "control": {
+      "id": "EG001",
+      "title": "Placebo Lozenge"
+    },
+    "label": "NCT01506908 Dyspepsia Nicotine Lozenge 4 mg vs Placebo Lozenge",
+    "rawSha": "sha256:275d71de25f9044d5bd35b6025bfa4d6888098792dc55146a617133664fde9c0",
+    "fetchedAt": "2026-11-22T08:23:50.903Z",
+    "url": "https://clinicaltrials.gov/api/v2/studies/NCT01506908?fields=NCTId%2CBriefTitle%2CEnrollmentCount%2CResultsSection"
+  },
+  {
+    "claim": "CL-0024",
+    "src": "src-0029",
+    "nct": "NCT00332644",
+    "event": "nausea",
+    "rawFile": "NCT00332644-nausea-lozenge-vs-patch.json",
+    "a": 44,
+    "b": 216,
+    "c": 25,
+    "d": 237,
+    "atRisk": {
+      "control": 262,
+      "exposed": 260
+    },
+    "eventTerm": "nausea",
+    "organSystem": "Infections and infestations",
+    "type": "other",
+    "exposed": {
+      "id": "EG001",
+      "title": "Nicotine Lozenge"
+    },
+    "control": {
+      "id": "EG000",
+      "title": "Nicotine Patch"
+    },
+    "label": "NCT00332644 nausea Nicotine Lozenge vs Nicotine Patch",
+    "rawSha": "sha256:10c4ffcc76eeb8f9f91ad6e64634b2818a23cb289703642b367758b2667518ef",
+    "fetchedAt": "2026-11-22T08:23:51.410Z",
+    "url": "https://clinicaltrials.gov/api/v2/studies/NCT00332644?fields=NCTId%2CBriefTitle%2CEnrollmentCount%2CResultsSection"
+  },
+  {
+    "claim": "CL-0025",
+    "src": "src-0030",
+    "nct": "NCT00332644",
+    "event": "heartburn",
+    "rawFile": "NCT00332644-heartburn-lozenge-vs-patch.json",
+    "a": 31,
+    "b": 229,
+    "c": 2,
+    "d": 260,
+    "atRisk": {
+      "control": 262,
+      "exposed": 260
+    },
+    "eventTerm": "heartburn",
+    "organSystem": "Gastrointestinal disorders",
+    "type": "other",
+    "exposed": {
+      "id": "EG001",
+      "title": "Nicotine Lozenge"
+    },
+    "control": {
+      "id": "EG000",
+      "title": "Nicotine Patch"
+    },
+    "label": "NCT00332644 heartburn Nicotine Lozenge vs Nicotine Patch",
+    "rawSha": "sha256:10c4ffcc76eeb8f9f91ad6e64634b2818a23cb289703642b367758b2667518ef",
+    "fetchedAt": "2026-11-22T08:23:51.913Z",
+    "url": "https://clinicaltrials.gov/api/v2/studies/NCT00332644?fields=NCTId%2CBriefTitle%2CEnrollmentCount%2CResultsSection"
+  }
+]

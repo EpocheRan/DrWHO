@@ -1,0 +1,234 @@
+[
+  {
+    "claim": "CL-0019",
+    "source": "src-0021",
+    "nct": "NCT02351167",
+    "event": "Nausea",
+    "a": 53,
+    "b": 222,
+    "c": 59,
+    "d": 214,
+    "n_exposed": 275,
+    "n_control": 273,
+    "rr": 0.8917719568567025,
+    "rr_ci95": [
+      0.6404862512379259,
+      1.2416460486059877
+    ],
+    "or": 0.86593373034051,
+    "or_ci95": [
+      0.5713847162628529,
+      1.312322860586427
+    ],
+    "rd": -0.023389943389943407,
+    "rd_ci95": [
+      -0.09089667983037249,
+      0.04411679305048567
+    ],
+    "fisher_p_two_sided": 0.5259557932870189,
+    "rr_ci_ratio": 1.9385990662658967,
+    "sparse_underpowered": false,
+    "script_hash": "sha256:fb414add3f2530853e797e5d712d1f13001ed5e7d3e84c05d9b8e6272a66a500",
+    "result_hash": "sha256:33b63961ec73b8c4d6b291acfd24220befcf226c7a8ccc77bbd9fb3ddd68fe94",
+    "text_span_length": 311,
+    "span_verbatim": true
+  },
+  {
+    "claim": "CL-0020",
+    "source": "src-0022",
+    "nct": "NCT02351167",
+    "event": "Indigestion",
+    "a": 41,
+    "b": 234,
+    "c": 36,
+    "d": 237,
+    "n_exposed": 275,
+    "n_control": 273,
+    "rr": 1.1306060606060604,
+    "rr_ci95": [
+      0.7464623463901218,
+      1.7124374329942365
+    ],
+    "or": 1.1534900284900285,
+    "or_ci95": [
+      0.711815867164726,
+      1.8692183009711103
+    ],
+    "rd": 0.017222777222777208,
+    "rd_ci95": [
+      -0.040940818896238844,
+      0.07538637334179327
+    ],
+    "fisher_p_two_sided": 0.6233616493144154,
+    "rr_ci_ratio": 2.294070747540787,
+    "sparse_underpowered": false,
+    "script_hash": "sha256:d8b89f4ac44fcc3088f59951eb34fc1b318636cdce123fb2a1a19dedd452d1d7",
+    "result_hash": "sha256:6553b91aa50791f09d9082fefbf2923aecc3422ddf353e93fc1fdbd1fdbaed8a",
+    "text_span_length": 316,
+    "span_verbatim": true
+  },
+  {
+    "claim": "CL-0021",
+    "source": "src-0024",
+    "nct": "NCT00392379",
+    "event": "Reflux",
+    "a": 15,
+    "b": 121,
+    "c": 1,
+    "d": 133,
+    "n_exposed": 136,
+    "n_control": 134,
+    "rr": 14.779411764705882,
+    "rr_ci95": [
+      1.9800066071698799,
+      110.3183248579866
+    ],
+    "or": 16.487603305785125,
+    "or_ci95": [
+      2.145656399980163,
+      126.69366016453046
+    ],
+    "rd": 0.10283143107989465,
+    "rd_ci95": [
+      0.0482044803495681,
+      0.1574583818102212
+    ],
+    "fisher_p_two_sided": 0.00036379043281011003,
+    "rr_ci_ratio": 55.71613976362936,
+    "sparse_underpowered": true,
+    "script_hash": "sha256:0b6b3dfb651ced7753d8051abf6e8a0916a11dfcb72bbb6f8026112903ab5a88",
+    "result_hash": "sha256:d7a9913646e91b1bb0914f8159b9c60b28f10f693ed431c1b04da4392d4a0c41",
+    "text_span_length": 289,
+    "span_verbatim": true
+  },
+  {
+    "claim": "CL-0022",
+    "source": "src-0026",
+    "nct": "NCT01506908",
+    "event": "Nausea",
+    "a": 24,
+    "b": 138,
+    "c": 1,
+    "d": 160,
+    "n_exposed": 162,
+    "n_control": 161,
+    "rr": 23.85185185185185,
+    "rr_ci95": [
+      3.265485549870921,
+      174.21937046549675
+    ],
+    "or": 27.82608695652174,
+    "or_ci95": [
+      3.7161077574135057,
+      208.36078118758132
+    ],
+    "rd": 0.14193696802392453,
+    "rd_ci95": [
+      0.08590279473963083,
+      0.19797114130821822
+    ],
+    "fisher_p_two_sided": 6.635950310901974e-7,
+    "rr_ci_ratio": 53.35175054514736,
+    "sparse_underpowered": true,
+    "script_hash": "sha256:a7f9912f57c4ddff71ba53cba6badd24a2f4b1ea3244825527ae22a6d16459f8",
+    "result_hash": "sha256:3796a86b65a9610f18c862704bad52748b2fc3d8105bfd6a2fc21c201707e77a",
+    "text_span_length": 285,
+    "span_verbatim": true
+  },
+  {
+    "claim": "CL-0023",
+    "source": "src-0027",
+    "nct": "NCT01506908",
+    "event": "Dyspepsia",
+    "a": 7,
+    "b": 155,
+    "c": 0,
+    "d": 161,
+    "n_exposed": 162,
+    "n_control": 161,
+    "rr": "Infinity",
+    "rr_ci95": null,
+    "or": "Infinity",
+    "or_ci95": null,
+    "rd": 0.043209876543209874,
+    "rd_ci95": [
+      0.011899345157232753,
+      0.07452040792918699
+    ],
+    "fisher_p_two_sided": 0.014624906995118984,
+    "rr_ci_ratio": null,
+    "sparse_underpowered": false,
+    "script_hash": "sha256:01af0e0beac27208c95e92e56a5414cf5a4c125ce043ab6023e7eae99168b686",
+    "result_hash": "sha256:a53b9a697a83bb9e6811385ff9acd7810a3e9d950b8b9e65e174b52711ce4b42",
+    "text_span_length": 287,
+    "span_verbatim": true
+  },
+  {
+    "claim": "CL-0024",
+    "source": "src-0029",
+    "nct": "NCT00332644",
+    "event": "nausea",
+    "a": 44,
+    "b": 216,
+    "c": 25,
+    "d": 237,
+    "n_exposed": 260,
+    "n_control": 262,
+    "rr": 1.7735384615384615,
+    "rr_ci95": [
+      1.1196942647885733,
+      2.8091942358480795
+    ],
+    "or": 1.931111111111111,
+    "or_ci95": [
+      1.143086072829025,
+      3.262387856959374
+    ],
+    "rd": 0.07381092190252496,
+    "rd_ci95": [
+      0.015994191765637183,
+      0.13162765203941273
+    ],
+    "fisher_p_two_sided": 0.01406780965503017,
+    "rr_ci_ratio": 2.5088940116867766,
+    "sparse_underpowered": false,
+    "script_hash": "sha256:e873f676998b68c6dd65662b5fdb5046a251dc5301844218e6b6bcbba0362cbb",
+    "result_hash": "sha256:cd19a679a270b2742650fc33426235cec107c843bef7e7b70b3228d849db3f1f",
+    "text_span_length": 281,
+    "span_verbatim": true
+  },
+  {
+    "claim": "CL-0025",
+    "source": "src-0030",
+    "nct": "NCT00332644",
+    "event": "heartburn",
+    "a": 31,
+    "b": 229,
+    "c": 2,
+    "d": 260,
+    "n_exposed": 260,
+    "n_control": 262,
+    "rr": 15.619230769230771,
+    "rr_ci95": [
+      3.77696879889185,
+      64.59157668817983
+    ],
+    "or": 17.59825327510917,
+    "or_ci95": [
+      4.1657574729250735,
+      74.34386671517612
+    ],
+    "rd": 0.1115971814445097,
+    "rd_ci95": [
+      0.07082161711775643,
+      0.15237274577126297
+    ],
+    "fisher_p_two_sided": 2.6973760127066576e-8,
+    "rr_ci_ratio": 17.101432425687705,
+    "sparse_underpowered": true,
+    "script_hash": "sha256:246b4d08010c1cf407250e88bf51fd36aaddabbb675a2ee432b440c805b42fff",
+    "result_hash": "sha256:89b2ba371c8c67c2d1d61abf8c748aea8b7081132a3b842aad8ad9d7c10d60f5",
+    "text_span_length": 282,
+    "span_verbatim": true
+  }
+]

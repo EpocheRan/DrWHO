@@ -1,0 +1,1 @@
+{"cache_path":"cache/query-2cd8861b48e45d51.json","command":"search-epmc","fetched_at":"2026-11-22T07:46:54.237Z","raw_sha256":"sha256:417aa5da11e148e1633c754445918e9841fc3efd18acea707b4eb69e246f4638","url":"https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=%22nicotine+gum%22+AND+%22nicotine+patch%22+AND+%22adverse+events%22&format=json&pageSize=30"}

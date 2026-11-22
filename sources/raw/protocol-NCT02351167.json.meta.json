@@ -1,0 +1,8 @@
+{
+  "command": "node sources/raw/_fetch-protocols.mjs (direct ClinicalTrials.gov API v2 GET)",
+  "url": "https://clinicaltrials.gov/api/v2/studies/NCT02351167?fields=NCTId%2CBriefTitle%2CEnrollmentCount%2CDesignModule%2CArmsInterventionsModule",
+  "nct": "NCT02351167",
+  "fetched_at": "2026-11-22T08:24:50.112Z",
+  "raw_sha256": "sha256:62cfb6b393eb18ac86b3e3256a6798af82f8ada64c0990152f9d3540238990ad",
+  "bytes": 2422
+}

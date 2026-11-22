@@ -1,0 +1,1 @@
+{"cache_path":"cache/query-bf67071bf2cb8527.json","command":"search-epmc","fetched_at":"2026-11-22T07:47:54.846Z","raw_sha256":"sha256:a91a752e844aaef77c228ecefac6cc2da72f448426020b74f8c4e966cf10fa32","url":"https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=%22snus%22+AND+%22vomiting%22&format=json&pageSize=30"}

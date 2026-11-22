@@ -1,0 +1,36 @@
+{
+  "schema": "drwho.evidence_passport.v1",
+  "claim_id": "CL-0020",
+  "source_id": "src-0022",
+  "claim": "在 NCT02351167（Genetically Informed Smoking Cessation Trial；随机、平行、三盲（TRIPLE：participant / care provider / investigator）、phase 4、实际入组 822）中，联合 NRT（尼古丁贴片 + 含片，12 周）联合强化咨询组 与 全安慰剂组（安慰剂药片 + 安慰剂含片 + 安慰剂贴片 + 咨询） 的消化不良（Indigestion）报告数：41/275（14.91%）vs 36/273（13.19%）。本地重算 RR=1.131（95% CI 0.7465–1.712），OR=1.153（0.7118–1.869），RD=+0.01722（-0.04094–0.07539），Fisher 精确双侧 p=0.6234。同试验的消化不良为无效（null）结果：RR>1 但 95% CI 含 1，Fisher p 远大于 0.05。",
+  "text_span": "{\"a\":41,\"atRisk\":{\"control\":273,\"exposed\":275},\"b\":234,\"c\":36,\"d\":237,\"matchedEvent\":{\"organSystem\":\"Gastrointestinal disorders\",\"term\":\"Indigestion\",\"type\":\"other\"},\"matchedGroups\":{\"control\":{\"id\":\"EG002\",\"title\":\"Placebo Medicine and Counseling\"},\"exposed\":{\"id\":\"EG000\",\"title\":\"Combination NRT and Counseling\"}}",
+  "locator": {
+    "url": "https://clinicaltrials.gov/api/v2/studies/NCT02351167?fields=NCTId%2CBriefTitle%2CEnrollmentCount%2CResultsSection",
+    "doi": null,
+    "page": null,
+    "fetched_at": "2026-11-22T08:23:49.372Z"
+  },
+  "source_type": "primary_data",
+  "reliability": "A",
+  "credibility": 2,
+  "recomputed_locally": true,
+  "recompute": {
+    "script_path": "evidence/verify-CL-0020.mjs",
+    "script_hash": "sha256:d8b89f4ac44fcc3088f59951eb34fc1b318636cdce123fb2a1a19dedd452d1d7",
+    "result_path": "evidence/CL-0020-result.json",
+    "result_hash": "sha256:6553b91aa50791f09d9082fefbf2923aecc3422ddf353e93fc1fdbd1fdbaed8a"
+  },
+  "cross_checks": [
+    "TOOL-0001 与 TOOL-0002 均已登记于 tools/registry.json（registered, calibrated）；2×2 计数由 TOOL-0002 extract 从 ClinicalTrials.gov API v2 resultsSection 提取（命令见 sources/src-0022.json 的 retrieval.command），raw_sha256=sha256:1b18e9876e051b70b6330235d3aa900c807598e6f9748571a3fc983473f4f0c5；统计量由 TOOL-0001 本地重算（evidence/CL-0020-result.json）。",
+    "a/b 取自组 EG000（Combination NRT and Counseling）的 affected/atRisk，c/d 取自组 EG002（Placebo Medicine and Counseling）；a+b=275、c+d=273 与事件级 atRisk 一致。TOOL-0002 不校验两组是否构成合法比较，比较组的合法性由本护照按 arm 结构判断。",
+    "设计/分组背景由 sources/src-0032.json 的 protocolSection 锚定（allocation=RANDOMIZED、interventionModel=PARALLEL、masking=TRIPLE、enrollment=822 ACTUAL）；该来源是直接 API v2 GET，只用于设计事实，不派生任何计数。",
+    "text_span 写盘前用 String.includes 对 sources/src-0022.json 的 text 做逐字子串自检（构建脚本断言通过）；span 含 a/b/c/d、atRisk、matchedEvent、matchedGroups。",
+    "事件匹配：TOOL-0002 以子串唯一命中 NCT02351167 的 term=\"Indigestion\"（type=other, organSystem=Gastrointestinal disorders），未做 MedDRA 归并或同义词扩展。",
+    "快照稳定性交叉核对：本轮独立重抓的 raw_sha256 与先前 omission 审计留下的提取工件（kills/ 内只读）完全一致 → 两次抓取命中同一登记库快照；但本护照的 a/b/c/d 与统计量均由本轮自己的 TOOL-0002 extract 重新得到，未读取红队结果文件。"
+  ],
+  "contradictions": [],
+  "status": "verified",
+  "tool_id": "TOOL-0001",
+  "notes": "与 CL-0019 同一试验（NCT02351167）的另一个 GI 事件分层；同一条 resultsSection 快照，raw_sha256 相同。Indigestion 在本试验是自报的「other」AE，不是 endoscopic 诊断。频率阈值过滤同样适用。联合 NRT 暴露不能拆路径。本护照只用于说明该联合方案 12 周内消化不良未显著升高。",
+  "sparse_underpowered": false
+}

@@ -1,0 +1,25 @@
+{
+  "schema": "drwho.evidence_passport.v1",
+  "claim_id": "CL-0018",
+  "source_id": "src-0019",
+  "claim": "尼古丁口香糖 vs 尼古丁贴片对照试验（PMID 37485406 / PMC10358817）全文只把耐受性报告为「side effect profile noticed as 2.0%」以及贴片相关皮肤瘙痒/皮疹；对恶心、消化不良、腹痛、呕吐、反流、烧心等胃肠道事件没有任何分臂计数。无法定位可重算的 2×2，故只记 hypothesis，不签 verified。",
+  "text_span": "<p>The primary outcome of the smoking abstinence rate was less for the nicotine gum group compared with the patch NRT group. The smoking abstinence rate was higher for the nicotine patch NRT group than the nicotine gum group at each assessment visit. There was a significant treatment effect in the nicotine gum group at 12 weeks of 95% CI of 13.83% and in the nicotine patch group at 12 weeks of therapy of 95% CI of 6.56%. In our study the side effect profile noticed as 2.0%. The common side effect which was noticed after using the patch was skin itchiness and rashes. In follow-up visits, patients were assessed for nicotine withdrawal side effects from treatment and medication compliance. Counseling would be given in all follow-up visits.</p>",
+  "locator": {
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10358817/",
+    "doi": "10.4103/indianjpsychiatry.indianjpsychiatry_291_23",
+    "page": null,
+    "fetched_at": "2026-11-22T15:56:40+08:00"
+  },
+  "source_type": "primary_text",
+  "reliability": "B",
+  "credibility": 3,
+  "recomputed_locally": false,
+  "cross_checks": [
+    "全文已抓取并存入 sources/src-0019.json（source_status=fetched，text 为逐字摘录）",
+    "定位不到可重算的独立 2×2 计数，按 AGENTS.md 铁律 3 与 T-0028 规则停在 hypothesis，不伪造 recompute",
+    "text_span 写盘前用 String.includes 对对应 sources 原文做逐字子串自检（构建脚本断言通过）"
+  ],
+  "contradictions": [],
+  "status": "hypothesis",
+  "notes": "「未报告分臂计数」不等于「零事件」，故不能当阴性证据；只是说明该候选无法提供 H-0002 所需的 gum vs patch 2×2。"
+}

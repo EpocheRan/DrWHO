@@ -1,0 +1,8 @@
+{"studies":[
+{"protocolSection":{"identificationModule":{"nctId":"NCT05205811","briefTitle":"The Effects of Combination Zonisamide and Bupropion on Switching to an Electronic Cigarette"},"statusModule":{"overallStatus":"COMPLETED"},"designModule":{"enrollmentInfo":{"count":180}}},"hasResults":false},
+{"protocolSection":{"identificationModule":{"nctId":"NCT05066724","briefTitle":"Efficacy of Centanafadine SR as a Potential Smoking Cessation Treatment"},"statusModule":{"overallStatus":"COMPLETED"},"designModule":{"enrollmentInfo":{"count":50}}},"hasResults":true},
+{"protocolSection":{"identificationModule":{"nctId":"NCT02351167","briefTitle":"Genetically Informed Smoking Cessation Trial"},"statusModule":{"overallStatus":"COMPLETED"},"designModule":{"enrollmentInfo":{"count":822}}},"hasResults":true},
+{"protocolSection":{"identificationModule":{"nctId":"NCT04725656","briefTitle":"Concentration Impact Nicotine Salt"},"statusModule":{"overallStatus":"COMPLETED"},"designModule":{"enrollmentInfo":{"count":125}}},"hasResults":false},
+{"protocolSection":{"identificationModule":{"nctId":"NCT01553084","briefTitle":"A Comparative Effectiveness & Long Term Health Study in Wisconsin Smokers"},"statusModule":{"overallStatus":"COMPLETED"},"designModule":{"enrollmentInfo":{"count":1086}}},"hasResults":true},
+{"protocolSection":{"identificationModule":{"nctId":"NCT04188106","briefTitle":"Efficacy and Tolerability of Combination Varenicline With Hydroxyzine as a Potential Smoking Cessation Treatment"},"statusModule":{"overallStatus":"COMPLETED"},"designModule":{"enrollmentInfo":{"count":26}}},"hasResults":true}
+]}

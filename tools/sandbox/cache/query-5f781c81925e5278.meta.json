@@ -1,0 +1,1 @@
+{"cache_path":"cache/query-5f781c81925e5278.json","command":"search-epmc","fetched_at":"2026-11-22T07:47:33.944Z","raw_sha256":"sha256:dccb6379e027d14f5cf64fbca11c74f17f9208e33f79d02e287fafdb446a8dfe","url":"https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=%22snus%22+AND+%22dyspepsia%22&format=json&pageSize=30"}

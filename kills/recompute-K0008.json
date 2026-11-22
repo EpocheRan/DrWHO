@@ -1,0 +1,498 @@
+{
+  "schema": "drwho.recompute.v1",
+  "artifact": "kills/recompute-K0008.json",
+  "produced_by": "kills/recompute-K0008.mjs",
+  "at": "2026-11-22T08:59:33.590Z",
+  "independence": {
+    "imports": [
+      "node:fs",
+      "node:path",
+      "node:crypto"
+    ],
+    "imports_tool_0001": false,
+    "imports_evidence_verify_scripts": false,
+    "imports_prior_recompute_scripts": false,
+    "counts_source": "evidence/<claim>.json text_span, verified verbatim against sources/<source_id>.json; CL-0026/CL-0027 counts are the sum of the two metabolizer strata in the span (EG002+EG003 vs EG000+EG001); result files used only as comparison targets",
+    "formulas": {
+      "rr": "p1/p2, log SE = sqrt(1/a - 1/n1 + 1/c - 1/n2)",
+      "or": "(a*d)/(b*c), log SE = sqrt(1/a + 1/b + 1/c + 1/d)",
+      "rd": "p1 - p2, Wald SE = sqrt(p1(1-p1)/n1 + p2(1-p2)/n2)",
+      "fisher": "exact hypergeometric over BigInt combinations; two-sided = sum of tables with P <= P(observed)",
+      "zero_cell": "c=0 -> RR/OR status infinite, no continuity correction; RD and Fisher still computed"
+    }
+  },
+  "summary": {
+    "claims_checked": 5,
+    "all_field_checks_pass": true,
+    "max_relative_error": 0,
+    "max_absolute_error": 0,
+    "max_fisher_p_absolute_difference": 1.1102230246251565e-16,
+    "text_spans_verbatim_and_consistent": 5,
+    "text_spans_total": 5,
+    "declared_hash_pairs_pass": 5,
+    "declared_hash_pairs_total": 5,
+    "tolerances": {
+      "relative": 1e-9,
+      "fisher_p_absolute": 1e-12
+    },
+    "z_975": 1.959963984540054
+  },
+  "per_claim": {
+    "CL-0026": {
+      "source_id": "src-0035",
+      "source_status": "fetched",
+      "evidence_status": "verified",
+      "nct": "NCT01314001",
+      "text_span_verbatim": true,
+      "text_span_length": 367,
+      "span_arm_sum_consistent": true,
+      "span_counts_equal_result_input": true,
+      "span_count_method": "strata_sum(EG002+EG003 vs EG000+EG001)",
+      "counts": {
+        "a": 88,
+        "b": 330,
+        "c": 111,
+        "d": 297,
+        "n_exposed": 418,
+        "n_control": 408,
+        "n_total": 826
+      },
+      "recomputed": {
+        "rr": {
+          "status": "ok",
+          "estimate": 0.7738264580369844,
+          "log_estimate": -0.2564076449547223,
+          "log_se": 0.12461669423829559,
+          "ci95": [
+            0.6061354048446312,
+            0.9879102629082607
+          ]
+        },
+        "or": {
+          "status": "ok",
+          "estimate": 0.7135135135135136,
+          "log_estimate": -0.33755390249195394,
+          "log_se": 0.1636152553093744,
+          "ci95": [
+            0.5177649468747813,
+            0.9832676720185972
+          ]
+        },
+        "rd": {
+          "status": "ok",
+          "estimate": -0.06153250773993807,
+          "se": 0.02971562977436258,
+          "ci95": [
+            -0.11977407187561481,
+            -0.003290943604261319
+          ]
+        },
+        "fisher": {
+          "p_greater": 0.9842312953160877,
+          "p_less": 0.023454608001767914,
+          "p_two_sided": 0.0420065287049492,
+          "support": {
+            "x_min": 0,
+            "x_max": 199,
+            "n_total": 826
+          }
+        },
+        "risks": {
+          "exposed": 0.21052631578947367,
+          "control": 0.27205882352941174
+        }
+      },
+      "reference": {
+        "status": "ok",
+        "rr": 0.7738264580369844,
+        "rr_ci95": [
+          0.6061354048446312,
+          0.9879102629082607
+        ],
+        "or": 0.7135135135135136,
+        "rd": -0.06153250773993807,
+        "rd_ci95": [
+          -0.11977407187561481,
+          -0.003290943604261319
+        ],
+        "fisher_p_two_sided": 0.0420065287049492
+      },
+      "comparison": {
+        "pass": true,
+        "max_relative_error": 0,
+        "max_absolute_error": 0,
+        "max_fisher_p_absolute_difference": 1.1102230246251565e-16,
+        "failures": []
+      },
+      "declared_script_hash": "sha256:7df74e28a809a89445e1712d900863e503e7eb61f4d2333f79bbeb7bd2cb4045",
+      "actual_script_hash": "sha256:7df74e28a809a89445e1712d900863e503e7eb61f4d2333f79bbeb7bd2cb4045",
+      "declared_result_hash": "sha256:ae87153a9769440debd12a0c898bacb5826af35e3c3c699437b36287403ed79a",
+      "actual_result_hash": "sha256:ae87153a9769440debd12a0c898bacb5826af35e3c3c699437b36287403ed79a",
+      "declared_script_hash_match": true,
+      "declared_result_hash_match": true
+    },
+    "CL-0027": {
+      "source_id": "src-0035",
+      "source_status": "fetched",
+      "evidence_status": "verified",
+      "nct": "NCT01314001",
+      "text_span_verbatim": true,
+      "text_span_length": 369,
+      "span_arm_sum_consistent": true,
+      "span_counts_equal_result_input": true,
+      "span_count_method": "strata_sum(EG002+EG003 vs EG000+EG001)",
+      "counts": {
+        "a": 54,
+        "b": 364,
+        "c": 77,
+        "d": 331,
+        "n_exposed": 418,
+        "n_control": 408,
+        "n_total": 826
+      },
+      "recomputed": {
+        "rr": {
+          "status": "ok",
+          "estimate": 0.684521220406388,
+          "log_estimate": -0.37903563341000396,
+          "log_se": 0.16328565955333305,
+          "ci95": [
+            0.4970475192284367,
+            0.9427052405653438
+          ]
+        },
+        "or": {
+          "status": "ok",
+          "estimate": 0.6377194234337091,
+          "log_estimate": -0.44985686754908727,
+          "log_se": 0.1930645806175696,
+          "ci95": [
+            0.4368102047725368,
+            0.9310360851949392
+          ]
+        },
+        "rd": {
+          "status": "ok",
+          "estimate": -0.05953888732526502,
+          "se": 0.025384990456315856,
+          "ci95": [
+            -0.1092925543675371,
+            -0.009785220282992953
+          ]
+        },
+        "fisher": {
+          "p_greater": 0.9926853022099169,
+          "p_less": 0.012231060525416667,
+          "p_two_sided": 0.022095311816495516,
+          "support": {
+            "x_min": 0,
+            "x_max": 131,
+            "n_total": 826
+          }
+        },
+        "risks": {
+          "exposed": 0.1291866028708134,
+          "control": 0.18872549019607843
+        }
+      },
+      "reference": {
+        "status": "ok",
+        "rr": 0.684521220406388,
+        "rr_ci95": [
+          0.4970475192284367,
+          0.9427052405653438
+        ],
+        "or": 0.6377194234337091,
+        "rd": -0.05953888732526502,
+        "rd_ci95": [
+          -0.1092925543675371,
+          -0.009785220282992953
+        ],
+        "fisher_p_two_sided": 0.022095311816495516
+      },
+      "comparison": {
+        "pass": true,
+        "max_relative_error": 0,
+        "max_absolute_error": 0,
+        "max_fisher_p_absolute_difference": 1.734723475976807e-18,
+        "failures": []
+      },
+      "declared_script_hash": "sha256:d8deba2967282c961e4a8fe8ff3bdf76e66ae93079c156bb8e1a438def09cc73",
+      "actual_script_hash": "sha256:d8deba2967282c961e4a8fe8ff3bdf76e66ae93079c156bb8e1a438def09cc73",
+      "declared_result_hash": "sha256:216876fe5014068d933b624d1418db538eb40f51d9230ec9c8a6e5cc442bdf90",
+      "actual_result_hash": "sha256:216876fe5014068d933b624d1418db538eb40f51d9230ec9c8a6e5cc442bdf90",
+      "declared_script_hash_match": true,
+      "declared_result_hash_match": true
+    },
+    "CL-0028": {
+      "source_id": "src-0039",
+      "source_status": "fetched",
+      "evidence_status": "verified",
+      "nct": "NCT01553084",
+      "text_span_verbatim": true,
+      "text_span_length": 318,
+      "span_arm_sum_consistent": true,
+      "span_counts_equal_result_input": true,
+      "span_count_method": "direct(a,b,c,d)+atRisk",
+      "counts": {
+        "a": 62,
+        "b": 359,
+        "c": 20,
+        "d": 221,
+        "n_exposed": 421,
+        "n_control": 241,
+        "n_total": 662
+      },
+      "recomputed": {
+        "rr": {
+          "status": "ok",
+          "estimate": 1.77458432304038,
+          "log_estimate": 0.573566211299374,
+          "log_se": 0.24414003717659563,
+          "ci95": [
+            1.0997254208646854,
+            2.863577998501289
+          ]
+        },
+        "or": {
+          "status": "ok",
+          "estimate": 1.9083565459610028,
+          "log_estimate": 0.6462424245205745,
+          "log_se": 0.2709971115274604,
+          "ci95": [
+            1.1219832137846808,
+            3.2458816333156917
+          ]
+        },
+        "rd": {
+          "status": "ok",
+          "estimate": 0.06428085668384896,
+          "se": 0.024780254112487157,
+          "ci95": [
+            0.015712451095623574,
+            0.11284926227207434
+          ]
+        },
+        "fisher": {
+          "p_greater": 0.009633930830463652,
+          "p_less": 0.9953456575699505,
+          "p_two_sided": 0.01934999109651137,
+          "support": {
+            "x_min": 0,
+            "x_max": 82,
+            "n_total": 662
+          }
+        },
+        "risks": {
+          "exposed": 0.14726840855106887,
+          "control": 0.08298755186721991
+        }
+      },
+      "reference": {
+        "status": "ok",
+        "rr": 1.77458432304038,
+        "rr_ci95": [
+          1.0997254208646854,
+          2.863577998501289
+        ],
+        "or": 1.9083565459610028,
+        "rd": 0.06428085668384896,
+        "rd_ci95": [
+          0.015712451095623574,
+          0.11284926227207434
+        ],
+        "fisher_p_two_sided": 0.01934999109651137
+      },
+      "comparison": {
+        "pass": true,
+        "max_relative_error": 0,
+        "max_absolute_error": 0,
+        "max_fisher_p_absolute_difference": 1.1102230246251565e-16,
+        "failures": []
+      },
+      "declared_script_hash": "sha256:b6926bcbd36ef99136fad5f346973a2c615ced0a565df5b94ca42f842af728c6",
+      "actual_script_hash": "sha256:b6926bcbd36ef99136fad5f346973a2c615ced0a565df5b94ca42f842af728c6",
+      "declared_result_hash": "sha256:e50b851ac9d4bd8d4ad4242f8e748552ed1134474c64ebb8f3d5a29e8554f861",
+      "actual_result_hash": "sha256:e50b851ac9d4bd8d4ad4242f8e748552ed1134474c64ebb8f3d5a29e8554f861",
+      "declared_script_hash_match": true,
+      "declared_result_hash_match": true
+    },
+    "CL-0029": {
+      "source_id": "src-0040",
+      "source_status": "fetched",
+      "evidence_status": "verified",
+      "nct": "NCT01553084",
+      "text_span_verbatim": true,
+      "text_span_length": 322,
+      "span_arm_sum_consistent": true,
+      "span_counts_equal_result_input": true,
+      "span_count_method": "direct(a,b,c,d)+atRisk",
+      "counts": {
+        "a": 42,
+        "b": 379,
+        "c": 4,
+        "d": 237,
+        "n_exposed": 421,
+        "n_control": 241,
+        "n_total": 662
+      },
+      "recomputed": {
+        "rr": {
+          "status": "ok",
+          "estimate": 6.010688836104513,
+          "log_estimate": 1.7935393569717513,
+          "log_se": 0.5169959857716971,
+          "ci95": [
+            2.182008634838187,
+            16.557395652630234
+          ]
+        },
+        "or": {
+          "status": "ok",
+          "estimate": 6.565963060686016,
+          "log_estimate": 1.8818991932161826,
+          "log_se": 0.5297805729919368,
+          "ci95": [
+            2.3246008582785627,
+            18.54592402853147
+          ]
+        },
+        "rd": {
+          "status": "ok",
+          "estimate": 0.08316495993534462,
+          "se": 0.016764590759831076,
+          "ci95": [
+            0.05030696583052273,
+            0.1160229540401665
+          ]
+        },
+        "fisher": {
+          "p_greater": 0.000010786815824285428,
+          "p_less": 0.9999984701810941,
+          "p_two_sided": 0.000020388049533900353,
+          "support": {
+            "x_min": 0,
+            "x_max": 46,
+            "n_total": 662
+          }
+        },
+        "risks": {
+          "exposed": 0.0997624703087886,
+          "control": 0.016597510373443983
+        }
+      },
+      "reference": {
+        "status": "ok",
+        "rr": 6.010688836104513,
+        "rr_ci95": [
+          2.182008634838187,
+          16.557395652630234
+        ],
+        "or": 6.565963060686016,
+        "rd": 0.08316495993534462,
+        "rd_ci95": [
+          0.05030696583052273,
+          0.1160229540401665
+        ],
+        "fisher_p_two_sided": 0.00002038804953390035
+      },
+      "comparison": {
+        "pass": true,
+        "max_relative_error": 0,
+        "max_absolute_error": 0,
+        "max_fisher_p_absolute_difference": 1.1102230246251565e-16,
+        "failures": []
+      },
+      "declared_script_hash": "sha256:66faa3b9f1f34fe23ce64700e71df42da9ed3dede81d5f81511c116ed85f056c",
+      "actual_script_hash": "sha256:66faa3b9f1f34fe23ce64700e71df42da9ed3dede81d5f81511c116ed85f056c",
+      "declared_result_hash": "sha256:53145ead94feb93cd2b6012751c036c6cad35b80f60e9f64de5a3d63b7bcb108",
+      "actual_result_hash": "sha256:53145ead94feb93cd2b6012751c036c6cad35b80f60e9f64de5a3d63b7bcb108",
+      "declared_script_hash_match": true,
+      "declared_result_hash_match": true
+    },
+    "CL-0030": {
+      "source_id": "src-0041",
+      "source_status": "fetched",
+      "evidence_status": "verified",
+      "nct": "NCT01553084",
+      "text_span_verbatim": true,
+      "text_span_length": 318,
+      "span_arm_sum_consistent": true,
+      "span_counts_equal_result_input": true,
+      "span_count_method": "direct(a,b,c,d)+atRisk",
+      "counts": {
+        "a": 26,
+        "b": 395,
+        "c": 0,
+        "d": 241,
+        "n_exposed": 421,
+        "n_control": 241,
+        "n_total": 662
+      },
+      "recomputed": {
+        "rr": {
+          "status": "infinite",
+          "estimate": null,
+          "log_estimate": null,
+          "log_se": null,
+          "ci95": null
+        },
+        "or": {
+          "status": "infinite",
+          "estimate": null,
+          "log_estimate": null,
+          "log_se": null,
+          "ci95": null
+        },
+        "rd": {
+          "status": "ok",
+          "estimate": 0.06175771971496437,
+          "se": 0.01173173050503162,
+          "ci95": [
+            0.0387639504487725,
+            0.08475148898115624
+          ]
+        },
+        "fisher": {
+          "p_greater": 0.000005791415943133477,
+          "p_less": 1,
+          "p_two_sided": 0.000008876337102699936,
+          "support": {
+            "x_min": 0,
+            "x_max": 26,
+            "n_total": 662
+          }
+        },
+        "risks": {
+          "exposed": 0.06175771971496437,
+          "control": 0
+        }
+      },
+      "reference": {
+        "status": "infinite",
+        "rr": null,
+        "rr_ci95": null,
+        "or": null,
+        "rd": 0.06175771971496437,
+        "rd_ci95": [
+          0.0387639504487725,
+          0.08475148898115624
+        ],
+        "fisher_p_two_sided": 0.000008876337102699934
+      },
+      "comparison": {
+        "pass": true,
+        "max_relative_error": 0,
+        "max_absolute_error": 0,
+        "max_fisher_p_absolute_difference": 1.6940658945086007e-21,
+        "failures": []
+      },
+      "declared_script_hash": "sha256:532a79b661962faf8893715d2f441bfb7b75178409dfdbca55fcbf9066eb8e21",
+      "actual_script_hash": "sha256:532a79b661962faf8893715d2f441bfb7b75178409dfdbca55fcbf9066eb8e21",
+      "declared_result_hash": "sha256:86b48a5b6a13dfcf2f71008d55095606f711be08df7210d15f0617a69137ded7",
+      "actual_result_hash": "sha256:86b48a5b6a13dfcf2f71008d55095606f711be08df7210d15f0617a69137ded7",
+      "declared_script_hash_match": true,
+      "declared_result_hash_match": true
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "schema": "drwho.source.v1",
+  "source_id": "scout-extract-NCT01456936-nausea-patch-vs-placebo",
+  "title": "TOOL-0002 extract https://clinicaltrials.gov/api/v2/studies/NCT01456936?fields=NCTId%2CBriefTitle%2CEnrollmentCount%2CResultsSection",
+  "url": "https://clinicaltrials.gov/api/v2/studies/NCT01456936?fields=NCTId%2CBriefTitle%2CEnrollmentCount%2CResultsSection",
+  "fetched_at": "2026-11-22T07:31:44.942Z",
+  "source_status": "fetched",
+  "text": "{\"a\":199,\"atRisk\":{\"control\":2014,\"exposed\":2022},\"b\":1823,\"c\":137,\"d\":1877,\"matchedEvent\":{\"organSystem\":\"Gastrointestinal disorders\",\"term\":\"Nausea\",\"type\":\"other\"},\"matchedGroups\":{\"control\":{\"id\":\"EG003\",\"title\":\"Placebo\"},\"exposed\":{\"id\":\"EG002\",\"title\":\"NRT Patch\"}},\"provenance\":{\"fetched_at\":\"2026-11-22T07:31:44.942Z\",\"raw_sha256\":\"sha256:ec5f60924a1ac33f7ea7c939fb65053ba2044278b87f3e5467b924d2dcd051a3\",\"url\":\"https://clinicaltrials.gov/api/v2/studies/NCT01456936?fields=NCTId%2CBriefTitle%2CEnrollmentCount%2CResultsSection\"}}\n",
+  "tool_id": "TOOL-0002",
+  "tool_command": "extract",
+  "db": "ctgov",
+  "query": null,
+  "max": null,
+  "hits": 1,
+  "nct_id": "NCT01456936",
+  "tool_output_sha256": "sha256:f962821340cf811b8cad69444f8fa337174320a2c7dbb069e801ee0fc8df01b7",
+  "upstream_raw_sha256": "sha256:ec5f60924a1ac33f7ea7c939fb65053ba2044278b87f3e5467b924d2dcd051a3",
+  "wrapper_note": "Raw TOOL-0002 stdout bytes are preserved verbatim in the `text` field and in <stem>.raw.jsonl; this wrapper exists because scripts/judge.mjs requires every sources/**/*.json to carry url/fetched_at/source_status."
+}

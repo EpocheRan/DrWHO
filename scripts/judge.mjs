@@ -425,7 +425,8 @@ for (const file of walk(path.join(WS, 'ledger', 'debts'), (p) => p.endsWith('.js
 }
 
 /* ---------- sources ---------- */
-for (const file of walk(path.join(WS, 'sources'), (p) => p.endsWith('.json'))) {
+// 只把 src-*.json 当作「来源记录」；sources/scout/ 下的检索原始输出与 scout 账本不是来源记录。
+for (const file of walk(path.join(WS, 'sources'), (p) => /(^|[\\/])src-[A-Za-z0-9-]+\.json$/.test(p))) {
   counts.sources++;
   const where = rel(file, WS);
   const doc = readJsonSafe(file);

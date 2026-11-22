@@ -1,0 +1,22 @@
+{
+  "schema": "drwho.source.v1",
+  "source_id": "src-0021",
+  "title": "Genetically Informed Smoking Cessation Trial",
+  "url": "https://clinicaltrials.gov/api/v2/studies/NCT02351167?fields=NCTId%2CBriefTitle%2CEnrollmentCount%2CResultsSection",
+  "canonical_url": "https://clinicaltrials.gov/study/NCT02351167",
+  "nct_id": "NCT02351167",
+  "fetched_at": "2026-11-22T08:23:48.796Z",
+  "source_status": "fetched",
+  "retrieval": {
+    "tool_id": "TOOL-0002",
+    "level": "A_new_data",
+    "command": "node tools/sandbox/tool-0002.mjs extract --db ctgov --id NCT02351167 --event \"Nausea\" --exposed EG000 --control EG002",
+    "artifact_sha256": "sha256:f682e17372afb04cb4ecb75c40d02bd16a3d3ad3d031fd8ee70a36b80c506881",
+    "raw_response": {
+      "cache": "tools/sandbox/cache/NCT02351167.json",
+      "raw_sha256": "sha256:1b18e9876e051b70b6330235d3aa900c807598e6f9748571a3fc983473f4f0c5"
+    }
+  },
+  "access_note": "TOOL-0002 extract：事件 \"Nausea\"（唯一子串命中，Gastrointestinal disorders / other）；暴露组 EG000（Combination NRT and Counseling，atRisk 275）vs 对照组 EG002（Placebo Medicine and Counseling，atRisk 273）。a/b/c/d 直接是 TOOL-0001 的输入。",
+  "text": "{\"a\":53,\"atRisk\":{\"control\":273,\"exposed\":275},\"b\":222,\"c\":59,\"d\":214,\"matchedEvent\":{\"organSystem\":\"Gastrointestinal disorders\",\"term\":\"Nausea\",\"type\":\"other\"},\"matchedGroups\":{\"control\":{\"id\":\"EG002\",\"title\":\"Placebo Medicine and Counseling\"},\"exposed\":{\"id\":\"EG000\",\"title\":\"Combination NRT and Counseling\"}},\"provenance\":{\"fetched_at\":\"2026-11-22T08:23:48.796Z\",\"raw_sha256\":\"sha256:1b18e9876e051b70b6330235d3aa900c807598e6f9748571a3fc983473f4f0c5\",\"url\":\"https://clinicaltrials.gov/api/v2/studies/NCT02351167?fields=NCTId%2CBriefTitle%2CEnrollmentCount%2CResultsSection\"}}\n"
+}

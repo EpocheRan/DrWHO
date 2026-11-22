@@ -1,0 +1,34 @@
+{
+  "schema": "drwho.evidence_passport.v1",
+  "claim_id": "CL-0011",
+  "source_id": "src-0013",
+  "claim": "在 随机、开放标签（masking NONE）、平行 I 期口腔耐受性试验 NCT00682461（n=200） 中，尼古丁口腔薄膜 2.5 mg（Nicotine Mouth Strip，EG000，atRisk=100） 与 尼古丁含片 2.0 mg（Nicotine Lozenge，EG001，atRisk=100） 的恶心（Nausea）报告数：11/100（11.00%）vs 14/100（14.00%）。本地重算 RR=0.786（95% CI 0.375–1.646），OR=0.759（0.327–1.765），RD=−0.0300（-0.1216–0.0616），Fisher 精确双侧 p=0.670。这是经口制剂之间的头对头对比，不能当作「经口 vs 贴片」的证据。",
+  "text_span": "{\"organSystem\":\"Gastrointestinal disorders\",\"stats\":[{\"affected\":11,\"atRisk\":100,\"groupId\":\"EG000\"},{\"affected\":14,\"atRisk\":100,\"groupId\":\"EG001\"}],\"term\":\"Nausea\",\"type\":\"other\"}",
+  "locator": {
+    "url": "https://clinicaltrials.gov/study/NCT00682461",
+    "doi": null,
+    "page": null,
+    "fetched_at": "2026-11-22T07:54:29.422Z"
+  },
+  "source_type": "primary_data",
+  "reliability": "A",
+  "credibility": 2,
+  "recomputed_locally": true,
+  "recompute": {
+    "script_path": "evidence/verify-CL-0011.mjs",
+    "script_hash": "sha256:d2c401c7b9bf2e06e02013e3fedc96afe9dffae443af55e63f87e9d66016bda8",
+    "result_path": "evidence/CL-0011-result.json",
+    "result_hash": "sha256:c58e0efa1ba16339dcdfbb2d323d954fba1c121c2bec20858380f216e06e0ac7"
+  },
+  "cross_checks": [
+    "TOOL-0001 已登记；数表由 TOOL-0002 从 ClinicalTrials.gov API v2 resultsSection 提取，raw_sha256 见 sources/src-0013.json 的 access_note",
+    "a/b 取自 EG000（Mouth Strip, atRisk=100），c/d 取自 EG001（Lozenge, atRisk=100）；a+b=c+d=100",
+    "设计（RANDOMIZED/PARALLEL/masking NONE/PHASE1）由 sources/src-0014.json 的 protocolSection 锚定",
+    "text_span 写盘前用 String.includes 对 sources/src-0013.json 的 text 做逐字子串自检（构建脚本断言通过）"
+  ],
+  "contradictions": [],
+  "status": "verified",
+  "tool_id": "TOOL-0001",
+  "notes": "限制：开放标签（masking NONE）→ AE 报告可能受期望偏倚；每组仅 n=100、事件数 11 vs 14，统计功效低（按 C-0006 机械规则仍不构成 sparse：n≥20 且 RR CI 比值 4.39≤10，但解释时须说明功效有限）；两种经口剂型的剂量不同（2.5 mg vs 2.0 mg），非等剂量对比。",
+  "sparse_underpowered": false
+}

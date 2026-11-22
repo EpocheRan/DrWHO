@@ -1,0 +1,35 @@
+{
+  "schema": "drwho.evidence_passport.v1",
+  "claim_id": "CL-0030",
+  "source_id": "src-0041",
+  "claim": "在 NCT01553084（allocation=RANDOMIZED、interventionModel=PARALLEL、masking=SINGLE（仅参与者）、PHASE4、n=1086）中，联合 NRT 臂（EG001：尼古丁贴 + 尼古丁含片）vs 单贴片臂（EG000：仅尼古丁贴）的打嗝（Hiccups）报告数：26/421（6.18%）vs 0/241（0%）。零单元格（对照组 c=0）：TOOL-0001 记 RR status=\"infinite\"（estimate=null，estimate_label=\"Infinity\"，flags zero_cell_c/rr_infinite），OR 同为 Infinity，未做 0.5 连续性校正；RD=6.18pp（95% CI 3.88–8.48pp）仍有限，Fisher 精确双侧 p=8.876e-6。按 C-0006 规则（单臂 n=241/421≥20 且 RR CI 不存在）sparse_underpowered=false；但 TOOL-0001 的 zero_cell_c 与 sparse_cells_lt5 flag 如实在此记录。",
+  "text_span": "{\"a\":26,\"atRisk\":{\"control\":241,\"exposed\":421},\"b\":395,\"c\":0,\"d\":241,\"matchedEvent\":{\"organSystem\":\"Gastrointestinal disorders\",\"term\":\"Hiccups\",\"type\":\"other\"},\"matchedGroups\":{\"control\":{\"id\":\"EG000\",\"title\":\"Effectiveness of Nicotine Patch Only\"},\"exposed\":{\"id\":\"EG001\",\"title\":\"Effectiveness of Combination NRT\"}}",
+  "locator": {
+    "url": "https://clinicaltrials.gov/api/v2/studies/NCT01553084?fields=NCTId%2CBriefTitle%2CEnrollmentCount%2CResultsSection",
+    "doi": null,
+    "page": null,
+    "fetched_at": "2026-11-22T08:43:17.756Z"
+  },
+  "source_type": "primary_data",
+  "reliability": "A",
+  "credibility": 2,
+  "recomputed_locally": true,
+  "recompute": {
+    "script_path": "evidence/verify-CL-0030.mjs",
+    "script_hash": "sha256:532a79b661962faf8893715d2f441bfb7b75178409dfdbca55fcbf9066eb8e21",
+    "result_path": "evidence/CL-0030-result.json",
+    "result_hash": "sha256:86b48a5b6a13dfcf2f71008d55095606f711be08df7210d15f0617a69137ded7"
+  },
+  "cross_checks": [
+    "2×2 计数由 TOOL-0002 extract 从 ClinicalTrials.gov API v2 resultsSection 提取（sources/src-0041.json；raw_sha256=sha256:b58afc539842cfaba00063ab73641a6f6134945874216f38ec13667786024cdd），统计量由 TOOL-0001 重算（evidence/CL-0030-result.json）；两工具均已登记。",
+    "a/b = EG001 26/421；c/d = EG000 0/241；a+b=421、c+d=241 与事件级 atRisk 一致。",
+    "零单元格处理按 TOOL-0001 硬规则：c=0 → RR/OR = Infinity（estimate=null + label=\"Infinity\" + flags），绝不静默写 0，也不做连续校正；RD 仍有限（+6.18pp，95% CI 3.88–8.48pp），Fisher p=8.876e-6。结果文件是工具原样输出，未手改。",
+    "text_span 写盘前用 String.includes 对 sources/src-0041.json 的 text 做逐字子串自检；span 含 a/b/c/d（含 c=0）、atRisk、matchedEvent、matchedGroups。",
+    "暴露定义：EG001 = 贴片 + 含片（加经口），EG000 = 仅贴片；不是纯经口 vs 纯经皮（设计事实见 sources/src-0042.json）。"
+  ],
+  "contradictions": [],
+  "status": "verified",
+  "tool_id": "TOOL-0001",
+  "notes": "【零单元格（关键）】对照组 hiccups 0/241，暴露组 26/421。按 TOOL-0001 的零单元格硬规则，RR/OR 记为 Infinity（estimate=null、estimate_label=\"Infinity\"、flags [\"zero_cell_c\",\"rr_infinite\"]），不允许静默写成 0，也不允许偷偷做 0.5 连续性校正；RD +6.18pp（3.88–8.48pp）与 Fisher 精确 p 仍可用。分母为 0 使 RR 的 CI 不存在，因此 C-0006 的「CI 上下限比值」规则不适用；单臂 n≥20 → sparse_underpowered=false，但 zero_cell_c 与 sparse_cells_lt5 必须如实记录，不能把该行当作精确效应量。【暴露定义】「单贴片 → 贴片+含片（加经口含片）」，不是纯经口 vs 纯经皮；打嗝是含片/吞咽空气相关症状的经典信号，支持额外经口暴露方向（与 CL-0024/CL-0025 同向），但不分离局部经口暴露 vs 总全身尼古丁剂量。【设计】masking=SINGLE（仅参与者），报告偏倚不受控；无安慰剂臂。",
+  "sparse_underpowered": false
+}

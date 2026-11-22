@@ -1,0 +1,1 @@
+{"cache_path":"cache/query-4dd99ab5f4d07852.json","command":"search-epmc","fetched_at":"2026-11-22T07:36:03.364Z","raw_sha256":"sha256:c832ede1eb43785a86c148cd1712f08d9906d2f5e1455578a488e628dc14afd9","url":"https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=%22nicotine+lozenge%22+AND+%22dyspepsia%22&format=json&pageSize=30"}

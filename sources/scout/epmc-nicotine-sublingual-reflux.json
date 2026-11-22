@@ -1,0 +1,18 @@
+{
+  "schema": "drwho.source.v1",
+  "source_id": "scout-epmc-nicotine-sublingual-reflux",
+  "title": "TOOL-0002 epmc search: \"nicotine sublingual\" AND \"reflux\" (returned 3)",
+  "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=%22nicotine+sublingual%22+AND+%22reflux%22&format=json&pageSize=30",
+  "fetched_at": "2026-11-22T07:45:24.947Z",
+  "source_status": "fetched",
+  "text": "[{\"doi\":\"10.4103/0973-1075.132655\",\"isOpenAccess\":true,\"pmcid\":\"PMC4130008\",\"pmid\":\"25125877\",\"title\":\"Nicotine replacement therapy for palliation of nicotine abstinence syndrome- is it worth?\",\"year\":2014},{\"doi\":\"10.1155/2021/5905357\",\"isOpenAccess\":true,\"pmcid\":\"PMC8683172\",\"pmid\":\"34925509\",\"title\":\"Tobacco Smoking and Liver <i>Cancer</i> Risk: Potential Avenues for Carcinogenesis.\",\"year\":2021},{\"doi\":\"10.1002/14651858.cd011823.pub2\",\"isOpenAccess\":false,\"pmcid\":\"PMC6483659\",\"pmid\":\"28884473\",\"title\":\"Pharmacotherapy for smoking cessation: effects by subgroup defined by genetically informed biomarkers.\",\"year\":2017}]\n",
+  "tool_id": "TOOL-0002",
+  "tool_command": "search",
+  "db": "epmc",
+  "query": "\"nicotine sublingual\" AND \"reflux\"",
+  "max": 30,
+  "hits": 3,
+  "cache_key": "query-38a368da87455273",
+  "tool_output_sha256": "sha256:729409ed16e4b951c64acbb657e4a4f7eeeef34e0d7b58b0176fb5b309cca36e",
+  "wrapper_note": "Raw TOOL-0002 stdout bytes are preserved verbatim in the `text` field and in <stem>.raw.jsonl; this wrapper exists because scripts/judge.mjs requires every sources/**/*.json to carry url/fetched_at/source_status."
+}

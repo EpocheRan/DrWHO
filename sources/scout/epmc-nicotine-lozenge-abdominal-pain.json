@@ -1,0 +1,18 @@
+{
+  "schema": "drwho.source.v1",
+  "source_id": "scout-epmc-nicotine-lozenge-abdominal-pain",
+  "title": "TOOL-0002 epmc search: \"nicotine lozenge\" AND \"abdominal pain\" (returned 11)",
+  "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=%22nicotine+lozenge%22+AND+%22abdominal+pain%22&format=json&pageSize=30",
+  "fetched_at": "2026-11-22T07:36:19.893Z",
+  "source_status": "fetched",
+  "text": "[{\"doi\":\"10.3389/fmed.2026.1900012\",\"isOpenAccess\":true,\"pmcid\":\"PMC13613496\",\"pmid\":\"42799081\",\"title\":\"Suspected nicotine-induced acute urticaria following excessive use of smoking cessation lozenges: a case report.\",\"year\":2026},{\"doi\":\"10.1007/s40263-026-01334-4\",\"isOpenAccess\":true,\"pmcid\":\"PMC13668960\",\"pmid\":\"42776462\",\"title\":\"Approved Medications for Substance Use Disorders: An Umbrella Review of Systematic Reviews and Completed Phase 3 Randomized Controlled Trials.\",\"year\":2026},{\"doi\":\"10.1001/jamanetworkopen.2024.18120\",\"isOpenAccess\":true,\"pmcid\":\"PMC11211956\",\"pmid\":\"38935378\",\"title\":\"Varenicline and Nicotine Replacement Therapy for Smokers Admitted to Hospitals: A Randomized Clinical Trial.\",\"year\":2024},{\"doi\":\"10.1001/archgenpsychiatry.2009.142\",\"isOpenAccess\":false,\"pmcid\":\"PMC2933113\",\"pmid\":\"19884613\",\"title\":\"A randomized placebo-controlled clinical trial of 5 smoking cessation pharmacotherapies.\",\"year\":2009},{\"doi\":\"10.12816/0048737\",\"isOpenAccess\":false,\"pmcid\":\"PMC5003586\",\"pmid\":\"27610066\",\"title\":\"Nicotine Replacement Therapy: An Overview.\",\"year\":2016},{\"doi\":\"10.1007/s12325-018-0752-7\",\"isOpenAccess\":true,\"pmcid\":\"PMC6096963\",\"pmid\":\"30027479\",\"title\":\"A Single-Dose, Crossover-Design Bioequivalence Study Comparing Two Nicotine Gum Formulations in Healthy Subjects.\",\"year\":2018},{\"doi\":\"10.1016/s0377-1237(08)80107-4\",\"isOpenAccess\":false,\"pmcid\":\"PMC4921594\",\"pmid\":\"27408159\",\"title\":\"Therapy for Cessation of Smoking.\",\"year\":2008},{\"doi\":\"10.1136/bmj.c6549\",\"isOpenAccess\":true,\"pmcid\":\"PMC2997603\",\"pmid\":\"21134997\",\"title\":\"Stopping smokeless tobacco with varenicline: randomised double blind placebo controlled trial.\",\"year\":2010},{\"doi\":\"10.1007/s11606-017-4028-8\",\"isOpenAccess\":true,\"pmcid\":\"PMC5391321\",\"pmid\":\"28397154\",\"title\":\"Abstracts from the 2017 Society of General Internal Medicine Annual Meeting.\",\"year\":2017},{\"doi\":\"10.5935/abc.20190204\",\"isOpenAccess\":true,\"pmcid\":\"PMC7020870\",\"pmid\":\"31691761\",\"title\":\"Updated Cardiovascular Prevention Guideline of the Brazilian Society of Cardiology - 2019.\",\"year\":2019},{\"doi\":\"10.1002/14651858.cd006103.pub7\",\"isOpenAccess\":false,\"pmcid\":\"PMC6464943\",\"pmid\":\"27158893\",\"title\":\"Nicotine receptor partial agonists for smoking cessation.\",\"year\":2016}]\n",
+  "tool_id": "TOOL-0002",
+  "tool_command": "search",
+  "db": "epmc",
+  "query": "\"nicotine lozenge\" AND \"abdominal pain\"",
+  "max": 30,
+  "hits": 11,
+  "cache_key": "query-59ae9fb0a5c740d0",
+  "tool_output_sha256": "sha256:7d4b2df317849037f176357681096599f2a10a2a45ffdcca5db4a6513e576b94",
+  "wrapper_note": "Raw TOOL-0002 stdout bytes are preserved verbatim in the `text` field and in <stem>.raw.jsonl; this wrapper exists because scripts/judge.mjs requires every sources/**/*.json to carry url/fetched_at/source_status."
+}

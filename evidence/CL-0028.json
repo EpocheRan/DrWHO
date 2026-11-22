@@ -1,0 +1,35 @@
+{
+  "schema": "drwho.evidence_passport.v1",
+  "claim_id": "CL-0028",
+  "source_id": "src-0039",
+  "claim": "在 NCT01553084（A Comparative Effectiveness & Long Term Health Study in Wisconsin Smokers；allocation=RANDOMIZED、interventionModel=PARALLEL、masking=SINGLE（仅参与者）、PHASE4、实际入组 1086）中，同一试验内联合 NRT 臂（EG001：尼古丁贴 + 尼古丁含片，即「单贴片再加经口含片」）vs 单贴片臂（EG000：仅尼古丁贴）的恶心（Nausea）报告数：62/421（14.73%）vs 20/241（8.30%）。本地重算 RR=1.7746（95% CI 1.0997–2.8636），OR=1.9084（1.1220–3.2459），RD=6.43pp（95% CI 1.57–11.28pp），Fisher 精确双侧 p=1.935e-2。RR 95% CI 上下限比值 2.6039 < 10 且单臂 n=421/241 ≥ 20，sparse_underpowered=false。注意：暴露差异是「加含片（加经口）」，不是纯经口 vs 纯经皮。",
+  "text_span": "{\"a\":62,\"atRisk\":{\"control\":241,\"exposed\":421},\"b\":359,\"c\":20,\"d\":221,\"matchedEvent\":{\"organSystem\":\"Gastrointestinal disorders\",\"term\":\"Nausea\",\"type\":\"other\"},\"matchedGroups\":{\"control\":{\"id\":\"EG000\",\"title\":\"Effectiveness of Nicotine Patch Only\"},\"exposed\":{\"id\":\"EG001\",\"title\":\"Effectiveness of Combination NRT\"}}",
+  "locator": {
+    "url": "https://clinicaltrials.gov/api/v2/studies/NCT01553084?fields=NCTId%2CBriefTitle%2CEnrollmentCount%2CResultsSection",
+    "doi": null,
+    "page": null,
+    "fetched_at": "2026-11-22T08:43:16.687Z"
+  },
+  "source_type": "primary_data",
+  "reliability": "A",
+  "credibility": 2,
+  "recomputed_locally": true,
+  "recompute": {
+    "script_path": "evidence/verify-CL-0028.mjs",
+    "script_hash": "sha256:b6926bcbd36ef99136fad5f346973a2c615ced0a565df5b94ca42f842af728c6",
+    "result_path": "evidence/CL-0028-result.json",
+    "result_hash": "sha256:e50b851ac9d4bd8d4ad4242f8e748552ed1134474c64ebb8f3d5a29e8554f861"
+  },
+  "cross_checks": [
+    "2×2 计数由 TOOL-0002 extract 从 ClinicalTrials.gov API v2 resultsSection 直接提取（sources/src-0039.json；raw_sha256=sha256:b58afc539842cfaba00063ab73641a6f6134945874216f38ec13667786024cdd），统计量由 TOOL-0001 重算（evidence/CL-0028-result.json）；两工具均已登记。",
+    "a/b = EG001 affected/atRisk = 62/421；c/d = EG000 20/241；a+b=421、c+d=241 与事件级 atRisk 一致。",
+    "text_span 写盘前用 String.includes 对 sources/src-0039.json 的 text 做逐字子串自检；span 含 a/b/c/d、atRisk、matchedEvent、matchedGroups（不含 provenance）。",
+    "臂身份由 eventGroups title 锚定：EG001=\"Effectiveness of Combination NRT\"、EG000=\"Effectiveness of Nicotine Patch Only\"；设计事实由 sources/src-0042.json 的 protocolSection 锚定（armGroups 与 intervention descriptions：Combination NRT 同时给 nicotine lozenge + nicotine patch，Patch only 只给 patch）。",
+    "方向与范围提示：本对比的暴露是「贴片基础上加含片（加经口尼古丁）」，不是「纯经口 vs 纯经皮」；它支持「额外经口剂量抬高恶心风险」的方向（与 CL-0024 同向），但不能单独分离「局部经口暴露」与「总全身尼古丁剂量更高」；无 cotinine/血清尼古丁匹配数据。"
+  ],
+  "contradictions": [],
+  "status": "verified",
+  "tool_id": "TOOL-0001",
+  "notes": "【暴露定义（关键）】EG001 = 尼古丁贴 + 尼古丁含片（2mg/4mg 按晨起吸烟潜伏期），EG000 = 仅尼古丁贴（8 周 21mg → 2 周 14mg → 2 周 7mg）。因此暴露差异是「单贴片 → 贴片+含片（加经口）」，不是「纯经口 vs 纯经皮」；不要把它写成 oral-only vs transdermal-only。【设计】同试验随机化（RANDOMIZED/PARALLEL，n=1086），但 masking=SINGLE（仅参与者盲），照护者/研究者未盲 → 自报 AE 的检测/报告偏倚不受控（direction 检查的已知弱点）。EG002 伐尼克兰臂未用（阳性对照，且有自身胃肠毒性）。【方向关系】与 EAGLES（CL-0009）无关（不同对比）；与 CL-0024（同试验含片 vs 贴片，nausea RR 1.774）方向一致，属对 H-0002/H-0005 的同向支持而非对 EAGLES 的补充。【局限】无安慰剂臂、自报 AE、无 cotinine 匹配、单一登记库快照。【稀疏】CI 比值 2.604、单臂 n≥20 → sparse_underpowered=false。",
+  "sparse_underpowered": false
+}

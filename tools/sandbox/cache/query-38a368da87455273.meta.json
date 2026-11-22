@@ -1,0 +1,1 @@
+{"cache_path":"cache/query-38a368da87455273.json","command":"search-epmc","fetched_at":"2026-11-22T07:45:24.947Z","raw_sha256":"sha256:c8eaf093f149176dbd36d77ec2c9074716c1340c68b3507fb6107ea0a17f169d","url":"https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=%22nicotine+sublingual%22+AND+%22reflux%22&format=json&pageSize=30"}

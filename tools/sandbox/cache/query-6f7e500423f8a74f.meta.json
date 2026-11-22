@@ -1,0 +1,1 @@
+{"cache_path":"cache/query-6f7e500423f8a74f.json","command":"search-epmc","fetched_at":"2026-11-22T07:46:15.910Z","raw_sha256":"sha256:6840bff396a2936a694bee372d692eaf51a878579efd42ea52188880b97980ff","url":"https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=%22oral+nicotine%22+AND+%22vomiting%22&format=json&pageSize=30"}

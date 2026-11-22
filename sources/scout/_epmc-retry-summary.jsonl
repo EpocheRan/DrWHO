@@ -1,0 +1,66 @@
+[
+  {
+    "name": "epmc-snus-dyspepsia",
+    "query": "\"snus\" AND \"dyspepsia\"",
+    "max": 30,
+    "out": "sources/scout/epmc-snus-dyspepsia.json",
+    "hits": 21,
+    "error": null
+  },
+  {
+    "name": "epmc-snus-abdominal-pain",
+    "query": "\"snus\" AND \"abdominal pain\"",
+    "max": 30,
+    "out": "sources/scout/epmc-snus-abdominal-pain.json",
+    "hits": 29,
+    "error": null
+  },
+  {
+    "name": "epmc-snus-vomiting",
+    "query": "\"snus\" AND \"vomiting\"",
+    "max": 30,
+    "out": "sources/scout/epmc-snus-vomiting.json",
+    "hits": 30,
+    "error": null
+  },
+  {
+    "name": "epmc-snus-reflux",
+    "query": "\"snus\" AND \"reflux\"",
+    "max": 30,
+    "out": "sources/scout/epmc-snus-reflux.json",
+    "hits": 30,
+    "error": null
+  },
+  {
+    "name": "epmc-snus-heartburn",
+    "query": "\"snus\" AND \"heartburn\"",
+    "max": 30,
+    "out": "sources/scout/epmc-snus-heartburn.json",
+    "hits": 25,
+    "error": null
+  },
+  {
+    "name": "epmc-snow-nrt-gi-adverse",
+    "query": "\"nicotine replacement\" AND \"gastrointestinal\" AND \"adverse\"",
+    "max": 100,
+    "out": "sources/scout/epmc-snow-nrt-gi-adverse.json",
+    "hits": 100,
+    "error": null
+  },
+  {
+    "name": "epmc-snow-smokeless-ulcer-cohort",
+    "query": "\"smokeless tobacco\" AND \"peptic ulcer\"",
+    "max": 60,
+    "out": "sources/scout/epmc-snow-smokeless-ulcer-cohort.json",
+    "hits": 60,
+    "error": null
+  },
+  {
+    "name": "epmc-snow-oral-nicotine-upper-gi",
+    "query": "\"oral nicotine\" AND \"gastrointestinal\"",
+    "max": 60,
+    "out": "sources/scout/epmc-snow-oral-nicotine-upper-gi.json",
+    "hits": 60,
+    "error": null
+  }
+]

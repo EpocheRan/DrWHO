@@ -1,0 +1,25 @@
+{
+  "schema": "drwho.evidence_passport.v1",
+  "claim_id": "CL-0017",
+  "source_id": "src-0018",
+  "claim": "交叉设计随机试验（PMID 23015605 / PMC3467658，200 名吸烟者，随机交叉比较 2 mg 尼古丁口腔喷雾 vs 2 mg 与 4 mg 尼古丁含片）报告的治疗期不良事件按「报告人数」计：恶心 29（喷雾 2 mg）/ 4（含片 2 mg）/ 15（含片 4 mg）。该研究是同一批受试者的交叉设计，且全文未按臂给出独立分母，无法构造可重算的独立 2×2，故只记 hypothesis，不签 verified。",
+  "text_span": "<p>A total of 414 treatment-emergent adverse events were reported during the study. Of these, 340 adverse events were classified as possibly related to one of the study treatments, with 183, 68 and 89 adverse events possibly related to mouth spray 2 mg, lozenge 2 mg and lozenge 4 mg, respectively. The types of adverse event reported with the mouth spray were similar to those reported with the lozenge, and no unexpected adverse events occurred with the spray. The majority of treatment-related adverse events were either mild (74%) or moderate (25%). Overall, the most common adverse events for mouth spray 2 mg, lozenge 2 mg and lozenge 4 mg (number of subjects reporting) were hiccups (29, 2, 6), nausea (29, 4, 15), throat irritation (21, 11, 13), dyspepsia (18, 4, 9) and salivary hypersecretion (9, 1, 2).</p>",
+  "locator": {
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3467658/",
+    "doi": "10.1136/bmjopen-2012-001618",
+    "page": null,
+    "fetched_at": "2026-11-22T15:56:42+08:00"
+  },
+  "source_type": "primary_text",
+  "reliability": "B",
+  "credibility": 3,
+  "recomputed_locally": false,
+  "cross_checks": [
+    "全文已抓取并存入 sources/src-0018.json（source_status=fetched，text 为逐字摘录）",
+    "定位不到可重算的独立 2×2 计数，按 AGENTS.md 铁律 3 与 T-0028 规则停在 hypothesis，不伪造 recompute",
+    "text_span 写盘前用 String.includes 对对应 sources 原文做逐字子串自检（构建脚本断言通过）"
+  ],
+  "contradictions": [],
+  "status": "hypothesis",
+  "notes": "交叉设计 + 缺分母 → 不能当独立 2×2；只能作为「经口喷雾的恶心报告数高于含片」的方向性线索。依据 AGENTS.md 铁律 3 与 T-0028「只有拿到 2×2 计数才签 verified」停在 hypothesis。"
+}

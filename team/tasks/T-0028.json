@@ -4,7 +4,7 @@
   "type": "experiment",
   "summary": "用 TOOL-0002 抓大样本纯 NRT / 经口 / Snus 一手 2×2，TOOL-0001 重算，签发 CL-0009+ 护照",
   "owner_role": "Experimenter",
-  "state": "pending",
+  "state": "done",
   "input_artifacts": [],
   "output_artifacts": [
     "sources/src-0009.json",
@@ -13,7 +13,7 @@
   "acceptance": {
     "kind": "deterministic",
     "spec": "node scripts/judge.mjs exit 0；红线见 C-0006 与 summary",
-    "verdict": "pending"
+    "verdict": "pass"
   },
   "blocked_by": [
     "T-0027"
@@ -27,5 +27,11 @@
     "wall_clock_s": 7200,
     "tool_calls": 120
   },
-  "rejections": []
+  "rejections": [],
+  "result": {
+    "verified": 8,
+    "hypothesis": 2,
+    "sources": "src-0009..0019",
+    "core": "CL-0009 EAGLES patch vs placebo nausea RR 1.447 p=0.0005 non-sparse"
+  }
 }

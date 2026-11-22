@@ -1,0 +1,1 @@
+{"cache_path":"cache/NCT01314001.json","command":"extract","fetched_at":"2026-11-22T08:43:31.014Z","raw_sha256":"sha256:cabb1a5fdc15416ca9b6f1ac17a7fd977066cd3201298d2f40bf5392dabb9617","url":"https://clinicaltrials.gov/api/v2/studies/NCT01314001?fields=NCTId%2CBriefTitle%2CEnrollmentCount%2CResultsSection"}

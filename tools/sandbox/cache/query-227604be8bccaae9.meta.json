@@ -1,0 +1,1 @@
+{"cache_path":"cache/query-227604be8bccaae9.json","command":"search-epmc","fetched_at":"2026-11-22T07:47:16.719Z","raw_sha256":"sha256:46d2abc8452681403b1e1944336215e43af9443f7e19223342206b15e060a430","url":"https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=%22nicotine+gum%22+AND+%22nicotine+patch%22+AND+%22randomised%22&format=json&pageSize=30"}

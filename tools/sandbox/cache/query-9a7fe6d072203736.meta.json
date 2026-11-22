@@ -1,0 +1,1 @@
+{"cache_path":"cache/query-9a7fe6d072203736.json","command":"search-epmc","fetched_at":"2026-11-22T07:47:13.474Z","raw_sha256":"sha256:c954908cd15f52c2b4d45c07e54480e3e252283050a36273c441cb235258b86e","url":"https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=%22nicotine+sublingual%22+AND+%22nausea%22&format=json&pageSize=30"}

@@ -4,7 +4,7 @@
   "type": "tool",
   "summary": "TOOL-0002 三关校准与最终工具卡",
   "owner_role": "Calibrator",
-  "state": "pending",
+  "state": "done",
   "input_artifacts": [],
   "output_artifacts": [
     "tools/calibration/TOOL-0002-report.json",
@@ -13,7 +13,7 @@
   "acceptance": {
     "kind": "deterministic",
     "spec": "node scripts/judge.mjs exit 0；红线见 C-0006 与 summary",
-    "verdict": "pending"
+    "verdict": "pass"
   },
   "blocked_by": [
     "T-0025"
@@ -26,5 +26,10 @@
     "wall_clock_s": 7200,
     "tool_calls": 120
   },
-  "rejections": []
+  "rejections": [],
+  "result": {
+    "gates": "known 18/18, metamorphic 7/7, cross 66/66",
+    "max_diff": 0,
+    "card": "tools/calibration/TOOL-0002-card.json"
+  }
 }

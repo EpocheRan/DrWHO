@@ -1,0 +1,1 @@
+{"cache_path":"cache/query-c17e85dda6bbae6d.json","command":"search-epmc","fetched_at":"2026-11-22T07:38:51.013Z","raw_sha256":"sha256:ba774f8702e2cd9999ad7274d3cee89443b212f5fe338593f8cd15f324c2a117","url":"https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=%22nicotine+replacement%22+AND+%22network+meta-analysis%22+AND+%22adverse%22&format=json&pageSize=60"}

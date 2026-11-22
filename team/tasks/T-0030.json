@@ -4,7 +4,7 @@
   "type": "map",
   "summary": "更新/新增裂缝（含二期新数据带来的冲突）",
   "owner_role": "MapKeeper",
-  "state": "pending",
+  "state": "done",
   "input_artifacts": [],
   "output_artifacts": [
     "map/cracks/CR-0005.json"
@@ -12,7 +12,7 @@
   "acceptance": {
     "kind": "deterministic",
     "spec": "node scripts/judge.mjs exit 0；红线见 C-0006 与 summary",
-    "verdict": "pending"
+    "verdict": "pass"
   },
   "blocked_by": [
     "T-0028"
@@ -25,5 +25,13 @@
     "wall_clock_s": 7200,
     "tool_calls": 120
   },
-  "rejections": []
+  "rejections": [],
+  "result": {
+    "cracks": 7,
+    "new": [
+      "CR-0005",
+      "CR-0006",
+      "CR-0007"
+    ]
+  }
 }

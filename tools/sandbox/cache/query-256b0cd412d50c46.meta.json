@@ -1,0 +1,1 @@
+{"cache_path":"cache/query-256b0cd412d50c46.json","command":"search-epmc","fetched_at":"2026-11-22T07:46:32.128Z","raw_sha256":"sha256:9713d3dcaa1d2bda08304f7bf054585b1a3768e1be3c998803baaa34df8f1a8c","url":"https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=%22oral+nicotine%22+AND+%22heartburn%22&format=json&pageSize=30"}

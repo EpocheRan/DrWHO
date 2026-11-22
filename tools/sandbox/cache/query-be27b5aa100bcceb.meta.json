@@ -1,0 +1,1 @@
+{"cache_path":"cache/query-be27b5aa100bcceb.json","command":"search-epmc","fetched_at":"2026-11-22T07:48:34.422Z","raw_sha256":"sha256:ab32ec03234d6f2f6429b461f866272ab3ce59beb05b2af1bfdf0b6a59cb9302","url":"https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=%22smokeless+tobacco%22+AND+%22peptic+ulcer%22&format=json&pageSize=60"}

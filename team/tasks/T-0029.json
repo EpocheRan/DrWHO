@@ -4,7 +4,7 @@
   "type": "abduce",
   "summary": "细化竞争假说（更新证伪条件与 support_refs，新 hash）",
   "owner_role": "Abducer",
-  "state": "pending",
+  "state": "done",
   "input_artifacts": [],
   "output_artifacts": [
     "hypotheses/H-0001.json",
@@ -15,7 +15,7 @@
   "acceptance": {
     "kind": "deterministic",
     "spec": "node scripts/judge.mjs exit 0；红线见 C-0006 与 summary",
-    "verdict": "pending"
+    "verdict": "pass"
   },
   "blocked_by": [
     "T-0028"
@@ -28,5 +28,10 @@
     "wall_clock_s": 7200,
     "tool_calls": 120
   },
-  "rejections": []
+  "rejections": [],
+  "result": {
+    "hypotheses": 5,
+    "new": "H-0005 dose-response",
+    "falsifier_hashes": "6/6 recomputed"
+  }
 }

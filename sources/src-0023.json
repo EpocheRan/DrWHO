@@ -1,0 +1,22 @@
+{
+  "schema": "drwho.source.v1",
+  "source_id": "src-0023",
+  "title": "Nicotine Lozenges for Treatment of Smokeless Tobacco Addiction",
+  "url": "https://clinicaltrials.gov/api/v2/studies/NCT00392379?fields=NCTId%2CBriefTitle%2CEnrollmentCount%2CResultsSection",
+  "canonical_url": "https://clinicaltrials.gov/study/NCT00392379",
+  "nct_id": "NCT00392379",
+  "fetched_at": "2026-11-22T08:23:21.463Z",
+  "source_status": "fetched",
+  "retrieval": {
+    "tool_id": "TOOL-0002",
+    "level": "A_new_data",
+    "command": "node tools/sandbox/tool-0002.mjs study --db ctgov --id NCT00392379",
+    "artifact_sha256": "sha256:7c132a4580711e55bd7715dfa2d9f69dad5963e3ea98a6528844be7d89e93ae9",
+    "raw_response": {
+      "cache": "tools/sandbox/cache/NCT00392379.json",
+      "raw_sha256": "sha256:e282c6b558f6d0843b732b270ed025f0d567365cf22f36d0080aaaf3c5c442ab"
+    }
+  },
+  "access_note": "TOOL-0002 独立重抓：groups = EG000 Nicotine Lozenge（4 mg，3 个月）/ EG001 Placebo Nicotine Lozenge；resultsSection 仅发布 3 个 other AE（Reflux / Sleep disturbance / Headache），无 serious 表。",
+  "text": "{\"adverseEvents\":[{\"organSystem\":\"Gastrointestinal disorders\",\"stats\":[{\"affected\":15,\"atRisk\":136,\"groupId\":\"EG000\"},{\"affected\":1,\"atRisk\":134,\"groupId\":\"EG001\"}],\"term\":\"Reflux\",\"type\":\"other\"},{\"organSystem\":\"Nervous system disorders\",\"stats\":[{\"affected\":8,\"atRisk\":136,\"groupId\":\"EG000\"},{\"affected\":9,\"atRisk\":134,\"groupId\":\"EG001\"}],\"term\":\"Sleep disturbance\",\"type\":\"other\"},{\"organSystem\":\"Nervous system disorders\",\"stats\":[{\"affected\":10,\"atRisk\":136,\"groupId\":\"EG000\"},{\"affected\":7,\"atRisk\":134,\"groupId\":\"EG001\"}],\"term\":\"Headache\",\"type\":\"other\"}],\"enrollment\":270,\"groups\":[{\"id\":\"EG000\",\"title\":\"Nicotine Lozenge\"},{\"id\":\"EG001\",\"title\":\"Placebo Nicotine Lozenge\"}],\"nct\":\"NCT00392379\",\"outcomes\":[{\"groups\":[{\"id\":\"OG000\",\"title\":\"Nicotine Lozenge\"},{\"id\":\"OG001\",\"title\":\"Placebo Nicotine Lozenge\"}],\"measurements\":[{\"categoryTitle\":null,\"classTitle\":null,\"groupId\":\"OG000\",\"value\":\"65\"},{\"categoryTitle\":null,\"classTitle\":null,\"groupId\":\"OG001\",\"value\":\"41\"}],\"title\":\"Prolonged Smokeless Tobacco Abstinence at 3 Months\",\"units\":\"Participants\"},{\"groups\":[{\"id\":\"OG000\",\"title\":\"Nicotine Lozenge\"},{\"id\":\"OG001\",\"title\":\"Placebo Nicotine Lozenge\"}],\"measurements\":[{\"categoryTitle\":null,\"classTitle\":null,\"groupId\":\"OG000\",\"value\":\"60\"},{\"categoryTitle\":null,\"classTitle\":null,\"groupId\":\"OG001\",\"value\":\"39\"}],\"title\":\"Self-reported Point Prevalence All Tobacco Abstinence at 3 Months\",\"units\":\"Participants\"},{\"groups\":[{\"id\":\"OG000\",\"title\":\"Nicotine Lozenge\"},{\"id\":\"OG001\",\"title\":\"Placebo Nicotine Lozenge\"}],\"measurements\":[{\"categoryTitle\":null,\"classTitle\":null,\"groupId\":\"OG000\",\"value\":\"41\"},{\"categoryTitle\":null,\"classTitle\":null,\"groupId\":\"OG001\",\"value\":\"31\"}],\"title\":\"Prolonged Smokeless Tobacco Abstinence at 6 Months\",\"units\":\"Participants\"}],\"provenance\":{\"fetched_at\":\"2026-11-22T08:23:21.463Z\",\"raw_sha256\":\"sha256:e282c6b558f6d0843b732b270ed025f0d567365cf22f36d0080aaaf3c5c442ab\",\"url\":\"https://clinicaltrials.gov/api/v2/studies/NCT00392379?fields=NCTId%2CBriefTitle%2CEnrollmentCount%2CResultsSection\"},\"title\":\"Nicotine Lozenges for Treatment of Smokeless Tobacco Addiction\"}\n"
+}

@@ -1,0 +1,5 @@
+{"studies":[
+{"protocolSection":{"identificationModule":{"nctId":"NCT03878316","briefTitle":"Intranasal Oxytocin for the Treatment of Alcohol Use Disorder"},"statusModule":{"overallStatus":"COMPLETED"},"designModule":{"enrollmentInfo":{"count":100}}},"hasResults":true},
+{"protocolSection":{"identificationModule":{"nctId":"NCT03398876","briefTitle":"A Study to Assess the Nicotine Pharmacokinetics, Tolerability and Safety With a New Oral Nicotine Replacement Product in Healthy Japanese Smokers"},"statusModule":{"overallStatus":"COMPLETED"},"designModule":{"enrollmentInfo":{"count":24}}},"hasResults":false},
+{"protocolSection":{"identificationModule":{"nctId":"NCT03051256","briefTitle":"Safety, Tolerability, PK Profile, and Symptom Response of a 7-Day Dosing With 25 mg or 50 mg Daily of REL-1017 in MDD"},"statusModule":{"overallStatus":"COMPLETED"},"designModule":{"enrollmentInfo":{"count":62}}},"hasResults":true}
+]}

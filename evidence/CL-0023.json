@@ -1,0 +1,36 @@
+{
+  "schema": "drwho.evidence_passport.v1",
+  "claim_id": "CL-0023",
+  "source_id": "src-0027",
+  "claim": "在 NCT01506908（Provoked Craving Assessment；随机、平行、双盲（DOUBLE：participant / investigator）、phase 2、实际入组 323）中，4 mg 尼古丁 polacrilex 薄荷迷你含片组 与 无活性成分的薄荷迷你安慰剂含片组 的消化不良（Dyspepsia）报告数：7/162（4.32%）vs 0/161（0.00%）。本地重算 RD=+0.04321（95% CI 0.0119–0.07452），Fisher 精确双侧 p=0.01462；对照组 0 事件 → RR/OR 无有限估计（TOOL-0001 status=\"infinite\"、estimate_label=\"Infinity\"，未做连续性校正）。急性给药 / 诱发渴求情境（同 CL-0022），不可外推为 12 周慢性使用发生率。",
+  "text_span": "{\"a\":7,\"atRisk\":{\"control\":161,\"exposed\":162},\"b\":155,\"c\":0,\"d\":161,\"matchedEvent\":{\"organSystem\":\"Gastrointestinal disorders\",\"term\":\"Dyspepsia\",\"type\":\"other\"},\"matchedGroups\":{\"control\":{\"id\":\"EG001\",\"title\":\"Placebo Lozenge\"},\"exposed\":{\"id\":\"EG000\",\"title\":\"Nicotine Lozenge 4 mg\"}}",
+  "locator": {
+    "url": "https://clinicaltrials.gov/api/v2/studies/NCT01506908?fields=NCTId%2CBriefTitle%2CEnrollmentCount%2CResultsSection",
+    "doi": null,
+    "page": null,
+    "fetched_at": "2026-11-22T08:23:50.903Z"
+  },
+  "source_type": "primary_data",
+  "reliability": "A",
+  "credibility": 2,
+  "recomputed_locally": true,
+  "recompute": {
+    "script_path": "evidence/verify-CL-0023.mjs",
+    "script_hash": "sha256:01af0e0beac27208c95e92e56a5414cf5a4c125ce043ab6023e7eae99168b686",
+    "result_path": "evidence/CL-0023-result.json",
+    "result_hash": "sha256:a53b9a697a83bb9e6811385ff9acd7810a3e9d950b8b9e65e174b52711ce4b42"
+  },
+  "cross_checks": [
+    "TOOL-0001 与 TOOL-0002 均已登记于 tools/registry.json（registered, calibrated）；2×2 计数由 TOOL-0002 extract 从 ClinicalTrials.gov API v2 resultsSection 提取（命令见 sources/src-0027.json 的 retrieval.command），raw_sha256=sha256:275d71de25f9044d5bd35b6025bfa4d6888098792dc55146a617133664fde9c0；统计量由 TOOL-0001 本地重算（evidence/CL-0023-result.json）。",
+    "a/b 取自组 EG000（Nicotine Lozenge 4 mg）的 affected/atRisk，c/d 取自组 EG001（Placebo Lozenge）；a+b=162、c+d=161 与事件级 atRisk 一致。TOOL-0002 不校验两组是否构成合法比较，比较组的合法性由本护照按 arm 结构判断。",
+    "设计/分组背景由 sources/src-0034.json 的 protocolSection 锚定（allocation=RANDOMIZED、interventionModel=PARALLEL、masking=DOUBLE、enrollment=323 ACTUAL）；该来源是直接 API v2 GET，只用于设计事实，不派生任何计数。",
+    "text_span 写盘前用 String.includes 对 sources/src-0027.json 的 text 做逐字子串自检（构建脚本断言通过）；span 含 a/b/c/d、atRisk、matchedEvent、matchedGroups。",
+    "事件匹配：TOOL-0002 以子串唯一命中 NCT01506908 的 term=\"Dyspepsia\"（type=other, organSystem=Gastrointestinal disorders），未做 MedDRA 归并或同义词扩展。",
+    "快照稳定性交叉核对：本轮独立重抓的 raw_sha256 与先前 omission 审计留下的提取工件（kills/ 内只读）完全一致 → 两次抓取命中同一登记库快照；但本护照的 a/b/c/d 与统计量均由本轮自己的 TOOL-0002 extract 重新得到，未读取红队结果文件。"
+  ],
+  "contradictions": [],
+  "status": "verified",
+  "tool_id": "TOOL-0001",
+  "notes": "与 CL-0022 同一试验（NCT01506908）同一快照的消化不良分层：7/162 vs 0/161，对照组零事件。TOOL-0001 显式返回 RR status=\"infinite\" / estimate_label=\"Infinity\"、RR/OR 的 ci95=null，OR 分母 b·c=0 同样不可估；RD 仍可算（+4.32pp，95% CI 1.19–7.45pp），Fisher 精确双侧 p=0.0146。因为 RR CI 不存在，C-0006 的「RR CI 上下限比值 > 10」规则在本护照上不可计算；判卷按可计算部分（每臂 n≥20）给出 sparse_underpowered=false。这是机械规则的结果，不代表估计稳定：零单元格下 RR 点估计无有限值，任何引用都必须同时给出零单元格警告与 RD。急性给药情境同 CL-0022。",
+  "sparse_underpowered": false
+}

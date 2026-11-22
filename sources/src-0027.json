@@ -1,0 +1,22 @@
+{
+  "schema": "drwho.source.v1",
+  "source_id": "src-0027",
+  "title": "Provoked Craving Assessment",
+  "url": "https://clinicaltrials.gov/api/v2/studies/NCT01506908?fields=NCTId%2CBriefTitle%2CEnrollmentCount%2CResultsSection",
+  "canonical_url": "https://clinicaltrials.gov/study/NCT01506908",
+  "nct_id": "NCT01506908",
+  "fetched_at": "2026-11-22T08:23:50.903Z",
+  "source_status": "fetched",
+  "retrieval": {
+    "tool_id": "TOOL-0002",
+    "level": "A_new_data",
+    "command": "node tools/sandbox/tool-0002.mjs extract --db ctgov --id NCT01506908 --event \"Dyspepsia\" --exposed EG000 --control EG001",
+    "artifact_sha256": "sha256:06d209f64597d9762e8f427b3d86981270a0b739abf2ecbb2c63e937cae8dc7d",
+    "raw_response": {
+      "cache": "tools/sandbox/cache/NCT01506908.json",
+      "raw_sha256": "sha256:275d71de25f9044d5bd35b6025bfa4d6888098792dc55146a617133664fde9c0"
+    }
+  },
+  "access_note": "TOOL-0002 extract：事件 \"Dyspepsia\"（Gastrointestinal disorders / other）；暴露组 EG000（atRisk 162）vs 对照组 EG001（atRisk 161）；对照组 0 事件（零单元格），TOOL-0001 会显式标 zero_cell 而不是静默写成 0。",
+  "text": "{\"a\":7,\"atRisk\":{\"control\":161,\"exposed\":162},\"b\":155,\"c\":0,\"d\":161,\"matchedEvent\":{\"organSystem\":\"Gastrointestinal disorders\",\"term\":\"Dyspepsia\",\"type\":\"other\"},\"matchedGroups\":{\"control\":{\"id\":\"EG001\",\"title\":\"Placebo Lozenge\"},\"exposed\":{\"id\":\"EG000\",\"title\":\"Nicotine Lozenge 4 mg\"}},\"provenance\":{\"fetched_at\":\"2026-11-22T08:23:50.903Z\",\"raw_sha256\":\"sha256:275d71de25f9044d5bd35b6025bfa4d6888098792dc55146a617133664fde9c0\",\"url\":\"https://clinicaltrials.gov/api/v2/studies/NCT01506908?fields=NCTId%2CBriefTitle%2CEnrollmentCount%2CResultsSection\"}}\n"
+}

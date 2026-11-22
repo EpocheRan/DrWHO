@@ -1,0 +1,109 @@
+{
+  "schema": "drwho.tool_card.v1",
+  "card_status": "draft_pending_calibration",
+  "tool_id": "TOOL-0002",
+  "measures": "来自两个一级登记库的结构化检索与结果表提取（非推断）：(1) ClinicalTrials.gov API v2 研究检索（query.term / filter.overallStatus / 分页）与单研究 resultsSection 的不良事件表、结局测量表的归一化；(2) Europe PMC REST 题录检索（pmid/pmcid/doi/year/isOpenAccess）归一化；(3) 从 CT.gov AE 表中按『事件名子串 + 两个事件组』提取 2×2 计数 a/b/c/d（a=暴露组 affected，b=暴露组 atRisk−affected，c/d 同理）。本工具不做任何 RR/OR/CI/p 值计算；统计重算归 TOOL-0001。",
+  "level": "A_new_data",
+  "level_rationale": "工具直接向 ClinicalTrials.gov API v2 与 Europe PMC REST 发起检索并抓取此前不在本地的原始响应（原始字节落 tools/sandbox/cache/ 并给 raw_sha256），产出的是新数据而不只是本地重编码；归一化与计数不引入统计模型，因此不升到 C_inference。但 A 级只描述『数据是新的、来源是一手登记库』，不保证数据正确或完整：无结果段、AE 频率阈值、分母口径、事件名歧义等失效模式见 known_failure_modes，任何进入 evidence/ 的护照仍需按 AGENTS.md 规则本地重算并由已登记工具见证。",
+  "inputs": [
+    "CLI search ctgov：--db ctgov --query \"<term>\" [--status <CT.gov overallStatus>] [--max N] [--out <json>]；GET https://clinicaltrials.gov/api/v2/studies?query.term=…&filter.overallStatus=…&pageSize=…&fields=NCTId,BriefTitle,OverallStatus,EnrollmentCount,HasResults[&pageToken=…]，循环 nextPageToken 直到 --max 或耗尽。",
+    "CLI search epmc：--db epmc --query \"<term>\" [--max N] [--out <json>]；GET https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=…&format=json&pageSize=…（单页，pageSize 上限 1000）。",
+    "CLI study：--db ctgov --id NCT######## [--out <json>]；GET https://clinicaltrials.gov/api/v2/studies/<NCT>?fields=NCTId,BriefTitle,EnrollmentCount,ResultsSection。",
+    "CLI extract：--db ctgov --id NCT######## --event \"<子串>\" --exposed <组 id 或 title> --control <组 id 或 title> [--out <json>]；组必须精确匹配（不区分大小写），事件必须子串唯一命中。",
+    "CLI --selftest：离线，只读 tools/sandbox/fixtures/（ctgov-study-sample.json / ctgov-study-no-results.json / ctgov-search-page1.json / ctgov-search-page2.json / epmc-sample.json），断言 9 个已知答案并证明自检期间 fetch 调用 = 0。",
+    "运行环境：Node.js ≥18 ESM，零第三方依赖（node:fs / node:path / node:crypto / node:url + 全局 fetch）；默认 --max 50（1..10000），CT.gov pageSize=100，20s 超时，失败重试 2 次（最多 3 次尝试），User-Agent: DrWHO-TOOL-0002/0.1。"
+  ],
+  "outputs": [
+    "search ctgov → 确定性 JSON 数组 [{nct,title,status,enrollment,hasResults}]（按 NCT 去重、保序；hasResults 缺失时 null；enrollment 缺失或非整数时 null）。",
+    "search epmc → 确定性 JSON 数组 [{pmid,pmcid,doi,title,year,isOpenAccess}]（year 为整数年或 null；isOpenAccess 为 true/false/null，Y/N 已映射）。",
+    "study ctgov → {nct,title,enrollment,groups:[{id,title}],adverseEvents:[{type:\"serious\"|\"other\",term,organSystem,stats:[{groupId,affected,atRisk}]}],outcomes:[{title,units,groups:[{id,title}],measurements}],provenance}；measurements 为 classes[].categories[].measurements[] 展平，每项 {classTitle,categoryTitle,groupId,value}，value 保持原样字符串/数字、不截断。",
+    "extract ctgov → {a,b,c,d,atRisk:{exposed,control},matchedEvent:{type,term,organSystem},matchedGroups:{exposed:{id,title},control:{id,title}},provenance:{url,fetched_at,raw_sha256}}；a/b/c/d 为整数，可直接作为 TOOL-0001 的 studies[].a..d 输入。",
+    "错误输出（exit 2）→ stdout 的确定性 JSON {error:\"<code>\", message, ...details}；code 含 no_results_section / event_not_found / event_ambiguity / group_not_found / group_ambiguity / exposed_equals_control / invalid_stat / affected_exceeds_at_risk / zero_at_risk / group_missing_from_event_stats / api_schema_drift / unsafe_url / http_error / http_timeout / network_error / invalid_json / pagination_limit_exceeded / invalid_nct_id / invalid_max / invalid_status / unsupported_db。",
+    "审计副产物：每次网络响应原始字节写 tools/sandbox/cache/<NCT 或 query-sha256前16位>.json，并写同名 .meta.json（cache_path / command / fetched_at / raw_sha256 / url）；provenance.raw_sha256 = \"sha256:\"+SHA-256(raw bytes)。",
+    "（--out）落盘与 stdout 逐字节相同的 canonical JSON（键递归排序、数组保序、浮点最短往返不截断、拒绝 NaN/Infinity/undefined）。"
+  ],
+  "validity_domain": {
+    "description": "只覆盖『登记库里已发布的机器可读结果表』：ClinicalTrials.gov v2 resultsSection.adverseEventsModule（eventGroups + seriousEvents/otherEvents 的 stats[].numAffected/numAtRisk）与 outcomeMeasuresModule（classes/categories/measurements）；Europe PMC 题录级检索结果。不覆盖：未发布结果的注册研究（no_results_section）、需要全文/补充材料才能拿到的 AE 数字、按 MedDRA 层级聚合或按 SOC 汇总的事件、亚组/时变 AE、SAE 因果关系判断、EU CTR/其他登记库、以及任何统计合并或因果推断。事件是按字面子串匹配的，不做 MedDRA 编码归并或同义词扩展。",
+    "universe": "ClinicalTrials.gov 上 overallStatus 为工具枚举集内、且 resultsSection 存在的干预性/观察性研究（AE 表以 eventGroups 的 id 为键、stats 数组给出每组 numAffected/numAtRisk）；Europe PMC 索引的 MEDLINE/PMC 记录。跨研究的暴露定义、结局定义、人群与比较组选择是否可比，由上游（MapKeeper/Abducer/Experimenter）判断，本工具只负责检索、归一化与单表计数。",
+    "period": "快照式：每个响应以 provenance.fetched_at / raw_sha256 锚定其抓取时刻，只代表该次响应；登记库可随时更新、撤回或修正结果段，本工具不提供历史版本回溯，也不保证 search 与随后 study 属于同一快照。API 覆盖范围为 ClinicalTrials.gov API v2（2023 起公开）与 Europe PMC REST 当前版本；工具不承诺对更早的 API 形态或未来 schema 变更继续有效（见 API schema 漂移失效模式）。",
+    "min_coverage": 1
+  },
+  "known_failure_modes": [
+    "API schema 漂移：CT.gov v2 / EPMC 字段重命名、层级调整或 fields 参数行为变化。工具对缺失的 nctId / studies[] / resultList.result[] / 事件显示名会抛 api_schema_drift，但若 API 只是『静默省略』某些字段（如 resultsSection 改名、eventGroups 变空），工具可能输出空数组而非报错；必须回看 cache/ 原始响应判断是『真无事件』还是『解析器漏读』。",
+    "无结果段：研究存在但 hasResults=false 或没有 resultsSection → exit 2 且 error=no_results_section。绝不能把『未发布结果』当『零事件』；该研究对 AE 分析应记为 missing，不是 0/0。",
+    "结果段存在但 AE 事件数为 0：真实观测（NCT03620708）adverseEventsModule 只有 eventGroups、seriousEvents/otherEvents 为空，于是 groups 非空而 adverseEvents=[]，extract 报 event_not_found。这可能是『确实未观察到』、『仅低于频率阈值未列出』或『只上传了分组未上传事件表』，三种含义截然不同，工具无法区分。",
+    "事件名歧义：extract 的事件匹配是不区分大小写的**子串**匹配，必须唯一命中，否则 exit 2 并列出全部候选（event_ambiguity）。同义/上位词/带后缀的 term（如 Headache 与 Headache (tension-type)）会多命中；反向地，子串过窄也可能 0 命中。工具不做 MedDRA 编码归并、不做同义词表、不自动挑选『最接近』候选。",
+    "组映射错误：组按 id 或 title 精确匹配（不区分大小写，id 命中优先）。跨研究/同一研究里 title 重名（多个 \"Placebo\"、按性别或按阶段拆分的事件组，真实案例 NCT03856515 的 EG000–002 男性与 EG003–005 女性 atRisk 不同）一旦选错组，2×2 的分母与事件数整体错位；工具无法判断哪两组构成合法比较，只能保证『你给的两个标识唯一解析』。",
+    "numAffected > numAtRisk 或 atRisk<=0：登记数据偶发的内部不一致（或 atRisk 缺失/为 0）→ invalid_stat / affected_exceeds_at_risk / zero_at_risk，exit 2。工具绝不静默裁剪 affected、绝不把 0 atRisk 当 0/0 继续算，也绝不做连续性校正。",
+    "frequencyThreshold 过滤：CT.gov 结果段只发布达到研究设定频率阈值的事件（模块内 frequencyThreshold 字段存在），低于阈值的事件不会出现在 seriousEvents/otherEvents。于是 b/d 仍按 atRisk 计算，但事件池是不完整的；『未列出』不等于『零发生』。本工具不重算阈值、不还原被过滤事件，也不提示该事件是否可能被阈值隐藏。",
+    "分页截断：search ctgov 按 --max 截断（每页 pageSize 100，最多 MAX_PAGES=200 页 ≈ 20000 条）；达到 --max 时剩余 nextPageToken 被丢弃，而 search 输出是纯数组、**不携带 truncated 标志**（仅内部 runPagedSearch 有 truncated/exhausted，且 --max 过大本身会被上限压在 200 页）。search epmc 为单页，--max>1000 时 pageSize 被截到 1000。下游必须自己记录 --max 与命中数，不能把返回条数当『全部命中』。",
+    "缓存过期：cache/ 只是写入式审计副本（原始字节 + .meta.json），本版本不读缓存、没有 TTL、没有 revalidation。任何下游若直接读取 cache/ 里的旧响应当当前证据，就可能引用已被登记库修正/撤回的旧结果；使用前必须核对 meta.fetched_at 并重抓。",
+    "限流与反爬：CT.gov 未在响应中给出配额，但会以 429/408/5xx 或临时封禁回应批量抓取。工具对 429/408/5xx 重试 2 次（300ms/600ms 退避）后失败为 http_error；不内置全局限速、不保证大批量抓取不被限流，批处理需要调用方自行节流。",
+    "网络不可达 / 超时：每次请求 20s AbortController 超时，失败重试 2 次后以 http_timeout 或 network_error 失败（exit 2）。在有代理/受控网络的环境里可能整体不可达；错误 JSON 的 attempts 数组会列出每次尝试的状态或错误，但不会自动切换端点或离线回退。",
+    "快照不一致：search 返回的 hasResults=true 只代表搜索时刻，随后 study 抓取时结果段可能刚更新、撤回或不完整；provenance 只锚定单次响应，search 与 study 是两个独立快照。不得把同一次 campaign 里不同时刻抓到的数字混作同一快照做 2×2。",
+    "分母语义错位：atRisk 是该事件分析集人数，不等于 enrollment，也不保证各事件组一致（真实案例同一研究内 87 vs 82）。把 enrollment 当分母、或跨事件混用不同 atRisk、或把 eventGroups 的 seriousNumAtRisk/otherNumAtRisk 汇总字段当事件级分母，都会制造错误 2×2；工具只使用事件级 stats，不提供任何分母修复。",
+    "serious/other 双份统计：同一 term 可能同时出现在 seriousEvents 与 otherEvents（不同统计口径、不同 atRisk），工具把它们当作两个独立事件；extract 的『唯一命中』要求会让双份 term 直接歧义失败，而不是自动合并或优先选 serious。",
+    "Europe PMC 仅题录：默认 resultType=lite 只给题录与 OA 标记，不给全文与结果表；pmcid/doi 缺失不等于没有 OA 全文，isOpenAccess=true 也不保证能提取到可重算数字。检索命中是相关性的（EPMC 排序/同义词），不是系统综述式的纳入排除；工具不做去重、不做纳入排除、不做 Snowballing。",
+    "标识与规范化：NCT 强校验为 NCT+8 位数字并转大写；组 title 只做大小写不敏感的精确比较，不处理全角字符、多余空白、连字符变体或尾随标点；EPMC title 原样保留（不剥 HTML 实体/尾随句点）。这些差异会使『看起来相同』的组/事件/文献在工具里不等价，必须由调用方统一口径。"
+  ],
+  "calibration": {
+    "known_answer_tests": 9,
+    "metamorphic": "pending",
+    "cross_tool": "pending",
+    "known_answer_command": "node tools/sandbox/tool-0002.mjs --selftest",
+    "known_answer_summary": "cases 11/11 PASS; checks 76/76 PASS; known-answer cases 9/9 PASS; fetch calls during selftest = 0; exit 0.",
+    "known_answer_cases": [
+      "Case 1：CT.gov search 归一化——fixture 第 1 页 2 条研究 → [{nct:NCT00000001,status:COMPLETED,enrollment:120,hasResults:true},{nct:NCT00000002,status:RECRUITING,enrollment:40,hasResults:false}]，nextPageToken=TOKEN-P2；缺 studies[] 与缺 nctId 都必须抛 api_schema_drift。",
+      "Case 2：CT.gov 分页——page1(2 条+TOKEN-P2) + page2(2 条含 NCT00000002 重复、无 token)：max=10 → 2 页 / 原始 4 条 / 去重后 [NCT00000001,NCT00000002,NCT00000003]，token 链 [null,TOKEN-P2]；max=2 → 仅 1 次请求、truncated=true；空页 → 0 条、exhausted=true。",
+      "Case 3：CT.gov study 归一化——2 个 eventGroup、4 个 AE（serious×2 + other×2，分别经 subTitle/description/term 三条回退路径解析）、Nausea stats=[{EG000,3,60},{EG001,0,60}]、1 个 outcome 展平为 4 条 measurements（首条 {classTitle:\"Measure Type: BINARY\",categoryTitle:\"Gastric pain present\",groupId:\"OG000\",value:\"18\"}）。",
+      "Case 4：extract 已知答案——Nausea EG000 3/60 vs EG001 0/60 → {a:3,b:57,c:0,d:60}；小写 id 与大写 title 两种组映射给出相同计数与 EG000/EG001；Gastric ulcer 1/60 vs 0/60 → {a:1,b:59,c:0,d:60}；tension-type 5/60 vs 4/60 → {a:5,b:55,c:4,d:56}。",
+      "Case 5：事件匹配失败语义——\"headache\" 同时命中 Headache 与 Headache (tension-type) → event_ambiguity 且 candidates 按文档顺序列出 2 条；\"zzz\" → event_not_found 且 candidates=[]；空查询 → missing_value（绝不允许空子串匹配一切）；\"HEADACHE (TENSION\" → 唯一命中。",
+      "Case 6：组映射失败语义——EG999 → group_not_found 并列出 2 个可用组；\"lozenge\" 只是子串 → group_not_found（精确匹配）；exposed=control=EG000 → exposed_equals_control；两个 title 精确命中 → group_ambiguity。",
+      "Case 7：计数守卫——对 Nausea stats 单点变异逐条断言：control/exposed atRisk=0 → zero_at_risk；affected 61>60 → affected_exceeds_at_risk；numAffected=\"3\" / numAtRisk=null / numAffected=-1 → invalid_stat（field 用 CT.gov 原名 numAffected/numAtRisk）；删掉 EG001 stats → group_missing_from_event_stats(control)。",
+      "Case 8：无结果段——ctgov-study-no-results.json（hasResults=false、无 resultsSection）→ ToolError no_results_section；errorPayload 的 canonical JSON 含 \"error\":\"no_results_section\" 且保留 nct=NCT00000009（CLI exit 2 契约）。",
+      "Case 9：Europe PMC 归一化——3 条 fixture 逐字段断言：record0 {pmid:12345678,pmcid:PMC1234567,doi:10.1000/abc,year:2021,isOpenAccess:true}；record1 无 pmcid、year 2019、OA=false；record2 无 pmid/doi、pmcid PMC7654321、year 2020、OA=true；缺 resultList.result[] → api_schema_drift。"
+    ],
+    "invariant_cases": [
+      "Case 10：URL 构造与安全策略——CT.gov search 输出 query.term/filter.overallStatus/pageSize/fields[/pageToken]；study URL 为 /api/v2/studies/<大写NCT> 且 fields 含 ResultsSection；EPMC 输出 query/format=json/pageSize；http:// 与非 allow-list host → unsafe_url；NCT 必须 NCT+8 位；--max 1..10000；--status 转 CT.gov 枚举并拒绝未知值。",
+      "Case 11：确定性序列化——canonicalJson 递归排序键、数组保序；0.1+0.2 → \"0.30000000000000004\"，1e-7/1e21 保持 IEEE 最短往返；NaN/Infinity/undefined 抛错；同一 fixture 两次归一化逐字节相同。",
+      "Case 12（Global）：--selftest 离线证明——自检期间用 offline guard 替换全局 fetch 并计数，断言 fetch 调用 = 0；自检全程只读 fixtures/，不写 cache/。",
+      "构建期确定性检查：连续两次 `node tools/sandbox/tool-0002.mjs --selftest` 的 stdout 完整文件 SHA-256 相同（7D3ECF3D…6CEF），说明自检输出不含时间戳/随机量。"
+    ],
+    "metamorphic_note": "待 Calibrator 设计并执行；建议候选：(a) 同一原始响应文档重复归一化必须逐字节相同（已由 Case 11 覆盖）；(b) 组 id 与 title 互换作为 --exposed/--control 输入（同一组），计数不变；(c) 交换 exposed/control 后 a↔c、b↔d 且 atRisk 互换；(d) 事件名大小写变换不改变命中；(e) 分页顺序置换（在 token 链合法前提下）不改变去重后的 NCT 集合；(f) 对 fixture 注入 CT.gov 无关字段（新增模块/字段）不应改变归一化输出。本卡不预填 pass。",
+    "cross_tool_note": "待 Calibrator 用独立路径比对：同一 NCT 的 raw 响应在独立脚本（或人工表格）里重新计数，与 extract 的 a/b/c/d 逐格比对；CT.gov 网页 Results 页的 AE 表可作第二实现。本工具构建期未参与任何 cross-tool 比对，不预填 pass。"
+  },
+  "calibrated_at": "pending-calibration",
+  "calibrated_at_note": "占位字符串，不是日期：本卡是草稿，未做三关校准，不得登记进 tools/registry.json。Calibrator 三关全过后必须把该字段改写为真实校准时间并填写 calibration_period；在此之前工具不得产出 verified 护照（C-0006 hard_core 第 3 条）。",
+  "calibration_period": "pending-calibration",
+  "version": "0.1.0-draft",
+  "artifact": {
+    "path": "tools/sandbox/tool-0002.mjs",
+    "sha256": "sha256:28e222af3b2d7527f9257872c59cf544d2a989e5b473598e91f4897c2cfe464c",
+    "file_bytes": 83856,
+    "lines": 2047,
+    "language": "node ESM (>=18), zero third-party dependency, global fetch",
+    "selftest_exit_code": 0,
+    "selftest_summary": "cases 11/11 PASS; checks 76/76 PASS; known-answer cases 9/9 PASS; fetch calls during selftest = 0",
+    "built_at": "2026-11-22T15:20:00+08:00",
+    "determinism_check": "两次 --selftest stdout 文件 SHA-256 均为 7D3ECF3DE15D770F7393D50C6287AD8B2F7900ABA74FFCF5C341068C2A676CEF；网络命令的输出另含 provenance.fetched_at（抓取时刻，随运行变化），不参与『同一原始响应 → 同一输出』的确定性承诺。"
+  },
+  "live_smoke_tests": [
+    "CT.gov search：`--db ctgov --query \"nicotine lozenge\" --status COMPLETED --max 3` → exit 0，返回 NCT03620708 / NCT04199117 / NCT03111537，原始响应已入 cache/query-*.json。",
+    "CT.gov 分页：`--db ctgov --query \"nicotine\" --status COMPLETED --max 120` → exit 0，120 条、120 个唯一 NCT，跨 2 次请求（pageSize 100 + 20），证明 nextPageToken 链可用。",
+    "CT.gov study：`--id NCT03620708` → exit 0，enrollment=58、groups=3、adverseEvents=[]（真实世界里 resultsSection.adverseEventsModule 只有 eventGroups、无事件），provenance.raw_sha256=sha256:9261a4a8…b364。",
+    "CT.gov extract：`--id NCT03856515 --event \"abdominal pain\" --exposed EG002 --control \"Placebo Standardized Research Electronic Cigarette Phase (Men)\"` → exit 0，a=1,b=86,c=1,d=86，atRisk={87,87}，matchedEvent=serious/Abdominal Pain，matchedGroups=EG002/EG001，provenance.raw_sha256=sha256:31cb5924…af4ecd。",
+    "CT.gov 无结果段：`--id NCT00235313` → exit 2，stdout {\"error\":\"no_results_section\",\"has_results\":false,\"message\":\"study NCT00235313 has no resultsSection\",\"nct\":\"NCT00235313\"}。",
+    "Europe PMC：`--db epmc --query \"nicotine lozenge gastric\" --max 3` → exit 0，返回 pmid 42799081 / 42441935 / 41196915，isOpenAccess 与 year 归一化正确。",
+    "输入/端点拒绝：`--id NCT123` → exit 2 invalid_nct_id；`study --db epmc` → exit 2 unsupported_db；自检全网离线。"
+  ],
+  "provenance": {
+    "builder": "Toolsmith",
+    "verifier": "pending — Calibrator（三关：已知答案 / 蜕变 / 独立比对；fresh context）",
+    "build_evidence": "构建者 = DSH Toolsmith 子代理（deepseek-flash，写作用域 tools/sandbox/ 限定）。自检 exit 0；构建期用真实网络对 CT.gov API v2 与 Europe PMC 做了 7 项 live smoke（见 live_smoke_tests，原始响应留在 tools/sandbox/cache/ 可复核 raw_sha256）；未做三关校准、未登记。judge 只校验 tools/cards/，故本文件不是正式工具卡。",
+    "known_limitations_summary": "结果只覆盖已发布结果表；无结果段/低于频率阈值/未报告均不能当零事件；事件子串匹配需人工判歧义；组选择需上游指定合法比较；不聚合 MedDRA、不合并 serious/other、不修复分母；search 输出不携带截断标志；cache 无 TTL。"
+  },
+  "registration": {
+    "registry_status": "not_registered_by_design",
+    "note": "本文件位于 tools/sandbox/ 而非 tools/cards/；登记必须由 Calibrator 三关报告 + scripts/registry.mjs register 完成（C-0006：TOOL-0002 未登记前不得签发 verified 护照）。"
+  }
+}

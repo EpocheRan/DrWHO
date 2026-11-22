@@ -1,0 +1,18 @@
+{
+  "schema": "drwho.source.v1",
+  "source_id": "scout-ctgov-sublingual-nicotine",
+  "title": "TOOL-0002 ctgov search: sublingual nicotine (returned 11)",
+  "url": "https://clinicaltrials.gov/api/v2/studies?query.term=sublingual+nicotine&filter.overallStatus=COMPLETED&pageSize=100&fields=NCTId%2CBriefTitle%2COverallStatus%2CEnrollmentCount%2CHasResults",
+  "fetched_at": "2026-11-22T07:48:55.717Z",
+  "source_status": "fetched",
+  "text": "[{\"enrollment\":16,\"hasResults\":false,\"nct\":\"NCT03746119\",\"status\":\"COMPLETED\",\"title\":\"Acute Vascular Effects of E-cigarette Use\"},{\"enrollment\":19,\"hasResults\":false,\"nct\":\"NCT02899234\",\"status\":\"COMPLETED\",\"title\":\"Acute Cardiorespiratory Effects of E-cigarette Inhalation\"},{\"enrollment\":1198,\"hasResults\":true,\"nct\":\"NCT02355665\",\"status\":\"COMPLETED\",\"title\":\"Study to Determine the Efficacy and Safety of a Novel Nicotine Replacement Therapy\"},{\"enrollment\":40,\"hasResults\":false,\"nct\":\"NCT01238627\",\"status\":\"COMPLETED\",\"title\":\"Bioequivalence Between Two Oral Nicotine Sublingual Tablets, 2 mg and 4 mg\"},{\"enrollment\":6,\"hasResults\":false,\"nct\":\"NCT01887847\",\"status\":\"COMPLETED\",\"title\":\"Pilot Pharmacokinetic Study of Investigational Sublingual Nicotine Tablet Versus COMMIT Nicotine Lozenge\"},{\"enrollment\":16,\"hasResults\":false,\"nct\":\"NCT01838460\",\"status\":\"COMPLETED\",\"title\":\"Sublingual Nicotine Tablets Compared With Swedish Snus\"},{\"enrollment\":167,\"hasResults\":false,\"nct\":\"NCT04654585\",\"status\":\"COMPLETED\",\"title\":\"Preference-based Tools for Smoking Cessation Among Disadvantaged Smokers, a Pragmatic Randomised Controlled Trial\"},{\"enrollment\":19,\"hasResults\":true,\"nct\":\"NCT03690427\",\"status\":\"COMPLETED\",\"title\":\"The Cardiovascular Effects of Electronic Hookah Vaping\"},{\"enrollment\":24,\"hasResults\":false,\"nct\":\"NCT02906995\",\"status\":\"COMPLETED\",\"title\":\"Pharmacokinetics of Nicotine Sublingual Tablets Versus Nicorette Lozenge in Healthy Smokers\"},{\"enrollment\":200,\"hasResults\":true,\"nct\":\"NCT00682461\",\"status\":\"COMPLETED\",\"title\":\"Oral Tolerability Of Two Nicotine Dosage Forms\"},{\"enrollment\":250,\"hasResults\":false,\"nct\":\"NCT01980550\",\"status\":\"COMPLETED\",\"title\":\"Association of Functional COMT Val108/Met Polymorphism With Smoking Cessation in Nicotine Replacement Therapy\"}]\n",
+  "tool_id": "TOOL-0002",
+  "tool_command": "search",
+  "db": "ctgov",
+  "query": "sublingual nicotine",
+  "max": 30,
+  "hits": 11,
+  "cache_key": "query-98c62b7afb5aefb0",
+  "tool_output_sha256": "sha256:3beaebe2e3bfd694e8dae8a775671bb8467c67d213fec350fad39b935649812f",
+  "wrapper_note": "Raw TOOL-0002 stdout bytes are preserved verbatim in the `text` field and in <stem>.raw.jsonl; this wrapper exists because scripts/judge.mjs requires every sources/**/*.json to carry url/fetched_at/source_status."
+}

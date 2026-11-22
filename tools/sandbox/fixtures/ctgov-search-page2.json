@@ -1,0 +1,38 @@
+{
+  "studies": [
+    {
+      "protocolSection": {
+        "identificationModule": {
+          "nctId": "NCT00000003",
+          "briefTitle": "Sublingual Nicotine Pharmacokinetics"
+        },
+        "statusModule": {
+          "overallStatus": "COMPLETED"
+        },
+        "designModule": {
+          "enrollmentInfo": {
+            "count": 75
+          }
+        }
+      },
+      "hasResults": true
+    },
+    {
+      "protocolSection": {
+        "identificationModule": {
+          "nctId": "NCT00000002",
+          "briefTitle": "Nicotine Patch Observational Cohort"
+        },
+        "statusModule": {
+          "overallStatus": "RECRUITING"
+        },
+        "designModule": {
+          "enrollmentInfo": {
+            "count": 40
+          }
+        }
+      },
+      "hasResults": false
+    }
+  ]
+}

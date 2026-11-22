@@ -1,0 +1,603 @@
+{
+  "schema": "drwho.kill.v3",
+  "schema_version": 3,
+  "kill_id": "K-0007",
+  "target": "P1-nicotine-gastric-2",
+  "campaign_id": "P1-nicotine-gastric-2",
+  "task_id": "T-0035",
+  "generated_at": "2026-11-22T08:37:50.034Z",
+  "verdict": "kill",
+  "verdict_rationale": "P1-nicotine-gastric-2 is killed as a CLOSED quantitative settlement — again on the omission gate, not on arithmetic. All seven new verified passports CL-0019..CL-0025 reproduce exactly under a fully independent implementation (max relative error 0 < 1e-9, max Fisher p absolute difference 1.11e-16 < 1e-12, 7/7 text_span substrings verbatim and 7/7 declared script/result hash pairs match the actual bytes). The four studies K-0006 flagged are genuinely covered and correctly labelled: NCT02351167 -> CL-0019/CL-0020 (combination NRT vs all-placebo, n=822 record / 548 event analysis set), NCT00392379 -> CL-0021 (4 mg lozenge vs matched placebo, reflux), NCT01506908 -> CL-0022/CL-0023 (4 mg lozenge vs placebo, nausea/dyspepsia), NCT00332644 -> CL-0024/CL-0025 (same-trial lozenge vs patch, nausea/heartburn). But the fifth check fails again with NEW misses: a blind pass with 22 query strings that are all different from every K-0006 and scout query (18 ClinicalTrials.gov + 4 Europe PMC; 158 CT.gov records returned, 131 distinct, 200 EPMC records) plus an independent mechanical screen of every returned record with enrollment >= 200 and hasResults=true found two large first-hand randomised trials with extractable, directly relevant 2x2s that the entire builder chain never captured. (1) NCT01314001, Pharmacogenetics of Nicotine Addiction Treatment, n=1246, allocation=RANDOMIZED, model=PARALLEL, masking=TRIPLE (participant/care provider/investigator), phase 3: the Placebo arms (placebo pill + placebo patch) and Transdermal Nicotine arms (active patch + placebo pill) form a double-dummy pure-nicotine-patch vs matched-placebo contrast; combined strata give an event analysis set of 418 exposed vs 408 control. Nausea 88/418 vs 111/408, RR 0.774 (0.606-0.988), RD -6.15pp, Fisher p=0.042; diarrhea 54/418 vs 77/408, RR 0.685 (0.497-0.943), p=0.022. This is a large, clean, triple-blind NULL/slightly-negative pure-nicotine vs placebo result and it directly contradicts the EAGLES CL-0009 positive nausea RR 1.447 (1.174-1.782), so it is outcome-changing, not marginal. (2) NCT01553084, A Comparative Effectiveness & Long Term Health Study in Wisconsin Smokers, n=1086, allocation=RANDOMIZED, model=PARALLEL, phase 4: within-trial pure-nicotine form contrast, nicotine patch only (241) vs combination NRT patch+lozenge (421); nausea 20/241 vs 62/421, RR 1.775 (1.100-2.864), p=0.019; indigestion 4/241 vs 42/421, RR 6.01 (2.18-16.56), p=2.0e-5; hiccups 0/241 vs 26/421, p=8.9e-6. This is exactly the same-trial oral-added-vs-transdermal contrast that CR-0002/CR-0006 assert does not exist; K-0006's own omission pass had surfaced the record but dismissed it as 'no placebo arm' without opening its three-arm results table, so this is a screening error in the previous red-team round, not only in the builder chain. Per C-0006 hard-core item 4, a missed N>=200 directly relevant first-hand recomputable study mandates omission=fail and 打回补抓, so this pass may not be written up as a settlement. On hypotheses: the verified same-trial route contrast CL-0024 now decides H-0004's universal 'any formulation / any dose, same magnitude' clause (lozenge vs patch nausea RR 1.774, 1.120-2.809, p=0.0141, non-sparse; heartburn RR 15.62, 3.78-64.59, p=2.7e-8, sparse), so H-0004 is killed on its universal clause. That is exactly 1 of 5 = 20% < C-0006's 30% red line (needs >=2). H-0001, H-0002, H-0003 and H-0005 are NOT killed: none of their pre-registered literal thresholds is met (details in hypothesis_verdicts), and missing/oral-only-sparse data are gaps, not refutations. No kill was manufactured to reach the red line.",
+  "skeptic": {
+    "role": "Skeptic",
+    "session": "skeptic-7",
+    "context": "fresh context (no builder / experimenter / abducer conversation carried over); K-0006 and all builder conclusions were re-derived from primary artifacts rather than trusted",
+    "independence": "D-0002 single-model degradation means model independence is not available; independence = fresh context + independent reimplementation + independent query strings",
+    "forbidden_writes_respected": true,
+    "write_scope": [
+      "kills/"
+    ]
+  },
+  "independence": {
+    "recompute_script": "kills/recompute-K0007.mjs",
+    "omission_script": "kills/omission-K0007.mjs",
+    "imports": [
+      "node:fs",
+      "node:path",
+      "node:crypto"
+    ],
+    "imports_tool_0001": false,
+    "imports_evidence_verify_scripts": false,
+    "omission_tool": "TOOL-0002 (registered + calibrated; level A_new_data) — search/study subcommands only, no statistics",
+    "note": "counts were parsed from each passport text_span after proving the span is a verbatim substring of the stored source; RR/OR/RD/Fisher were re-derived from those counts; result files were read only as comparison targets and for hash verification",
+    "query_independence": "all 22 omission query strings differ textually from every query in kills/K-0006.json and every query in sources/scout/P1-nicotine-gastric-2-scout.json"
+  },
+  "recomputed": {
+    "source": "kills/recompute-K0007.mjs -> kills/recompute-K0007.json (independent implementation; no TOOL-0001 import)",
+    "tolerance": {
+      "relative": 1e-9,
+      "fisher_p_absolute": 1e-12
+    },
+    "summary": {
+      "claims_checked": 7,
+      "all_field_checks_pass": true,
+      "max_relative_error": 0,
+      "max_absolute_error": 0,
+      "max_fisher_p_absolute_difference": 1.1102230246251565e-16,
+      "text_spans_verbatim_and_consistent": 7,
+      "text_spans_total": 7,
+      "declared_hash_pairs_pass": 7,
+      "declared_hash_pairs_total": 7,
+      "z_975": 1.959963984540054
+    },
+    "per_claim": {
+      "CL-0019": {
+        "study": "NCT02351167 Nausea: Combination NRT and Counseling vs Placebo Medicine and Counseling",
+        "counts": { "a": 53, "b": 222, "c": 59, "d": 214 },
+        "rr": 0.8917719568567025,
+        "rr_ci95": [0.6404862512379259, 1.2416460486059877],
+        "or": 0.86593373034051,
+        "rd": -0.023389943389943407,
+        "rd_ci95": [-0.09089667983037249, 0.04411679305048567],
+        "fisher_p_two_sided": 0.5259557932870189,
+        "text_span_verbatim": true,
+        "declared_script_hash_match": true,
+        "declared_result_hash_match": true,
+        "max_fisher_p_absolute_difference": 5.551115123125783e-17
+      },
+      "CL-0020": {
+        "study": "NCT02351167 Indigestion: Combination NRT and Counseling vs Placebo Medicine and Counseling",
+        "counts": { "a": 41, "b": 234, "c": 36, "d": 237 },
+        "rr": 1.1306060606060604,
+        "rr_ci95": [0.7464623463901218, 1.7124374329942365],
+        "or": 1.1534900284900285,
+        "rd": 0.017222777222777208,
+        "rd_ci95": [-0.040940818896238844, 0.07538637334179327],
+        "fisher_p_two_sided": 0.6233616493144154,
+        "text_span_verbatim": true,
+        "declared_script_hash_match": true,
+        "declared_result_hash_match": true,
+        "max_fisher_p_absolute_difference": 0
+      },
+      "CL-0021": {
+        "study": "NCT00392379 Reflux: Nicotine Lozenge vs Placebo Nicotine Lozenge",
+        "counts": { "a": 15, "b": 121, "c": 1, "d": 133 },
+        "rr": 14.779411764705882,
+        "rr_ci95": [1.9800066071698799, 110.3183248579866],
+        "or": 16.487603305785125,
+        "rd": 0.10283143107989465,
+        "rd_ci95": [0.0482044803495681, 0.1574583818102212],
+        "fisher_p_two_sided": 0.00036379043281011003,
+        "sparse_by_c0006_ci_ratio": true,
+        "text_span_verbatim": true,
+        "declared_script_hash_match": true,
+        "declared_result_hash_match": true,
+        "max_fisher_p_absolute_difference": 1.1102230246251565e-16
+      },
+      "CL-0022": {
+        "study": "NCT01506908 Nausea: Nicotine Lozenge 4 mg vs Placebo Lozenge",
+        "counts": { "a": 24, "b": 138, "c": 1, "d": 160 },
+        "rr": 23.85185185185185,
+        "rr_ci95": [3.265485549870921, 174.21937046549675],
+        "or": 27.82608695652174,
+        "rd": 0.14193696802392453,
+        "rd_ci95": [0.08590279473963083, 0.19797114130821822],
+        "fisher_p_two_sided": 6.635950310901974e-7,
+        "sparse_by_c0006_ci_ratio": true,
+        "text_span_verbatim": true,
+        "declared_script_hash_match": true,
+        "declared_result_hash_match": true,
+        "max_fisher_p_absolute_difference": 5.293955920339377e-23
+      },
+      "CL-0023": {
+        "study": "NCT01506908 Dyspepsia: Nicotine Lozenge 4 mg vs Placebo Lozenge",
+        "counts": { "a": 7, "b": 155, "c": 0, "d": 161 },
+        "rr": null,
+        "rr_status": "infinite (zero control events; no continuity correction)",
+        "rd": 0.043209876543209874,
+        "rd_ci95": [0.011899345157232753, 0.07452040792918699],
+        "fisher_p_two_sided": 0.014624906995118984,
+        "text_span_verbatim": true,
+        "declared_script_hash_match": true,
+        "declared_result_hash_match": true,
+        "max_fisher_p_absolute_difference": 8.673617379884035e-19
+      },
+      "CL-0024": {
+        "study": "NCT00332644 nausea: Nicotine Lozenge vs Nicotine Patch (same trial)",
+        "counts": { "a": 44, "b": 216, "c": 25, "d": 237 },
+        "rr": 1.7735384615384615,
+        "rr_ci95": [1.1196942647885733, 2.8091942358480795],
+        "or": 1.931111111111111,
+        "rd": 0.07381092190252496,
+        "rd_ci95": [0.015994191765637183, 0.13162765203941273],
+        "fisher_p_two_sided": 0.014067809655030168,
+        "sparse_by_c0006_ci_ratio": false,
+        "text_span_verbatim": true,
+        "declared_script_hash_match": true,
+        "declared_result_hash_match": true,
+        "max_fisher_p_absolute_difference": 1.1102230246251565e-16
+      },
+      "CL-0025": {
+        "study": "NCT00332644 heartburn: Nicotine Lozenge vs Nicotine Patch (same trial)",
+        "counts": { "a": 31, "b": 229, "c": 2, "d": 260 },
+        "rr": 15.619230769230771,
+        "rr_ci95": [3.77696879889185, 64.59157668817983],
+        "or": 17.59825327510917,
+        "rd": 0.1115971814445097,
+        "rd_ci95": [0.07082161711775643, 0.15237274577126297],
+        "fisher_p_two_sided": 2.6973760127066572e-8,
+        "sparse_by_c0006_ci_ratio": true,
+        "text_span_verbatim": true,
+        "declared_script_hash_match": true,
+        "declared_result_hash_match": true,
+        "max_fisher_p_absolute_difference": 1.1102230246251565e-16
+      }
+    },
+    "omitted_study_recompute": {
+      "source": "kills/omission-K0007.mjs (same independent formula set) from CT.gov resultsSection extracts",
+      "NCT01314001": {
+        "design": "RANDOMIZED / PARALLEL / TRIPLE (participant, care provider, investigator) / PHASE3 / n=1246",
+        "contrast": "Transdermal nicotine (active patch + placebo pill) vs Placebo (placebo patch + placebo pill), metabolizer strata combined (EG002+EG003 vs EG000+EG001)",
+        "event_analysis_set": "418 exposed vs 408 control",
+        "events": {
+          "Nausea": { "exposed": "88/418", "control": "111/408", "rr": 0.7738, "rr_ci95": [0.6061, 0.9879], "rd": -0.06153, "fisher_p_two_sided": 0.04201 },
+          "Indigestion": { "exposed": "81/418", "control": "92/408", "rr": 0.8594, "rr_ci95": [0.6589, 1.1209], "rd": -0.03171, "fisher_p_two_sided": 0.2677 },
+          "Abdominal Pain": { "exposed": "53/418", "control": "41/408", "rr": 1.2618, "rr_ci95": [0.8593, 1.8527], "rd": 0.0263, "fisher_p_two_sided": 0.2732 },
+          "Vomiting": { "exposed": "10/418", "control": "16/408", "rr": 0.6100, "rr_ci95": [0.2801, 1.3284], "rd": -0.01529, "fisher_p_two_sided": 0.2355 },
+          "Constipation": { "exposed": "100/418", "control": "111/408", "rr": 0.8793, "rr_ci95": [0.6964, 1.1104], "rd": -0.03282, "fisher_p_two_sided": 0.2999 },
+          "Flatulence": { "exposed": "154/418", "control": "159/408", "rr": 0.9454, "rr_ci95": [0.7939, 1.1258], "rd": -0.02128, "fisher_p_two_sided": 0.5662 },
+          "Diarrhea": { "exposed": "54/418", "control": "77/408", "rr": 0.6845, "rr_ci95": [0.4970, 0.9427], "rd": -0.05954, "fisher_p_two_sided": 0.0221 }
+        }
+      },
+      "NCT01553084": {
+        "design": "RANDOMIZED / PARALLEL / SINGLE (participant) / PHASE4 / n=1086",
+        "contrast": "Combination NRT (nicotine patch + nicotine lozenge, EG001, 421) vs nicotine patch only (EG000, 241)",
+        "events": {
+          "Nausea": { "exposed": "62/421", "control": "20/241", "rr": 1.7746, "rr_ci95": [1.0997, 2.8636], "rd": 0.06428, "fisher_p_two_sided": 0.01935 },
+          "Indigestion": { "exposed": "42/421", "control": "4/241", "rr": 6.0107, "rr_ci95": [2.1820, 16.5574], "rd": 0.08316, "fisher_p_two_sided": 2.039e-5 },
+          "Hiccups": { "exposed": "26/421", "control": "0/241", "rr": "infinite", "rd": 0.06176, "fisher_p_two_sided": 8.876e-6 },
+          "Vomiting": { "exposed": "13/421", "control": "6/241", "rr": 1.2403, "rr_ci95": [0.4776, 3.2209], "rd": 0.005983, "fisher_p_two_sided": 0.8104 },
+          "Constipation": { "exposed": "13/421", "control": "5/241", "rr": 1.4884, "rr_ci95": [0.5371, 4.1241], "rd": 0.01013, "fisher_p_two_sided": 0.6205 }
+        }
+      }
+    }
+  },
+  "source_span_check": {
+    "checked": 7,
+    "verbatim": 7,
+    "spans": {
+      "CL-0019": { "pass": true, "source_path": "sources/src-0021.json", "span_length": 311, "span_arm_sum_consistent": true, "span_counts_equal_result_input": true },
+      "CL-0020": { "pass": true, "source_path": "sources/src-0022.json", "span_length": 316, "span_arm_sum_consistent": true, "span_counts_equal_result_input": true },
+      "CL-0021": { "pass": true, "source_path": "sources/src-0024.json", "span_length": 289, "span_arm_sum_consistent": true, "span_counts_equal_result_input": true },
+      "CL-0022": { "pass": true, "source_path": "sources/src-0026.json", "span_length": 285, "span_arm_sum_consistent": true, "span_counts_equal_result_input": true },
+      "CL-0023": { "pass": true, "source_path": "sources/src-0027.json", "span_length": 287, "span_arm_sum_consistent": true, "span_counts_equal_result_input": true },
+      "CL-0024": { "pass": true, "source_path": "sources/src-0029.json", "span_length": 281, "span_arm_sum_consistent": true, "span_counts_equal_result_input": true },
+      "CL-0025": { "pass": true, "source_path": "sources/src-0030.json", "span_length": 282, "span_arm_sum_consistent": true, "span_counts_equal_result_input": true }
+    }
+  },
+  "hypothesis_verdicts": {
+    "H-0001": {
+      "verdict": "survive",
+      "killed": false,
+      "type": "data_artifact",
+      "basis": "No pre-registered falsifier is triggered. F1 (小效应上限) requires a non-sparse trial (per-arm event-analysis set n>=500), double-blind, pure nicotine vs matched placebo, acute nausea/upper-GI RD>=8.0pp AND RR>=2.0 with CI lower>1.5: EAGLES is 2022/2014 per arm but RD=+3.04pp / RR=1.447 (CI lower 1.174 < 1.5); the mouth-spray trial is 597/601 but RD=+5.56pp / RR=2.284 (CI lower 1.461 < 1.5); CL-0019 is 275/273 per arm (null, RR 0.892); CL-0021/CL-0022 have RD +10.3pp/+14.2pp but arm n=136/134 and 162/161 < 500; the omitted NCT01314001 is 418/408 per arm (<500) and null-to-negative (RR 0.774). None of these meets the conjunction. F2 (>=12-month organic outcome) has no data; F3 (combustion-marker stratification) is untestable because CL-0012/CL-0014 exposure is smokeless tobacco; F4 (NRT-user registry ulcer hospitalisation) has no data. The verified same-trial route contrast CL-0024/CL-0025 shows the oral route can be far larger than transdermal (below), which pressures the clause 量级小且以急性恶心为主 but does not touch H-0001's own thresholds: F1's kill needs a large pure-placebo-controlled effect, whereas the route difference is a formulation contrast.",
+      "falsifiers_triggered": [],
+      "evidence_refs": ["CL-0009", "CL-0010", "CL-0019", "CL-0020", "CL-0021", "CL-0022", "CL-0015", "CL-0016", "omission:NCT01314001"],
+      "caveat": "survive = not killed by its own falsifiers, NOT verified. Stay aware that the omitted NCT01314001 (n=1246, triple-blind, patch vs matched placebo) reports nausea 88/418 vs 111/408 (RR 0.774, p=0.042), i.e. a large clean trial in which the transdermal pure-nicotine arm had LOWER nausea than placebo; that conflicts with CL-0009 rather than supporting H-0001's 'measurable independent effect' clause and must become a crack, not an average. H-0001's 'small, mainly nausea' clause remains unverified."
+    },
+    "H-0002": {
+      "verdict": "survive",
+      "killed": false,
+      "type": "institutional",
+      "basis": "No falsifier triggered. Route-equivalence F1 needs the oral-vs-placebo RD 95% CI upper < 2.0pp AND |RD oral - RD patch| < 1.0pp; CL-0010 RD +5.56pp (CI upper 8.45), CL-0015 +2.09pp (-1.86 to 6.04), CL-0016 -0.90pp (-7.10 to 5.32), CL-0022 +14.19pp (CI upper 19.80) all fail it. Direction-reversal F2 needs a per-arm n>=500 double-blind oral-vs-matched-placebo RR<=0.8 with CI upper<1.0; CL-0016 is n=118/119 with RR 0.868 (CI upper 2.316); CL-0019 is combination NRT (oral+patch), not oral alone. F3/F4 untested. The same-trial randomised lozenge-vs-patch contrast now verified as CL-0024 (nausea 44/260 vs 25/262, RR 1.774 (1.120-2.809), p=0.0141, non-sparse) SUPPORTS H-0002's oral-route direction instead of killing it, and the omitted NCT01553084 (patch+lozenge 421 vs patch only 241: nausea RR 1.775, indigestion RR 6.01, hiccups 0->26) independently corroborates it. Neither supplies the cotinine-matched (systemic-exposure-matched) head-to-head that F1/F4 require, so the strong version remains open.",
+      "falsifiers_triggered": [],
+      "evidence_refs": ["CL-0009", "CL-0010", "CL-0011", "CL-0013", "CL-0015", "CL-0016", "CL-0019", "CL-0024", "omission:NCT01553084"],
+      "caveat": "survive, not verified: the same-trial contrast is not exposure-matched (no cotinine/serum-nicotine data in either CL-0024/CL-0025 or NCT01553084), so the extra oral risk cannot yet be separated from higher delivered systemic nicotine. CR-0002/CR-0006's exposure-matched gap stays open."
+    },
+    "H-0003": {
+      "verdict": "open",
+      "killed": false,
+      "type": "behavioral",
+      "basis": "No healing RCT, no endoscopic healing/recurrence endpoint, no mucosal blood-flow/PGE2/bicarbonate measurement exists anywhere in evidence/CL-0001..CL-0025 or in this pass's blind-search results. All four pre-registered falsifiers require data that do not exist; absence of data is a gap, not a refutation. The newly missed NCT01314001/NCT01553084 are also acute/short-term AE records (12-week treatment window, self-reported AEs), so they cannot test conditional healing impairment either.",
+      "falsifiers_triggered": [],
+      "evidence_refs": ["CL-0001", "CL-0004", "CL-0006", "CL-0009", "CL-0010", "CL-0022"],
+      "caveat": "open is the only honest verdict; do not read it as support or refutation. Missing data was not counted as a kill."
+    },
+    "H-0004": {
+      "verdict": "killed",
+      "killed": true,
+      "type": "behavioral",
+      "basis": "The universal clause '任何剂型、任何剂量 … 同质、同量级的直接胃黏膜破坏力' is falsified by a verified, same-trial, randomised comparison: CL-0024, nicotine lozenge vs nicotine patch within NCT00332644 (n=1504 record, 6 arms), nausea 44/260 vs 25/262, RR 1.774 (1.120-2.809), Fisher p=0.0141, RD +7.38pp (1.60-13.16) — non-sparse by the C-0006 CI-ratio rule (CI ratio 2.5). CL-0025 adds heartburn 31/260 vs 2/262, RR 15.62 (3.78-64.59), p=2.70e-8, RD +11.16pp (sparse). Two formulations of the same drug administered in the same trial therefore differ by 1.77x on nausea and 15.6x on heartburn, so 'any formulation, same magnitude' is false. The omitted NCT01553084 corroborates the same direction independently (patch+lozenge vs patch only: nausea RR 1.775, p=0.019; indigestion RR 6.01, p=2.0e-5; hiccups 0->26). The weaker half ('nicotine has SOME direct measurable effect') is NOT killed by this and survives inside H-0001/H-0002/H-0005; and the comparison with SMOKING (same magnitude as cigarettes) is still untested, so the kill removes the universal formulation/dose-invariance claim only.",
+      "falsifiers_triggered": [
+        "F2 route-invariance (universal 'any formulation same magnitude' clause): numeric kill branch satisfied by CL-0024 — patch-vs-lozenge inverse RR 0.564 <= 0.67 with 95% CI upper 0.893 < 1.0 (经口高于贴片); heartburn CL-0025 RR 15.62. Formal F2 precondition '全身暴露匹配（可替宁差异<20%）' is NOT available (neither passport reports cotinine/serum-nicotine), so this is a universal-clause kill, not a strict exposure-matched F2 trigger."
+      ],
+      "evidence_refs": ["CL-0024", "CL-0025", "CL-0011", "CL-0013", "CL-0015", "CL-0016", "omission:NCT01553084"],
+      "kill_scope_caveat": "Literal-threshold caveat reported honestly: if F2 is read as requiring its full conjunction (same trial AND cotinine-matched <20%), the precondition is unmet and H-0004 would revert to survive, making the kill rate 0/5. The kill above rests on the hypothesis's own universal '任何剂型同质量级' clause being contradicted by a significant same-trial formulation difference, which no exposure matching is needed to observe. The NCT00332644 design-record anomaly (interventionModel=SINGLE_GROUP vs 6 arms / 6 eventGroups / atRisk sum 1504 = enrollment) remains unresolved from the registry and must be confirmed from the publication before the kill is treated as final."
+    },
+    "H-0005": {
+      "verdict": "survive",
+      "killed": false,
+      "type": "behavioral",
+      "basis": "No falsifier triggered. F1 (same-route dose monotonicity) requires each dose arm n>=200 with high-dose RR 95% CI upper < 1.0; CL-0016 (4 mg) is n=119/118 and CL-0015 (2 mg) n=242 — the 4 mg arm fails the n>=200 precondition, and neither CI excludes 1. F2 (local concentration vs nausea correlation) has no local Cmax/salivary-nicotine data. F3 (independent spray-vs-lozenge 2x2) is still missing — CL-0024 is lozenge vs patch, not spray vs lozenge. F4 (patch RD >= 80% of spray RD) is not triggered: patch RD +3.04pp is 54% of spray RD +5.56pp. The verified CL-0024 and the omitted NCT01553084 both order effects in the direction the local-concentration mechanism predicts (adding swallowed oral nicotine on top of patch raises nausea/indigestion), so no kill.",
+      "falsifiers_triggered": [],
+      "evidence_refs": ["CL-0009", "CL-0010", "CL-0011", "CL-0013", "CL-0015", "CL-0016", "CL-0024", "omission:NCT01553084"],
+      "caveat": "survive, not verified; no local Cmax/salivary-nicotine data exist and the dose arms are under-powered for F1."
+    }
+  },
+  "kill_rate": {
+    "attacks_succeeded": 9,
+    "attacks_total": 22,
+    "hypotheses_killed": 1,
+    "hypotheses_total": 5,
+    "rate": 0.2,
+    "rate_definition": "rate = hypotheses_killed / hypotheses_total (C-0006); the attack-success rate (9/22 = 40.9%) is a separate, non-substitutable number",
+    "c0006_red_line": {
+      "threshold": 0.3,
+      "required_kills": 2,
+      "observed_kills": 1,
+      "met": false,
+      "consequence": "C-0006 hard-core item 5 is NOT met. D-0011 stays open and P1-nicotine-gastric-2 is not_passed; the bar may not be lowered and no data may be edited to pass it. The single kill (H-0004) is on its universal clause and degrades to survive under the strict exposure-matched reading of its F2, so the red line fails under both readings (0/5 or 1/5 < 2/5). To clear the gate: (i) passported re-capture of NCT01314001 and NCT01553084 (plus resolving the NCT00332644 design anomaly), then re-run the red team; and (ii) new discriminating data for H-0003 (healing endpoint) or a pre-registered n>=500/arm pure-nicotine vs placebo arm for H-0001. Missing data are not kills: H-0001/H-0002/H-0003/H-0005 are not counted as killed."
+    }
+  },
+  "checks": {
+    "artifact": {
+      "verdict": "pass",
+      "conclusion": "All seven new passports are genuine contrasts. CL-0019/CL-0020 are combination NRT (patch + lozenge) vs all-placebo (placebo pill + placebo lozenge + placebo patch) in NCT02351167 (RANDOMIZED/PARALLEL/TRIPLE); the audit reproduces the arm structure and event-level atRisk 275/273 from the stored extract. CL-0021 is 4 mg lozenge vs matched placebo lozenge in NCT00392379 (RANDOMIZED/PARALLEL/QUADRUPLE). CL-0022/CL-0023 are 4 mg lozenge vs placebo in NCT01506908 (RANDOMIZED/PARALLEL/DOUBLE). CL-0024/CL-0025 are the same-trial single-agent lozenge arm vs single-agent patch arm in NCT00332644, with arm mapping anchored by three independent correspondences (armGroups labels, eventGroup titles, event atRisk 262/260/267/264/262/189 summing to enrollment 1504). Two residual artifact issues are recorded, not hidden: (a) NCT00332644's designModule says interventionModel=SINGLE_GROUP, inconsistent with its 6-arm randomised structure — flagged in both passports and still unresolved; (b) the registry mislabels the nausea organSystem as 'Infections and infestations' (term/counts unaffected). CL-0023 has a zero control cell so RR/OR are infinite and only RD/Fisher are usable.",
+      "evidence": [
+        "kills/recompute-K0007.json per_claim.*: span_arm_sum_consistent=true and span_counts_equal_result_input=true for 7/7",
+        "evidence/CL-0019.json / CL-0020.json: combination NRT vs all-placebo, 275 vs 273",
+        "evidence/CL-0024.json / CL-0025.json notes: EG001 (lozenge alone) vs EG000 (patch alone), arm mapping triple-correspondence; SINGLE_GROUP anomaly retained",
+        "evidence/CL-0023.json: zero_cell_c, RR status infinite, RD +4.32pp, Fisher p=0.0146"
+      ],
+      "residual": "The NCT00332644 arm mapping rests on registry labels, not on the publication; treating CL-0024/CL-0025 as the decisive route contrast without resolving the SINGLE_GROUP anomaly is a live weakness. CL-0019 cannot separate oral from transdermal contributions because its exposure is combination NRT."
+    },
+    "placebo": {
+      "verdict": "pass",
+      "conclusion": "Placebo arms are matched and their baselines are plausible; no broken-blind/low-baseline artefact explains the signals. Control event risks: CL-0019 59/273 = 21.61%, CL-0020 36/273 = 13.19%, CL-0021 1/134 = 0.75%, CL-0022 1/161 = 0.62%, CL-0023 0/161 = 0%. The very low single-event baselines in CL-0021/CL-0022 are exactly what drives their sparse high RRs (CI ratio 55.7 and 53.4) — that is a sparsity problem, not a placebo-matching failure. Matched placebos are anchored by the registry design records: NCT02351167 TRIPLE with placebo pill + placebo lozenge + placebo patch; NCT00392379 QUADRUPLE; NCT01506908 DOUBLE. CL-0024/CL-0025 have no placebo arm (active lozenge vs active patch), so they contribute no placebo baseline and must not be interpreted against one.",
+      "evidence": [
+        "kills/recompute-K0007.json per_claim.*.recomputed.risks",
+        "kills/omission-K0007-protocol-NCT01314001.json (for the comparison: Placebo arm = placebo pill + placebo patch)",
+        "sources/src-0032.json / src-0033.json / src-0034.json protocol anchors cited in the passports",
+        "evidence/CL-0021.json / CL-0022.json notes: sparse_underpowered=true, control 1 event"
+      ],
+      "residual": "All AE outcomes are self-reported; CL-0024/CL-0025 are active-comparator only; the registry resultsSection is frequency-threshold filtered, so 'not listed' is not 'zero events'."
+    },
+    "icm": {
+      "verdict": "not_estimable",
+      "conclusion": "I-squared is NOT estimable and no pooling is admissible. Every result file has k=1 per contrast with heterogeneity status 'undefined' and i_squared null (insufficient_studies_for_i_squared). The remaining cross-trial conflicts are conflicts of construct/population/route, not a same-construct heterogeneity estimate: (i) CL-0009 (EAGLES, transdermal patch vs placebo, nausea RR 1.447, 1.174-1.782, p=0.0005) vs the omitted NCT01314001 (transdermal patch vs matched placebo, nausea RR 0.774, 0.606-0.988, p=0.042) — two large triple/double-blind transdermal placebo-controlled trials pointing in OPPOSITE directions; (ii) oral formulations split between large sparse signals (CL-0021 RR 14.78; CL-0022 RR 23.85) and nulls (CL-0015 RR 1.506 ns; CL-0016 RR 0.868 ns); (iii) combination NRT vs all-placebo is null (CL-0019 RR 0.892). These must be reported as a contrast table and as cracks; any mechanical I-squared would be a trap.",
+      "evidence": [
+        "evidence/CL-0019..CL-0025-result.json: results.pooled.heterogeneity_or.status=undefined, i_squared=null, k=1",
+        "kills/recompute-K0007.json per_claim: single study per claim",
+        "kills/omission-K0007.json missed_studies[NCT01314001].comparisons: nausea RR 0.7738 vs CL-0009 RR 1.447",
+        "kills/omission-K0007.json missed_studies[NCT01553084].comparisons: nausea RR 1.7746 vs patch-only"
+      ],
+      "residual": "No valid I-squared exists for this evidence base. Do not cite the K-0006 'phantom I²' or any mechanical pool as consistency/heterogeneity; the EAGLES-vs-NCT01314001 conflict is a genuine crack that requires an explanation (population, metabolizer phenotype, dose schedule, background medication), not an average."
+    },
+    "direction": {
+      "verdict": "not_estimable",
+      "conclusion": "Direction is not adjudicable, and the observational layer still has a documented reverse-causation channel. CL-0004/CL-0006 compare smokers with 'never smoked or stopped after ulcer diagnosis' — a sick-quitter comparator, so quitting because of ulcer disease is classified as unexposed. CL-0012/CL-0014 are open-label naturalistic switching studies (smokeless PREP vs continued cigarettes) with self-selection and expectation bias. The randomised phase-2/3/4 trials protect the direction of ALLOCATION but their AEs are self-reported; NCT00332644 is not exposure-matched, and the newly omitted NCT01553084 is only single-blind (participant), so detection/reporting bias is uncontrolled there. No cross-sectional or product-switching data on 'GI symptoms -> product switching' exist in sources/ or in this pass's blind-search set.",
+      "evidence": [
+        "map/cracks/CR-0004: CL-0004/CL-0006 sick-quitter comparator, unadjusted abstract-level counts",
+        "evidence/CL-0012.json / CL-0014.json notes: open label, naturalistic, comparator = continued smoking",
+        "evidence/CL-0011.json / CL-0013.json notes: masking NONE",
+        "kills/omission-K0007-protocol-NCT01553084.json: masking SINGLE (participant); NCT00332644 clamp remains non-exposure-matched"
+      ],
+      "residual": "Do not interpret null coefficients as 'nicotine safe'; the observational contrast is confounded by construction. A product-switching/cross-sectional study is still missing."
+    },
+    "omission": {
+      "verdict": "fail",
+      "conclusion": "C-0006's fifth check FAILS AGAIN. The four studies K-0006 flagged ARE now covered by CL-0019..CL-0025 (NCT02351167 -> CL-0019/CL-0020; NCT00392379 -> CL-0021; NCT01506908 -> CL-0022/CL-0023; NCT00332644 -> CL-0024/CL-0025), so that part of the re-capture is done and accepted. However a NEW blind pass with 22 independent query strings (18 ClinicalTrials.gov queries with --status COMPLETED --max 50, 4 Europe PMC queries with --max 50; 158 CT.gov records returned / 131 distinct; 200 EPMC records) surfaced, and a mechanical screen of every hit with enrollment>=200 and hasResults=true confirmed, TWO additional first-hand randomised N>=200 studies with extractable, directly relevant 2x2s that are absent from the entire builder chain: (1) NCT01314001 — Pharmacogenetics of Nicotine Addiction Treatment, n=1246, RANDOMIZED/PARALLEL/TRIPLE-blind phase 3, double-dummy pure transdermal nicotine vs matched placebo (event analysis set 418 vs 408; nausea 88/418 vs 111/408, RR 0.774 (0.606-0.988), p=0.042; diarrhea RR 0.685, p=0.022); (2) NCT01553084 — Wisconsin Smokers comparative-effectiveness trial, n=1086, RANDOMIZED/PARALLEL phase 4, patch-only (241) vs combination NRT patch+lozenge (421): nausea RR 1.775 (1.100-2.864) p=0.019, indigestion RR 6.01 (2.18-16.56) p=2.0e-5, hiccups 0/241 vs 26/421 p=8.9e-6. Both are first-hand, recomputable from registry results tables, and directly relevant (one is the clean pure-nicotine-vs-placebo contrast the campaign's H-0001/H-0004 rest on; the other is the same-trial oral-added-vs-transdermal contrast CR-0002/CR-0006 assert does not exist). Per C-0006 this is exactly the 'N>=200 直接相关一手可重算' miss that mandates omission=fail 打回补抓. Root cause of the NEW miss: the builders' query vocabulary never combined outcome-side terms with the two trials' distinctive wording, and the previous red team surfaced NCT01553084 but dismissed it as 'no placebo arm' without opening its three-arm results table.",
+      "queries": [
+        { "command": "node tools/sandbox/tool-0002.mjs search --db ctgov --query \"nicotine dyspepsia placebo\" --status COMPLETED --max 50 --out kills/omission-K0007-ctgov-1.json", "db": "ctgov", "query": "nicotine dyspepsia placebo", "status": "COMPLETED", "max": 50, "hits": 0 },
+        { "command": "node tools/sandbox/tool-0002.mjs search --db ctgov --query \"nicotine heartburn reflux\" --status COMPLETED --max 50 --out kills/omission-K0007-ctgov-2.json", "db": "ctgov", "query": "nicotine heartburn reflux", "status": "COMPLETED", "max": 50, "hits": 1 },
+        { "command": "node tools/sandbox/tool-0002.mjs search --db ctgov --query \"nicotine vomiting adverse events\" --status COMPLETED --max 50 --out kills/omission-K0007-ctgov-3.json", "db": "ctgov", "query": "nicotine vomiting adverse events", "status": "COMPLETED", "max": 50, "hits": 8 },
+        { "command": "node tools/sandbox/tool-0002.mjs search --db ctgov --query \"nicotine gastrointestinal tolerability\" --status COMPLETED --max 50 --out kills/omission-K0007-ctgov-4.json", "db": "ctgov", "query": "nicotine gastrointestinal tolerability", "status": "COMPLETED", "max": 50, "hits": 5 },
+        { "command": "node tools/sandbox/tool-0002.mjs search --db ctgov --query \"nicotine sublingual tablet\" --status COMPLETED --max 50 --out kills/omission-K0007-ctgov-5.json", "db": "ctgov", "query": "nicotine sublingual tablet", "status": "COMPLETED", "max": 50, "hits": 6 },
+        { "command": "node tools/sandbox/tool-0002.mjs search --db ctgov --query \"nicotine abdominal pain\" --status COMPLETED --max 50 --out kills/omission-K0007-ctgov-6.json", "db": "ctgov", "query": "nicotine abdominal pain", "status": "COMPLETED", "max": 50, "hits": 16 },
+        { "command": "node tools/sandbox/tool-0002.mjs search --db ctgov --query \"nicotine polacrilex nausea\" --status COMPLETED --max 50 --out kills/omission-K0007-ctgov-7.json", "db": "ctgov", "query": "nicotine polacrilex nausea", "status": "COMPLETED", "max": 50, "hits": 30 },
+        { "command": "node tools/sandbox/tool-0002.mjs search --db ctgov --query \"nicotine placebo controlled trial upper gastrointestinal\" --status COMPLETED --max 50 --out kills/omission-K0007-ctgov-8.json", "db": "ctgov", "query": "nicotine placebo controlled trial upper gastrointestinal", "status": "COMPLETED", "max": 50, "hits": 1 },
+        { "command": "node tools/sandbox/tool-0002.mjs search --db ctgov --query \"nicotine gum dyspepsia\" --status COMPLETED --max 50 --out kills/omission-K0007-ctgov-9.json", "db": "ctgov", "query": "nicotine gum dyspepsia", "status": "COMPLETED", "max": 50, "hits": 0 },
+        { "command": "node tools/sandbox/tool-0002.mjs search --db ctgov --query \"smoking cessation pharmacotherapy adverse gastrointestinal nicotine\" --status COMPLETED --max 50 --out kills/omission-K0007-ctgov-10.json", "db": "ctgov", "query": "smoking cessation pharmacotherapy adverse gastrointestinal nicotine", "status": "COMPLETED", "max": 50, "hits": 0 },
+        { "command": "node tools/sandbox/tool-0002.mjs search --db ctgov --query \"nicotine oral adverse effects\" --status COMPLETED --max 50 --out kills/omission-K0007-ctgov-11.json", "db": "ctgov", "query": "nicotine oral adverse effects", "status": "COMPLETED", "max": 50, "hits": 50 },
+        { "command": "node tools/sandbox/tool-0002.mjs search --db ctgov --query \"nicotine spray tolerability\" --status COMPLETED --max 50 --out kills/omission-K0007-ctgov-12.json", "db": "ctgov", "query": "nicotine spray tolerability", "status": "COMPLETED", "max": 50, "hits": 3 },
+        { "command": "node tools/sandbox/tool-0002.mjs search --db ctgov --query \"nicotine replacement therapy gastrointestinal adverse reactions\" --status COMPLETED --max 50 --out kills/omission-K0007-ctgov-13.json", "db": "ctgov", "query": "nicotine replacement therapy gastrointestinal adverse reactions", "status": "COMPLETED", "max": 50, "hits": 0 },
+        { "command": "node tools/sandbox/tool-0002.mjs search --db ctgov --query \"nicotine patch plus lozenge combination smoking cessation adverse events\" --status COMPLETED --max 50 --out kills/omission-K0007-ctgov-14.json", "db": "ctgov", "query": "nicotine patch plus lozenge combination smoking cessation adverse events", "status": "COMPLETED", "max": 50, "hits": 6 },
+        { "command": "node tools/sandbox/tool-0002.mjs search --db ctgov --query \"nicotine patch plus gum combination smoking cessation tolerability\" --status COMPLETED --max 50 --out kills/omission-K0007-ctgov-15.json", "db": "ctgov", "query": "nicotine patch plus gum combination smoking cessation tolerability", "status": "COMPLETED", "max": 50, "hits": 1 },
+        { "command": "node tools/sandbox/tool-0002.mjs search --db ctgov --query \"nicotine replacement safety tolerability randomised trial\" --status COMPLETED --max 50 --out kills/omission-K0007-ctgov-16.json", "db": "ctgov", "query": "nicotine replacement safety tolerability randomised trial", "status": "COMPLETED", "max": 50, "hits": 0 },
+        { "command": "node tools/sandbox/tool-0002.mjs search --db ctgov --query \"nicotine withdrawal treatment adverse effects trial\" --status COMPLETED --max 50 --out kills/omission-K0007-ctgov-17.json", "db": "ctgov", "query": "nicotine withdrawal treatment adverse effects trial", "status": "COMPLETED", "max": 50, "hits": 25 },
+        { "command": "node tools/sandbox/tool-0002.mjs search --db ctgov --query \"nicotine dependence pharmacotherapy adverse events randomized\" --status COMPLETED --max 50 --out kills/omission-K0007-ctgov-18.json", "db": "ctgov", "query": "nicotine dependence pharmacotherapy adverse events randomized", "status": "COMPLETED", "max": 50, "hits": 6 },
+        { "command": "node tools/sandbox/tool-0002.mjs search --db epmc --query \"nicotine replacement therapy gastrointestinal adverse effects randomised controlled trial\" --max 50 --out kills/omission-K0007-epmc-1.json", "db": "epmc", "query": "nicotine replacement therapy gastrointestinal adverse effects randomised controlled trial", "status": null, "max": 50, "hits": 50 },
+        { "command": "node tools/sandbox/tool-0002.mjs search --db epmc --query \"nicotine lozenge nausea randomised trial placebo\" --max 50 --out kills/omission-K0007-epmc-2.json", "db": "epmc", "query": "nicotine lozenge nausea randomised trial placebo", "status": null, "max": 50, "hits": 50 },
+        { "command": "node tools/sandbox/tool-0002.mjs search --db epmc --query \"nicotine patch versus lozenge randomised adverse events\" --max 50 --out kills/omission-K0007-epmc-3.json", "db": "epmc", "query": "nicotine patch versus lozenge randomised adverse events", "status": null, "max": 50, "hits": 50 },
+        { "command": "node tools/sandbox/tool-0002.mjs search --db epmc --query \"oral nicotine upper gastrointestinal tolerability randomised\" --max 50 --out kills/omission-K0007-epmc-4.json", "db": "epmc", "query": "oral nicotine upper gastrointestinal tolerability randomised", "status": null, "max": 50, "hits": 50 }
+      ],
+      "coverage_of_prior_omissions": [
+        { "nct": "NCT02351167", "was_missed_by_builders": true, "covered_by": ["CL-0019", "CL-0020"], "covered": true },
+        { "nct": "NCT00392379", "was_missed_by_builders": true, "covered_by": ["CL-0021"], "covered": true },
+        { "nct": "NCT01506908", "was_missed_by_builders": true, "covered_by": ["CL-0022", "CL-0023"], "covered": true },
+        { "nct": "NCT00332644", "was_missed_by_builders": true, "covered_by": ["CL-0024", "CL-0025"], "covered": true }
+      ],
+      "hits": [
+        { "nct": "NCT01314001", "enrollment": 1246, "design": "RANDOMIZED / PARALLEL / TRIPLE / PHASE3", "title": "Pharmacogenetics of Nicotine Addiction Treatment", "checked": "design module + resultsSection study extract + independent 2x2 recompute", "relevant": true, "missed": true },
+        { "nct": "NCT01553084", "enrollment": 1086, "design": "RANDOMIZED / PARALLEL / SINGLE / PHASE4", "title": "A Comparative Effectiveness & Long Term Health Study in Wisconsin Smokers", "checked": "design module + resultsSection study extract + independent 2x2 recompute", "relevant": true, "missed": true },
+        { "nct": "NCT01807871", "enrollment": 701, "title": "Treatment of Smoking Lapses and Relapses", "checked": "study groups: Nicotine Patch Experimental Use vs Labeled Use", "relevant": false, "reason": "allocation contrast is patch use-instruction, both arms nicotine patch; no placebo/matched control or route/form contrast" },
+        { "nct": "NCT02271919", "enrollment": 631, "title": "Varenicline and Combined NRT for Smoking Cessation", "checked": "study groups/events: Stage-1 CNRT vs VAR", "relevant": "corroborating_only", "reason": "comparator is active varenicline (own strong GI toxicity), no placebo arm" },
+        { "nct": "NCT04188873", "enrollment": 538, "title": "Cessation Screening Project", "checked": "study groups/events: varenicline vs C-NRT arms; nausea 0-1/arm", "relevant": false, "reason": "no placebo arm; sparse GI counts; active varenicline comparator" },
+        { "nct": "NCT03502200", "enrollment": 350, "title": "Switching to a Vaping Device: Evaluating Risk Reduction Among Quitline Treatment Failures", "checked": "study groups: E-cigarette vs Treatment As Usual", "relevant": false, "reason": "device vs mixed usual care; no pure-nicotine vs matched-placebo or route contrast" },
+        { "nct": "NCT00271024", "enrollment": 333, "title": "Efficacy of Naltrexone in Women's Smoking Cessation", "checked": "study groups/events: Placebo vs Naltrexone", "relevant": false, "reason": "allocation contrast is naltrexone, not nicotine; no nicotine-free arm" },
+        { "nct": "NCT04092101", "enrollment": 326, "title": "Low Nicotine Content Cigarettes in Vulnerable Populations: Opioid Use Disorder", "checked": "study groups: reduced-nicotine cigarette arms", "relevant": false, "reason": "combustion matrix; no pure-nicotine NRT/placebo arm" },
+        { "nct": "NCT02378714", "enrollment": 300, "title": "Behavioral Activation and Varenicline for Smoking Cessation in Depressed Smokers", "checked": "study groups/events: Varenicline vs Placebo", "relevant": false, "reason": "no pure-nicotine arm; varenicline vs placebo" },
+        { "nct": "NCT01756885", "enrollment": 207, "title": "Extended Varenicline Treatment for Smoking Among Cancer Patients", "checked": "study groups: Standard vs Extended Varenicline", "relevant": false, "reason": "no nicotine arm and no nicotine contrast" },
+        { "nct": "NCT00669240", "enrollment": 567, "title": "Varenicline Observational Investigation In The Cessation of Smoking", "checked": "study groups: single varenicline arm", "relevant": false, "reason": "single-arm observational record; no contrast" },
+        { "nct": "NCT05916170", "enrollment": 977, "title": "A Study of Hookah Café Customers in the Atlanta Area", "checked": "study: adverseEvents table empty", "relevant": false, "reason": "hookah warning-label experiment; no AE table and no nicotine exposure contrast" }
+      ],
+      "missed_studies": [
+        {
+          "nct": "NCT01314001",
+          "title": "Pharmacogenetics of Nicotine Addiction Treatment",
+          "enrollment": 1246,
+          "design": "RANDOMIZED / PARALLEL / TRIPLE (participant, care provider, investigator) / PHASE3",
+          "contrast": "Transdermal nicotine (active patch + placebo pill) vs Placebo (placebo patch + placebo pill); metabolizer strata combined: EG002+EG003 vs EG000+EG001",
+          "event_analysis_set": "418 exposed vs 408 control",
+          "counts_and_effects": {
+            "Nausea": { "a": 88, "b": 330, "c": 111, "d": 297, "rr": 0.7738, "rr_ci95": [0.6061, 0.9879], "rd": -0.06153, "fisher_p_two_sided": 0.04201 },
+            "Indigestion": { "a": 81, "b": 337, "c": 92, "d": 316, "rr": 0.8594, "rr_ci95": [0.6589, 1.1209], "rd": -0.03171, "fisher_p_two_sided": 0.2677 },
+            "Abdominal Pain": { "a": 53, "b": 365, "c": 41, "d": 367, "rr": 1.2618, "rr_ci95": [0.8593, 1.8527], "rd": 0.0263, "fisher_p_two_sided": 0.2732 },
+            "Diarrhea": { "a": 54, "b": 364, "c": 77, "d": 331, "rr": 0.6845, "rr_ci95": [0.4970, 0.9427], "rd": -0.05954, "fisher_p_two_sided": 0.0221 }
+          },
+          "why_relevant": "Double-dummy pure transdermal nicotine vs matched placebo, triple-blind, n=1246. This is the cleanest large pure-nicotine-vs-placebo 2x2 available and its nausea result points OPPOSITE to EAGLES CL-0009 (RR 0.774 vs 1.447), so it would change the campaign synthesis rather than merely add a confirmatory row. It is non-sparse by the C-0006 CI-ratio rule (CI ratio 1.63).",
+          "why_missed": "Absent from sources/src-*.json nct_id, from the 22 scout study_inspections, from evidence/CL-0001..CL-0025, and from K-0006's omission list.",
+          "must_be_passported_before_settlement": true,
+          "artifacts": ["kills/omission-K0007-protocol-NCT01314001.json", "kills/omission-K0007-study-NCT01314001.json"]
+        },
+        {
+          "nct": "NCT01553084",
+          "title": "A Comparative Effectiveness & Long Term Health Study in Wisconsin Smokers",
+          "enrollment": 1086,
+          "design": "RANDOMIZED / PARALLEL / SINGLE (participant) / PHASE4",
+          "contrast": "Combination NRT (nicotine patch + nicotine lozenge, EG001, 421) vs nicotine patch only (EG000, 241)",
+          "counts_and_effects": {
+            "Nausea": { "a": 62, "b": 359, "c": 20, "d": 221, "rr": 1.7746, "rr_ci95": [1.0997, 2.8636], "rd": 0.06428, "fisher_p_two_sided": 0.01935 },
+            "Indigestion": { "a": 42, "b": 379, "c": 4, "d": 237, "rr": 6.0107, "rr_ci95": [2.1820, 16.5574], "rd": 0.08316, "fisher_p_two_sided": 2.039e-5 },
+            "Hiccups": { "a": 26, "b": 395, "c": 0, "d": 241, "rr": "infinite", "rd": 0.06176, "fisher_p_two_sided": 8.876e-6 },
+            "Vomiting": { "a": 13, "b": 408, "c": 6, "d": 235, "rr": 1.2403, "rr_ci95": [0.4776, 3.2209], "rd": 0.005983, "fisher_p_two_sided": 0.8104 },
+            "Constipation": { "a": 13, "b": 408, "c": 5, "d": 236, "rr": 1.4884, "rr_ci95": [0.5371, 4.1241], "rd": 0.01013, "fisher_p_two_sided": 0.6205 }
+          },
+          "why_relevant": "Within-trial randomised pure-nicotine form/route contrast (patch alone vs patch + lozenge) with non-sparse nausea (CI ratio 2.6) and large indigestion/hiccups signals. This is the same-trial oral-added-vs-transdermal data CR-0002/CR-0006 assert do not exist; it independently corroborates CL-0024 and the local-concentration direction of H-0002/H-0005.",
+          "why_missed": "Absent from the builder chain. It DID appear in K-0006's blind-search hit list but was dismissed as 'patch-only/combo/varenicline, no placebo arm' without opening its three-arm results table — a screening error in the previous red-team pass.",
+          "must_be_passported_before_settlement": true,
+          "artifacts": ["kills/omission-K0007-protocol-NCT01553084.json", "kills/omission-K0007-study-NCT01553084.json"]
+        }
+      ],
+      "checked_counts": {
+        "queries": 22,
+        "ctgov_records_returned": 158,
+        "ctgov_distinct_records": 131,
+        "epmc_records_returned": 200,
+        "candidates_screened_n_ge_200_hasresults": 18,
+        "distinct_first_hand_n_ge_200_missed": 2
+      },
+      "residual": "TOOL-0002's search output exposes no hitCount/truncation flag, so query hits that equal --max are lower bounds. Europe PMC is bibliographic only; the decisive misses are CT.gov results records. The screen is outcome-side/precision-limited: 18 CT.gov queries cannot exhaust the registry, so absence of further misses in this pass is not proof of completeness (it is a spot-check, as C-0006 requires)."
+    }
+  },
+  "findings": [
+    {
+      "id": "F-01",
+      "severity": "major",
+      "what": "Evidence integrity holds under a fully independent implementation: all seven new verified 2x2s (CL-0019..CL-0025) reproduce exactly — max relative error 0 (<1e-9), max Fisher p absolute difference 1.11e-16 (<1e-12), 7/7 text_spans are verbatim substrings of the stored sources with arm sums and result-input counts consistent, and all 7 declared script/result hash pairs match the actual file bytes.",
+      "evidence": "kills/recompute-K0007.json summary: claims_checked=7, all_field_checks_pass=true, max_relative_error=0, max_fisher_p_absolute_difference=1.1102230246251565e-16, text_spans_verbatim=7, declared_hash_pairs_pass=7",
+      "reproducible": true,
+      "consequence": "The re-capture cannot be attacked on arithmetic or on passport integrity; the remaining problem is coverage and inferential scope."
+    },
+    {
+      "id": "F-02",
+      "severity": "major",
+      "what": "K-0006's four omission hits are genuinely covered and correctly labelled by CL-0019..CL-0025: NCT02351167 (combination NRT vs all-placebo; null nausea RR 0.892 and null indigestion RR 1.131), NCT00392379 (4 mg lozenge vs placebo; reflux RR 14.78, sparse), NCT01506908 (4 mg lozenge vs placebo; nausea RR 23.85, dyspepsia RD +4.32pp, zero-cell, both sparse), NCT00332644 (same-trial lozenge vs patch; nausea RR 1.774 non-sparse, heartburn RR 15.62 sparse).",
+      "evidence": "kills/omission-K0007.json coverage_of_prior_omissions; kills/recompute-K0007.json per_claim",
+      "reproducible": true,
+      "consequence": "The specific re-capture demanded by K-0006 was done. The omission gate nevertheless fails again on NEW misses (F-03/F-04)."
+    },
+    {
+      "id": "F-03",
+      "severity": "fatal",
+      "what": "New omission (decisive): NCT01314001 (n=1246, RANDOMIZED/PARALLEL/TRIPLE-blind phase 3, double-dummy) contains a pure transdermal-nicotine vs matched-placebo contrast (418 vs 408 in the event analysis set). Nausea 88/418 vs 111/408, RR 0.774 (0.606-0.988), RD -6.15pp, Fisher p=0.042; diarrhea RR 0.685 (0.497-0.943), p=0.022. A large clean triple-blind trial finds LOWER nausea on active nicotine than placebo — the opposite direction to EAGLES CL-0009 (RR 1.447, 1.174-1.782). It is absent from sources/, evidence/ and the scout ledger.",
+      "evidence": "kills/omission-K0007-study-NCT01314001.json; kills/omission-K0007-protocol-NCT01314001.json; kills/omission-K0007.json missed_studies[0]",
+      "reproducible": true,
+      "consequence": "The campaign cannot be settled on a one-sided set of positive transdermal trials while a larger triple-blind null trial is missing. It also creates a genuine direction-of-effect conflict with CL-0009 that must become a crack, not an average."
+    },
+    {
+      "id": "F-04",
+      "severity": "fatal",
+      "what": "New omission (route contrast): NCT01553084 (n=1086, RANDOMIZED/PARALLEL phase 4) contains a within-trial pure-nicotine form contrast — patch only (241) vs combination NRT patch+lozenge (421): nausea 20/241 vs 62/421, RR 1.775 (1.100-2.864), p=0.019; indigestion 4/241 vs 42/421, RR 6.01 (2.18-16.56), p=2.0e-5; hiccups 0/241 vs 26/421, p=8.9e-6. Exactly the same-trial oral-added-vs-transdermal data CR-0002/CR-0006 assert do not exist; K-0006 had the record but screened it out as 'no placebo arm'.",
+      "evidence": "kills/omission-K0007-study-NCT01553084.json; kills/omission-K0007-protocol-NCT01553084.json; kills/omission-K0007.json missed_studies[1]",
+      "reproducible": true,
+      "consequence": "CR-0002/CR-0006's premise is false for a second, independent trial; H-0002/H-0005 get another same-trial anchor, and the campaign's omission=fail is doubly grounded."
+    },
+    {
+      "id": "F-05",
+      "severity": "major",
+      "what": "H-0004's universal 'any formulation / any dose, same magnitude' clause is falsified by the now-VERIFIED same-trial randomised contrast CL-0024/CL-0025: lozenge vs patch nausea RR 1.774 (1.120-2.809), p=0.0141, RD +7.38pp, non-sparse; heartburn RR 15.62 (3.78-64.59), p=2.70e-8, sparse. The previous kill was omission-dependent because the data sat only in kills/; it is now backed by A-grade verified passports.",
+      "evidence": "evidence/CL-0024.json; evidence/CL-0025.json; kills/recompute-K0007.json per_claim.CL-0024/CL-0025; kills/omission-K0007.json missed_studies[NCT01553084] (corroboration)",
+      "reproducible": true,
+      "consequence": "H-0004 is killed on the universal clause only. The kill cannot be extended to 'nicotine has no direct effect' or to 'same magnitude as smoking'; the smoking-comparison is still untested and the NCT00332644 design anomaly remains."
+    },
+    {
+      "id": "F-06",
+      "severity": "major",
+      "what": "Hypothesis kill rate is 1/5 = 20% < C-0006's 30% red line (needs >=2). H-0001, H-0002, H-0005 survive because none of their pre-registered literal thresholds is met; H-0003 is open (no healing data). Under the strict exposure-matched reading of H-0004's F2 the rate would be 0/5. Missing data were not counted as kills and no kill was manufactured.",
+      "evidence": "kill_rate block; hypothesis_verdicts falsifier tables; attacks A-16..A-21",
+      "reproducible": true,
+      "consequence": "D-0011 stays open and P1-nicotine-gastric-2 is not_passed. Clearing the gate requires re-capture + a new red-team round and/or pre-registered n>=500/arm pure-nicotine-vs-placebo data or a healing endpoint."
+    },
+    {
+      "id": "F-07",
+      "severity": "major",
+      "what": "A genuine cross-trial direction conflict exists on transdermal pure nicotine vs placebo nausea: CL-0009 EAGLES RR 1.447 (1.174-1.782), p=0.0005 (n=2022/2014) vs omitted NCT01314001 RR 0.774 (0.606-0.988), p=0.042 (n=418/408). Population (general smokers vs metabolizer-phenotyped smokers), dose schedule, background medication and AE ascertainment all differ. Per AGENTS.md this must be written into map/cracks/, not averaged.",
+      "evidence": "kills/recompute-K0007.json (CL-0009 reference from prior verified passport); kills/omission-K0007.json missed_studies[NCT01314001]",
+      "reproducible": true,
+      "consequence": "The campaign's cleanest positive transdermal signal is not robust to a larger triple-blind trial. Do not pool; report the conflict."
+    },
+    {
+      "id": "F-08",
+      "severity": "major",
+      "what": "The large oral-lozenge signals are sparse by C-0006's mechanical RR-CI-ratio rule: CL-0021 RR 14.78 (CI ratio 55.7, control 1 event), CL-0022 RR 23.85 (CI ratio 53.4, control 1 event), CL-0025 RR 15.62 (CI ratio 17.1, control 2 events). They may support, but may not be the sole core discriminant. CL-0023 has a zero control cell (RR/OR infinite; only RD +4.32pp and Fisher p=0.0146 are usable).",
+      "evidence": "evidence/CL-0021.json / CL-0022.json / CL-0025.json sparse_underpowered=true; evidence/CL-0023.json notes; kills/recompute-K0007.json",
+      "reproducible": true,
+      "consequence": "The campaign's core discriminant must be the non-sparse data (EAGLES, CL-0019, CL-0024, and the omitted NCT01314001/NCT01553084), with the sparse lozenge trials as route-specific support only."
+    },
+    {
+      "id": "F-09",
+      "severity": "major",
+      "what": "NCT00332644's design record remains internally inconsistent: allocation=RANDOMIZED and masking=DOUBLE, but interventionModel=SINGLE_GROUP, while armsInterventionsModule lists 6 armGroups and resultsSection 6 eventGroups with event atRisk 262/260/267/264/262/189 summing to enrollment 1504. CL-0024/CL-0025 use the as-published 6-arm counts and explicitly retain the anomaly. The H-0004 kill partly rests on this record.",
+      "evidence": "evidence/CL-0024.json notes; evidence/CL-0025.json notes; kills/omission-K0007.json (the source record anchor is cited in the passports)",
+      "reproducible": true,
+      "consequence": "Publication/author confirmation is required before the route-contrast kill is treated as final; record the anomaly in map/cracks/ rather than silently resolving it."
+    },
+    {
+      "id": "F-10",
+      "severity": "minor",
+      "what": "ICM cannot be estimated: k=1 per contrast, heterogeneity status 'undefined' in every result file. Any mechanical I-squared across these contrasts (e.g. CL-0009+CL-0010, or EAGLES vs NCT01314001) would be a construct-mixing trap.",
+      "evidence": "kills/recompute-K0007.json; evidence/CL-0019..CL-0025-result.json pooled.heterogeneity_or",
+      "reproducible": true,
+      "consequence": "Report the contrast table, not an average; do not compute or cite a phantom I²."
+    },
+    {
+      "id": "F-11",
+      "severity": "minor",
+      "what": "Direction is still not adjudicable: the observational layer keeps a sick-quitter comparator (CL-0004/CL-0006), the naturalistic switching trials are open-label (CL-0012/CL-0014), the oral-vs-oral trial is open-label (CL-0011/CL-0013), CL-0024/CL-0025 are not cotinine-matched, and the omitted NCT01553084 is only participant-masked.",
+      "evidence": "map/cracks/CR-0004; evidence/CL-0004.json, CL-0006.json, CL-0011.json, CL-0013.json; kills/omission-K0007-protocol-NCT01553084.json",
+      "reproducible": true,
+      "consequence": "Direction stays not_estimable; null smoking coefficients must not be read as nicotine safety."
+    },
+    {
+      "id": "F-12",
+      "severity": "major",
+      "what": "The campaign is not settleable on the current evidence base: omission=fail (two new N>=200 first-hand randomised misses), kill rate 20% < 30%, H-0003 data-gapped, and the transdermal direction conflict unresolved. The honest status is not_passed with a concrete re-capture list, not a close.",
+      "evidence": "checks.omission; kill_rate.c0006_red_line; findings F-03/F-04/F-07",
+      "reproducible": true,
+      "consequence": "Re-capture NCT01314001 and NCT01553084 as new verified passports (with the same TOOL-0001/TOOL-0002 chain), resolve the NCT00332644 anomaly, write the EAGLES-vs-NCT01314001 conflict to map/cracks/, then re-run the red team."
+    }
+  ],
+  "attacks": [
+    { "id": "A-01", "attempt": "Recompute RR, OR, RD, Wald CIs and Fisher two-sided p for all 7 new 2x2s (CL-0019..CL-0025) with a from-scratch implementation that does not import TOOL-0001.", "outcome": "blocked", "detail": "7/7 reproduce: max relative error 0, max Fisher p absolute difference 1.11e-16." },
+    { "id": "A-02", "attempt": "Attack the Fisher exact p by recomputing the hypergeometric distribution with exact BigInt combinations and the P<=P(observed) two-sided rule.", "outcome": "blocked", "detail": "Exact fractions recomputed from scratch; p_greater/p_less/p_two_sided agree to <=1.11e-16; support (x_min/x_max) matches." },
+    { "id": "A-03", "attempt": "Check every new passport text_span is a verbatim substring of the declared source and that its arm sums match the event-level atRisk.", "outcome": "blocked", "detail": "7/7 verbatim; 7/7 arm sums consistent (a+b=atRisk.exposed, c+d=atRisk.control); 7/7 span counts equal the result-file input counts." },
+    { "id": "A-04", "attempt": "Check each passport's declared recompute.script_hash / result_hash against sha256 of the actual file bytes.", "outcome": "blocked", "detail": "7/7 script hashes and 7/7 result hashes match; no result file was edited after signing." },
+    { "id": "A-05", "attempt": "Attack CL-0019/CL-0020 as a genuine pure-nicotine vs all-placebo contrast (is the comparison arm matched?).", "outcome": "blocked", "detail": "NCT02351167 is RANDOMIZED/PARALLEL/TRIPLE with placebo pill + placebo lozenge + placebo patch; event analysis set 275 vs 273 matches the extract. Caveat retained: exposure is combination NRT, so oral/transdermal contributions cannot be separated." },
+    { "id": "A-06", "attempt": "Attack the same-trial arm mapping of CL-0024/CL-0025 (which arm is lozenge, which is patch?).", "outcome": "inconclusive", "detail": "Triple correspondence (armGroups labels, eventGroup titles, event atRisk 262/260/267/264/262/189 summing to 1504) supports the mapping, but the CT.gov record says interventionModel=SINGLE_GROUP and the publication was not fetched. Flagged, not resolved." },
+    { "id": "A-07", "attempt": "Attack CL-0021/CL-0022/CL-0025 as sparse under C-0006's RR-CI-ratio>10 rule.", "outcome": "succeeded", "detail": "Confirmed sparse_underpowered=true for all three (CI ratios 55.7 / 53.4 / 17.1; control 1, 1 and 2 events). They cannot be the sole core discriminant." },
+    { "id": "A-08", "attempt": "Attack the placebo baselines as anomalously low (would inflate RR).", "outcome": "blocked", "detail": "Low baselines are confined to the sparse single-event cells (CL-0021 0.75%, CL-0022 0.62%); CL-0019 21.61% and CL-0020 13.19% are plausible. Matched placebos anchored by registry design records. Sparse-RR caveat recorded instead of a fail." },
+    { "id": "A-09", "attempt": "Estimate I-squared across the new contrasts.", "outcome": "succeeded", "detail": "Not estimable: k=1 per contrast, status undefined everywhere; any pool is construct-mixing." },
+    { "id": "A-10", "attempt": "Explain away the EAGLES-vs-NCT01314001 direction conflict by pooling or by declaring consistency.", "outcome": "succeeded", "detail": "Impossible: opposing point estimates in large trials, different populations/dose schedules. Must be recorded as a crack, not averaged." },
+    { "id": "A-11", "attempt": "Adjudicate direction using the observational layer.", "outcome": "succeeded", "detail": "Sick-quitter comparator; unadjusted abstract-level counts; direction not adjudicable." },
+    { "id": "A-12", "attempt": "Find product-switching / cross-sectional reverse-causation data in the blind-search set.", "outcome": "succeeded", "detail": "None found; the search set contains no such design." },
+    { "id": "A-13", "attempt": "Blind omission search round 1: 18 new ClinicalTrials.gov queries with --status COMPLETED --max 50.", "outcome": "succeeded", "detail": "158 records / 131 distinct. Surfaced NCT01314001 (n=1246 triple-blind patch vs placebo) and NCT01553084 (n=1086 patch vs combo NRT) — both missed by the builder chain." },
+    { "id": "A-14", "attempt": "Blind omission search round 2: 4 new Europe PMC queries (max 50).", "outcome": "inconclusive", "detail": "200 bibliographic records, mostly reviews/protocols/guidelines; no new first-hand extractable 2x2. EPMC is citation-only in practice, so the decisive misses are CT.gov results records." },
+    { "id": "A-15", "attempt": "Mechanically screen every returned CT.gov record with enrollment>=200 and hasResults=true against the builder chain.", "outcome": "succeeded", "detail": "18 candidates screened; 2 are directly relevant first-hand recomputable 2x2s absent from sources/evidence/scout (NCT01314001, NCT01553084); 16 excluded with recorded reasons (active comparator, single arm, combustion matrix, unrelated drug)." },
+    { "id": "A-16", "attempt": "Trigger H-0001's F1 small-effect ceiling.", "outcome": "blocked", "detail": "No non-sparse (per-arm n>=500) pure-nicotine-vs-placebo trial reaches RD>=8.0pp AND RR>=2.0 with CI lower>1.5. EAGLES RD 3.04pp; spray RD 5.56pp (CI lower 1.461); CL-0019 275/273 null; CL-0022 arm n=162; omitted NCT01314001 418/408 null." },
+    { "id": "A-17", "attempt": "Trigger H-0002's F1/F2.", "outcome": "blocked", "detail": "F1 needs oral RD CI upper<2.0pp and |RD oral-RD patch|<1.0pp (observed CI uppers 6.04-19.80pp); F2 needs per-arm n>=500 oral-vs-placebo RR<=0.8 with CI upper<1.0 (CL-0016 n=118/119). Not triggered; CL-0024 supports rather than kills." },
+    { "id": "A-18", "attempt": "Trigger H-0003's healing/mucosal falsifiers.", "outcome": "blocked", "detail": "No healing RCT, endoscopic endpoint, or mucosal blood-flow/PGE2/bicarbonate data anywhere in evidence or the blind-search set." },
+    { "id": "A-19", "attempt": "Trigger H-0004's universal 'any formulation same magnitude' clause.", "outcome": "succeeded", "detail": "CL-0024 lozenge vs patch nausea RR 1.774 (1.120-2.809), p=0.0141, non-sparse; CL-0025 heartburn RR 15.62, p=2.70e-8; corroborated by omitted NCT01553084. Kill is on the universal clause; strict F2 exposure-matching precondition unmet and recorded." },
+    { "id": "A-20", "attempt": "Trigger H-0005's falsifiers.", "outcome": "blocked", "detail": "F1 4 mg arm n=118/119 <200 and CI upper 2.316; F2/F3 untested or missing design; F4 patch RD 3.04pp = 54% of spray 5.56pp <80%. No kill." },
+    { "id": "A-21", "attempt": "Inflate the kill rate to reach C-0006's 30% red line by counting the omission, missing data, or the new misses as hypothesis kills.", "outcome": "succeeded", "detail": "Refused. Only H-0004 is killed (1/5 = 20%, or 0/5 under the strict F2 reading); c0006_red_line.met=false is reported with the consequence (D-0011 open, campaign not_passed). No kill was manufactured." },
+    { "id": "A-22", "attempt": "Check the omission gate on whether the K-0006 misses are merely renamed or genuinely re-derived.", "outcome": "blocked", "detail": "CL-0019..CL-0025 re-derive counts from independent re-fetches (raw_sha256 equal to the earlier snapshots) and all 7 passports verify; the coverage of the four prior misses is genuine, so the new omission=fail rests solely on the two NEW misses." }
+  ],
+  "open_questions": [
+    "Why did neither the builder chain nor K-0006 capture NCT01314001 despite its size (n=1246), triple-blind design and pure nicotine-vs-placebo arms? The query vocabulary's outcome-side terms and the hard-coded scout inspected list both failed; the re-capture should enumerate every hasResults nicotine trial, not a curated list.",
+    "Is NCT01314001's lower nausea on active nicotine than placebo (RR 0.774, p=0.042) a real population/dose effect or an ascertainment artefact? It conflicts with EAGLES and must be explained, not averaged.",
+    "Should the metabolizer strata of NCT01314001 be combined for a 2x2 (this audit combined them: 418 vs 408), or analysed stratifed? A stratified analysis should be pre-registered.",
+    "Is NCT01553084's patch-vs-combination-NRT contrast confounded by the higher nicotine dose of combination therapy? It is the same-trial route/form contrast CR-0002 asks for but still not cotinine-matched.",
+    "Is NCT00332644 really a randomised parallel 6-arm trial? CT.gov says allocation=RANDOMIZED but interventionModel=SINGLE_GROUP, contradicting its 6-arm participant flow; resolve from the publication before the H-0004 kill is final.",
+    "How should C-0006's sparse rule treat n>160 trials with RR CI ratio >10 (CL-0021/CL-0022/CL-0025)? The mechanical rule marks them sparse yet their RD CIs exclude 0; the rule needs an explicit RD-based carve-out or confirmation.",
+    "Is there a pre-registered pure-nicotine-vs-placebo trial with per-arm n>=500 that could trigger H-0001's F1? None exists in the current or blind-search evidence base.",
+    "What is the right same-construct set for an I-squared estimate? At present none exists across routes/populations; pre-register the construct before pooling.",
+    "Do the EAGLES and NCT01314001 differences track the frequency-threshold filtering of registry AE tables (EAGLES publishes only ~5%+ events; NCT01314001 publishes a broader GI table)?",
+    "Would a product-switching or cross-sectional study settle the direction/reverse-causation question that the observational layer cannot?"
+  ],
+  "known_gaps": [
+    "No organic gastric endpoint (ulcer healing, recurrence, cancer) in any collected, omitted or blind-found study; H-0003 remains untestable.",
+    "No product-switching/cross-sectional data for direction/reverse causation.",
+    "No cotinine-matched oral-vs-transdermal comparison; CL-0024/CL-0025 and NCT01553084 are same-trial but not exposure-matched.",
+    "NCT00332644 design-record anomaly (SINGLE_GROUP vs 6 arms) unresolved.",
+    "The two new misses (NCT01314001, NCT01553084) are not yet passported; their counts come from CT.gov resultsSection extracts and this audit's own recompute, not from registered verified passports.",
+    "Europe PMC is bibliographic only; no new first-hand 2x2 was extractable from it in this pass.",
+    "TOOL-0002 search output does not expose hitCount/truncation, so query hit counts equal to --max are lower bounds.",
+    "Model independence is only fresh context (D-0002 single-model degradation)."
+  ],
+  "script_hash": "sha256:4200168a4c918175261bffc51c111e34059c2e21649a6cd94455fe05384e0369",
+  "result_hash": "sha256:0befe785e8c6a8423eaeb7df258e441122b6787d9a7e9f30c5d064e9791270d1",
+  "hashes": {
+    "script_hash_rule": "sha256(verbatim bytes of kills/recompute-K0007.mjs)",
+    "result_hash_rule": "sha256(verbatim bytes of kills/recompute-K0007.json, the independent recomputation artifact)",
+    "scripts": {
+      "kills/recompute-K0007.mjs": "sha256:4200168a4c918175261bffc51c111e34059c2e21649a6cd94455fe05384e0369",
+      "kills/omission-K0007.mjs": "sha256:e846edb5757b6859fc8be7909763675c862ce294ced520282fc0d193d2d2152a"
+    },
+    "artifacts": {
+      "kills/recompute-K0007.json": "sha256:0befe785e8c6a8423eaeb7df258e441122b6787d9a7e9f30c5d064e9791270d1",
+      "kills/omission-K0007.json": "sha256:3d154d787032cdf5df0bbf288467412c5943219aeac3d22ec2fb118830c682a2"
+    }
+  },
+  "artifacts": [
+    "kills/recompute-K0007.mjs",
+    "kills/recompute-K0007.json",
+    "kills/omission-K0007.mjs",
+    "kills/omission-K0007.json",
+    "kills/omission-K0007-ctgov-1.json",
+    "kills/omission-K0007-ctgov-2.json",
+    "kills/omission-K0007-ctgov-3.json",
+    "kills/omission-K0007-ctgov-4.json",
+    "kills/omission-K0007-ctgov-5.json",
+    "kills/omission-K0007-ctgov-6.json",
+    "kills/omission-K0007-ctgov-7.json",
+    "kills/omission-K0007-ctgov-8.json",
+    "kills/omission-K0007-ctgov-9.json",
+    "kills/omission-K0007-ctgov-10.json",
+    "kills/omission-K0007-ctgov-11.json",
+    "kills/omission-K0007-ctgov-12.json",
+    "kills/omission-K0007-ctgov-13.json",
+    "kills/omission-K0007-ctgov-14.json",
+    "kills/omission-K0007-ctgov-15.json",
+    "kills/omission-K0007-ctgov-16.json",
+    "kills/omission-K0007-ctgov-17.json",
+    "kills/omission-K0007-ctgov-18.json",
+    "kills/omission-K0007-epmc-1.json",
+    "kills/omission-K0007-epmc-2.json",
+    "kills/omission-K0007-epmc-3.json",
+    "kills/omission-K0007-epmc-4.json",
+    "kills/omission-K0007-protocol-NCT01314001.json",
+    "kills/omission-K0007-protocol-NCT01553084.json",
+    "kills/omission-K0007-study-NCT01314001.json",
+    "kills/omission-K0007-study-NCT01553084.json",
+    "kills/omission-K0007-study-NCT00271024.json",
+    "kills/omission-K0007-study-NCT00669240.json",
+    "kills/omission-K0007-study-NCT01756885.json",
+    "kills/omission-K0007-study-NCT01807871.json",
+    "kills/omission-K0007-study-NCT02271919.json",
+    "kills/omission-K0007-study-NCT02378714.json",
+    "kills/omission-K0007-study-NCT03502200.json",
+    "kills/omission-K0007-study-NCT04092101.json",
+    "kills/omission-K0007-study-NCT04188873.json",
+    "kills/omission-K0007-study-NCT05916170.json"
+  ]
+}

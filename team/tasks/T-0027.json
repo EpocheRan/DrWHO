@@ -4,7 +4,7 @@
   "type": "map",
   "summary": "检索覆盖账本：≥2 一级库、同义词全谱系、Snowballing 记录",
   "owner_role": "Scout",
-  "state": "pending",
+  "state": "done",
   "input_artifacts": [],
   "output_artifacts": [
     "sources/scout/P1-nicotine-gastric-2-scout.json"
@@ -12,7 +12,7 @@
   "acceptance": {
     "kind": "deterministic",
     "spec": "node scripts/judge.mjs exit 0；红线见 C-0006 与 summary",
-    "verdict": "pending"
+    "verdict": "pass"
   },
   "blocked_by": [
     "T-0026"
@@ -25,5 +25,17 @@
     "wall_clock_s": 7200,
     "tool_calls": 120
   },
-  "rejections": []
+  "rejections": [],
+  "result": {
+    "ledger": "sources/scout/P1-nicotine-gastric-2-scout.json",
+    "queries": 74,
+    "libraries": 2,
+    "ctgov_hits": 381,
+    "epmc_hits": 1818,
+    "candidates": {
+      "a": 4,
+      "b": 8,
+      "c": 10
+    }
+  }
 }

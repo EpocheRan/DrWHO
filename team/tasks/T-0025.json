@@ -4,7 +4,7 @@
   "type": "tool",
   "summary": "构建 TOOL-0002：ClinicalTrials.gov API v2 + Europe PMC 结构化检索与结果表提取器",
   "owner_role": "Toolsmith",
-  "state": "pending",
+  "state": "done",
   "input_artifacts": [],
   "output_artifacts": [
     "tools/sandbox/tool-0002.mjs",
@@ -13,7 +13,7 @@
   "acceptance": {
     "kind": "deterministic",
     "spec": "node scripts/judge.mjs exit 0；红线见 C-0006 与 summary",
-    "verdict": "pending"
+    "verdict": "pass"
   },
   "blocked_by": [
     "T-0024"
@@ -26,5 +26,10 @@
     "wall_clock_s": 7200,
     "tool_calls": 120
   },
-  "rejections": []
+  "rejections": [],
+  "result": {
+    "tool": "tools/sandbox/tool-0002.mjs",
+    "selftest": "11/11 cases, 76/76 checks",
+    "live": "NCT03856515 abdominal pain a=1,b=86,c=1,d=86"
+  }
 }

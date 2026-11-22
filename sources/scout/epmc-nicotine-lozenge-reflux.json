@@ -1,0 +1,18 @@
+{
+  "schema": "drwho.source.v1",
+  "source_id": "scout-epmc-nicotine-lozenge-reflux",
+  "title": "TOOL-0002 epmc search: \"nicotine lozenge\" AND \"reflux\" (returned 8)",
+  "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=%22nicotine+lozenge%22+AND+%22reflux%22&format=json&pageSize=30",
+  "fetched_at": "2026-11-22T07:37:20.499Z",
+  "source_status": "fetched",
+  "text": "[{\"doi\":\"10.1016/j.crtox.2026.100305\",\"isOpenAccess\":true,\"pmcid\":\"PMC13279749\",\"pmid\":\"42327541\",\"title\":\"Research on the safety risk of oral nicotine products and its prospects.\",\"year\":2026},{\"doi\":\"10.1155/2021/5905357\",\"isOpenAccess\":true,\"pmcid\":\"PMC8683172\",\"pmid\":\"34925509\",\"title\":\"Tobacco Smoking and Liver <i>Cancer</i> Risk: Potential Avenues for Carcinogenesis.\",\"year\":2021},{\"doi\":\"10.1093/ntr/ntp154\",\"isOpenAccess\":false,\"pmcid\":\"PMC2784490\",\"pmid\":\"19880578\",\"title\":\"A randomized clinical trial of nicotine lozenge for smokeless tobacco use.\",\"year\":2009},{\"doi\":\"10.5694/mja2.51453\",\"isOpenAccess\":true,\"pmcid\":\"PMC9314866\",\"pmid\":\"35267206\",\"title\":\"Offering mailed nicotine replacement therapy and Quitline support before elective surgery: a randomised controlled trial.\",\"year\":2022},{\"doi\":\"10.2147/cpaa.s8788\",\"isOpenAccess\":true,\"pmcid\":\"PMC3262366\",\"pmid\":\"22291484\",\"title\":\"Pharmacologic agents for smoking cessation: a clinical review.\",\"year\":2010},{\"doi\":\"10.1186/1477-7517-8-19\",\"isOpenAccess\":true,\"pmcid\":\"PMC3161854\",\"pmid\":\"21801389\",\"title\":\"The scientific foundation for tobacco harm reduction, 2006-2011.\",\"year\":2011},{\"doi\":\"10.1002/14651858.cd011823.pub2\",\"isOpenAccess\":false,\"pmcid\":\"PMC6483659\",\"pmid\":\"28884473\",\"title\":\"Pharmacotherapy for smoking cessation: effects by subgroup defined by genetically informed biomarkers.\",\"year\":2017},{\"doi\":\"10.1007/s11606-017-4028-8\",\"isOpenAccess\":true,\"pmcid\":\"PMC5391321\",\"pmid\":\"28397154\",\"title\":\"Abstracts from the 2017 Society of General Internal Medicine Annual Meeting.\",\"year\":2017}]\n",
+  "tool_id": "TOOL-0002",
+  "tool_command": "search",
+  "db": "epmc",
+  "query": "\"nicotine lozenge\" AND \"reflux\"",
+  "max": 30,
+  "hits": 8,
+  "cache_key": "query-28c9344c94bd9478",
+  "tool_output_sha256": "sha256:2177a48d919801ab028e54ad99217ffc15f0220df0e400ed12adb0f6992df37c",
+  "wrapper_note": "Raw TOOL-0002 stdout bytes are preserved verbatim in the `text` field and in <stem>.raw.jsonl; this wrapper exists because scripts/judge.mjs requires every sources/**/*.json to carry url/fetched_at/source_status."
+}

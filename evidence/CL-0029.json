@@ -1,0 +1,35 @@
+{
+  "schema": "drwho.evidence_passport.v1",
+  "claim_id": "CL-0029",
+  "source_id": "src-0040",
+  "claim": "在 NCT01553084（allocation=RANDOMIZED、interventionModel=PARALLEL、masking=SINGLE（仅参与者）、PHASE4、n=1086）中，联合 NRT 臂（EG001：尼古丁贴 + 尼古丁含片）vs 单贴片臂（EG000：仅尼古丁贴）的消化不良（Indigestion）报告数：42/421（9.98%）vs 4/241（1.66%）。本地重算 RR=6.0107（95% CI 2.1820–16.5574），OR=6.5660（2.3246–18.5459），RD=8.32pp（95% CI 5.03–11.60pp），Fisher 精确双侧 p=2.039e-5。RR 95% CI 上下限比值 7.5881 < 10 且单臂 n=421/241 ≥ 20，sparse_underpowered=false（但对照组仅 4 例事件，TOOL-0001 打 sparse_cells_lt5 flag，估计不稳定）。",
+  "text_span": "{\"a\":42,\"atRisk\":{\"control\":241,\"exposed\":421},\"b\":379,\"c\":4,\"d\":237,\"matchedEvent\":{\"organSystem\":\"Gastrointestinal disorders\",\"term\":\"Indigestion\",\"type\":\"other\"},\"matchedGroups\":{\"control\":{\"id\":\"EG000\",\"title\":\"Effectiveness of Nicotine Patch Only\"},\"exposed\":{\"id\":\"EG001\",\"title\":\"Effectiveness of Combination NRT\"}}",
+  "locator": {
+    "url": "https://clinicaltrials.gov/api/v2/studies/NCT01553084?fields=NCTId%2CBriefTitle%2CEnrollmentCount%2CResultsSection",
+    "doi": null,
+    "page": null,
+    "fetched_at": "2026-11-22T08:43:17.240Z"
+  },
+  "source_type": "primary_data",
+  "reliability": "A",
+  "credibility": 2,
+  "recomputed_locally": true,
+  "recompute": {
+    "script_path": "evidence/verify-CL-0029.mjs",
+    "script_hash": "sha256:66faa3b9f1f34fe23ce64700e71df42da9ed3dede81d5f81511c116ed85f056c",
+    "result_path": "evidence/CL-0029-result.json",
+    "result_hash": "sha256:53145ead94feb93cd2b6012751c036c6cad35b80f60e9f64de5a3d63b7bcb108"
+  },
+  "cross_checks": [
+    "2×2 计数由 TOOL-0002 extract 从 ClinicalTrials.gov API v2 resultsSection 提取（sources/src-0040.json；raw_sha256=sha256:b58afc539842cfaba00063ab73641a6f6134945874216f38ec13667786024cdd），统计量由 TOOL-0001 重算（evidence/CL-0029-result.json）；两工具均已登记。",
+    "a/b = EG001 42/421；c/d = EG000 4/241；a+b=421、c+d=241 与事件级 atRisk 一致。",
+    "text_span 写盘前用 String.includes 对 sources/src-0040.json 的 text 做逐字子串自检；span 含 a/b/c/d、atRisk、matchedEvent、matchedGroups。",
+    "注意稀疏口径：C-0006 的机械规则是「单臂 n<20 或 RR 95% CI 上下限比值 >10」才标 sparse，本表 CI 比值 7.588 → sparse_underpowered=false；但 c=4 < 5 触发 TOOL-0001 的 sparse_cells_lt5 flag，点估计（RR 6.01）对 4 例对照事件敏感，RD +8.32pp（5.03–11.60pp）比 RR 稳健。",
+    "暴露定义：EG001 = 贴片 + 含片（加经口），EG000 = 仅贴片；不是纯经口 vs 纯经皮（设计事实见 sources/src-0042.json）。"
+  ],
+  "contradictions": [],
+  "status": "verified",
+  "tool_id": "TOOL-0001",
+  "notes": "【暴露定义（关键）】同 CL-0028：暴露差异是「单贴片 → 贴片+含片（加经口含片）」，不是纯经口 vs 纯经皮；该结果支持「额外含片剂量抬高上消化道症状」的方向（与 CL-0024/CL-0025 的含片 vs 贴片方向一致），但不能分离局部经口暴露与总全身尼古丁剂量。【设计】同试验随机化，masking=SINGLE（仅参与者），检测/报告偏倚不受控；无安慰剂臂。【稀疏】按 C-0006 规则 sparse_underpowered=false（CI 比值 7.588<10、单臂 241≥20），但对照臂 4 例事件 → sparse_cells_lt5；因此该信号应作为方向性支持，不宜单独当作定量核心判别。",
+  "sparse_underpowered": false
+}

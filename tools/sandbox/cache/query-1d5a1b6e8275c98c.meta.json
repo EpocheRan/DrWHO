@@ -1,0 +1,1 @@
+{"cache_path":"cache/query-1d5a1b6e8275c98c.json","command":"search-epmc","fetched_at":"2026-11-22T07:32:10.948Z","raw_sha256":"sha256:4e22a4be4cb47ad1e4b40958f5c8f24214116a50d870d2504e97bce324956b5b","url":"https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=%22nicotine+patch%22+AND+%22abdominal+pain%22&format=json&pageSize=30"}

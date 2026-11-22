@@ -1,0 +1,33 @@
+{
+  "schema": "drwho.evidence_passport.v1",
+  "claim_id": "CL-0014",
+  "source_id": "src-0015",
+  "claim": "在 随机、开放标签（masking NONE）、平行自然主义试验 NCT01509586（n=1236） 中，无烟（非燃烧）口含烟草制品 PREP 组（EG000，atRisk=626） 与 继续吸卷烟组（Cigarette Group，EG001，atRisk=610） 的烧心（heartburn）报告数：68/626（10.86%）vs 51/610（8.36%）。本地重算 RR=1.299（95% CI 0.920–1.835），OR=1.336（0.912–1.956），RD=+0.0250（-0.0078–0.0578），Fisher 精确双侧 p=0.148。暴露是无烟烟草制品而非纯尼古丁。",
+  "text_span": "{\"organSystem\":\"Gastrointestinal disorders\",\"stats\":[{\"affected\":68,\"atRisk\":626,\"groupId\":\"EG000\"},{\"affected\":51,\"atRisk\":610,\"groupId\":\"EG001\"}],\"term\":\"heartburn\",\"type\":\"other\"}",
+  "locator": {
+    "url": "https://clinicaltrials.gov/study/NCT01509586",
+    "doi": null,
+    "page": null,
+    "fetched_at": "2026-11-22T07:54:29.941Z"
+  },
+  "source_type": "primary_data",
+  "reliability": "A",
+  "credibility": 2,
+  "recomputed_locally": true,
+  "recompute": {
+    "script_path": "evidence/verify-CL-0014.mjs",
+    "script_hash": "sha256:11a15453084a92390b1d191a21db90f85cdfedd1f59ca336af68d3c077a93670",
+    "result_path": "evidence/CL-0014-result.json",
+    "result_hash": "sha256:81381554e2986736938bb5841322f7f95de0e720a632cbee54449afe5cf47863"
+  },
+  "cross_checks": [
+    "TOOL-0001 已登记；数表由 TOOL-0002 提取，raw_sha256 见 sources/src-0015.json 的 access_note",
+    "a/b 取自 EG000，c/d 取自 EG001；a+b=626、c+d=610",
+    "text_span 写盘前用 String.includes 对 sources/src-0015.json 的 text 做逐字子串自检（构建脚本断言通过）"
+  ],
+  "contradictions": [],
+  "status": "verified",
+  "tool_id": "TOOL-0001",
+  "notes": "限制：暴露含烟草、开放标签、对照为继续吸烟；不能当作纯尼古丁的胃食管反流证据。",
+  "sparse_underpowered": false
+}

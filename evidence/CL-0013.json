@@ -1,0 +1,33 @@
+{
+  "schema": "drwho.evidence_passport.v1",
+  "claim_id": "CL-0013",
+  "source_id": "src-0013",
+  "claim": "在 随机、开放标签（masking NONE）、平行 I 期口腔耐受性试验 NCT00682461（n=200） 中，尼古丁口腔薄膜 2.5 mg（Nicotine Mouth Strip，EG000，atRisk=100） 与 尼古丁含片 2.0 mg（Nicotine Lozenge，EG001，atRisk=100） 的消化不良（Dyspepsia）报告数：6/100（6.00%）vs 8/100（8.00%）。本地重算 RR=0.750（95% CI 0.270–2.083），OR=0.734（0.245–2.198），RD=−0.0200（-0.0907–0.0507），Fisher 精确双侧 p=0.783。经口 vs 经口，不能替代「经口 vs 贴片」。",
+  "text_span": "{\"organSystem\":\"Gastrointestinal disorders\",\"stats\":[{\"affected\":6,\"atRisk\":100,\"groupId\":\"EG000\"},{\"affected\":8,\"atRisk\":100,\"groupId\":\"EG001\"}],\"term\":\"Dyspepsia\",\"type\":\"other\"}",
+  "locator": {
+    "url": "https://clinicaltrials.gov/study/NCT00682461",
+    "doi": null,
+    "page": null,
+    "fetched_at": "2026-11-22T07:54:29.422Z"
+  },
+  "source_type": "primary_data",
+  "reliability": "A",
+  "credibility": 2,
+  "recomputed_locally": true,
+  "recompute": {
+    "script_path": "evidence/verify-CL-0013.mjs",
+    "script_hash": "sha256:865edfa3ffe0c00011e1f65b589a29ac4725aaa8334d43c99f6274ad8870b38a",
+    "result_path": "evidence/CL-0013-result.json",
+    "result_hash": "sha256:1bd42d1b002911bca07bb20941ba179808002ed798223f04ec91e46ad74120fc"
+  },
+  "cross_checks": [
+    "TOOL-0001 已登记；数表由 TOOL-0002 提取，raw_sha256 见 sources/src-0013.json 的 access_note",
+    "a/b 取自 EG000，c/d 取自 EG001；a+b=c+d=100",
+    "text_span 写盘前用 String.includes 对 sources/src-0013.json 的 text 做逐字子串自检（构建脚本断言通过）"
+  ],
+  "contradictions": [],
+  "status": "verified",
+  "tool_id": "TOOL-0001",
+  "notes": "限制：开放标签；事件数 6 vs 8 很小（RR CI 比值 7.71≤10，按机械规则非 sparse，但统计功效很低），只作方向性参考。",
+  "sparse_underpowered": false
+}

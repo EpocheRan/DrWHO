@@ -1,0 +1,1 @@
+{"cache_path":"cache/query-cb657a828cb172a8.json","command":"search-epmc","fetched_at":"2026-11-22T07:39:17.951Z","raw_sha256":"sha256:0c809dd6820d5626312e3b476335cfcc161255b8e75de7bb5587554dbe683d1e","url":"https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=%22snus%22+AND+%22gastric+cancer%22&format=json&pageSize=100"}

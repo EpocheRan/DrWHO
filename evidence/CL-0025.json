@@ -1,0 +1,37 @@
+{
+  "schema": "drwho.evidence_passport.v1",
+  "claim_id": "CL-0025",
+  "source_id": "src-0030",
+  "claim": "在 NCT00332644（Smoking Cessation Medications: Efficacy, Mechanisms and Algorithms；同一试验内、allocation=RANDOMIZED、masking=DOUBLE、6 臂、实际入组 1504；登记库 interventionModel 记录异常，见 notes）中，尼古丁含片单药臂（EG001 = arm 2，atRisk 260） 与 尼古丁贴片单药臂（EG000 = arm 1，atRisk 262） 的烧心（heartburn）报告数：31/260（11.92%）vs 2/262（0.76%）。本地重算 RR=15.62（95% CI 3.777–64.59），OR=17.6（4.166–74.34），RD=+0.1116（0.07082–0.1524），Fisher 精确双侧 p=2.697e-8。RR 95% CI 上下限比值约 17.1 > 10，按 C-0006 机械规则本护照为 sparse_underpowered。",
+  "text_span": "{\"a\":31,\"atRisk\":{\"control\":262,\"exposed\":260},\"b\":229,\"c\":2,\"d\":260,\"matchedEvent\":{\"organSystem\":\"Gastrointestinal disorders\",\"term\":\"heartburn\",\"type\":\"other\"},\"matchedGroups\":{\"control\":{\"id\":\"EG000\",\"title\":\"Nicotine Patch\"},\"exposed\":{\"id\":\"EG001\",\"title\":\"Nicotine Lozenge\"}}",
+  "locator": {
+    "url": "https://clinicaltrials.gov/api/v2/studies/NCT00332644?fields=NCTId%2CBriefTitle%2CEnrollmentCount%2CResultsSection",
+    "doi": null,
+    "page": null,
+    "fetched_at": "2026-11-22T08:23:51.913Z"
+  },
+  "source_type": "primary_data",
+  "reliability": "A",
+  "credibility": 2,
+  "recomputed_locally": true,
+  "recompute": {
+    "script_path": "evidence/verify-CL-0025.mjs",
+    "script_hash": "sha256:246b4d08010c1cf407250e88bf51fd36aaddabbb675a2ee432b440c805b42fff",
+    "result_path": "evidence/CL-0025-result.json",
+    "result_hash": "sha256:89b2ba371c8c67c2d1d61abf8c748aea8b7081132a3b842aad8ad9d7c10d60f5"
+  },
+  "cross_checks": [
+    "TOOL-0001 与 TOOL-0002 均已登记于 tools/registry.json（registered, calibrated）；2×2 计数由 TOOL-0002 extract 从 ClinicalTrials.gov API v2 resultsSection 提取（命令见 sources/src-0030.json 的 retrieval.command），raw_sha256=sha256:10c4ffcc76eeb8f9f91ad6e64634b2818a23cb289703642b367758b2667518ef；统计量由 TOOL-0001 本地重算（evidence/CL-0025-result.json）。",
+    "a/b 取自组 EG001（Nicotine Lozenge）的 affected/atRisk，c/d 取自组 EG000（Nicotine Patch）；a+b=260、c+d=262 与事件级 atRisk 一致。TOOL-0002 不校验两组是否构成合法比较，比较组的合法性由本护照按 arm 结构判断。",
+    "设计/分组背景由 sources/src-0031.json 的 protocolSection 锚定（allocation=RANDOMIZED、interventionModel=SINGLE_GROUP（与 6 臂结构矛盾）、masking=DOUBLE、6 个 armGroups、enrollment=1504 ACTUAL）；该来源是直接 API v2 GET，只用于设计事实，不派生任何计数。",
+    "text_span 写盘前用 String.includes 对 sources/src-0030.json 的 text 做逐字子串自检（构建脚本断言通过）；span 含 a/b/c/d、atRisk、matchedEvent、matchedGroups。",
+    "事件匹配：TOOL-0002 以子串唯一命中 NCT00332644 的 term=\"heartburn\"（type=other, organSystem=Gastrointestinal disorders），未做 MedDRA 归并或同义词扩展。",
+    "快照稳定性交叉核对：本轮独立重抓的 raw_sha256 与先前 omission 审计留下的提取工件（kills/ 内只读）完全一致 → 两次抓取命中同一登记库快照；但本护照的 a/b/c/d 与统计量均由本轮自己的 TOOL-0002 extract 重新得到，未读取红队结果文件。",
+    "臂对应交叉核对：6 臂排序 EG000–EG005 ↔ arm 1–6（src-0031 的 armGroups 标签/描述 + src-0028 的 eventGroups 标题 + 事件级 atRisk 262/260/267/264/262/189 合计 1504 = enrollment，三重对应）。未选 EG002（贴片+含片）、EG003/EG004（含安非他酮）、EG005（安慰剂）。"
+  ],
+  "contradictions": [],
+  "status": "verified",
+  "tool_id": "TOOL-0001",
+  "notes": "【设计记录异常】与 CL-0024 完全相同的 NCT00332644 异常：interventionModel=SINGLE_GROUP 与 6 臂随机结构（armGroups 6 个、eventGroups 6 个、atRisk 合计 1504 = enrollment）矛盾，由 sources/src-0031.json 锚定，理由与臂选择见 CL-0024 的 notes（本护照同选 EG001 含片单药 vs EG000 贴片单药：6 臂中唯一的两条单药尼古丁臂，路径不同；EG002 联合、EG003/EG004 含安非他酮、EG005 安慰剂）。【稀疏】heartburn 在含片臂 31/260 vs 贴片臂 2/262，RR 约 15.6，但 RR 95% CI 上下限比值约 17.1 > 10 → sparse_underpowered=true：点估计由贴片臂 2 例事件驱动，RD +11.16pp（95% CI 7.08–15.24pp）比 RR 稳健。本护照因此只作路径特异的支持证据，不得单独充当核心判别。【其他】同 CL-0024：无 cotinine 匹配、登记库单次快照。",
+  "sparse_underpowered": true
+}
