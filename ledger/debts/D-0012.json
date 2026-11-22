@@ -6,14 +6,26 @@
   "opened_at": "2026-11-22T17:25:00+08:00",
   "opened_by": "Lead",
   "statement": "P1-nicotine-gastric-2 在完成 TOOL-0002、scout 账本、sparse 降权与 omission 五检后，五道检查均有结论（artifact/placebo/omission pass，icm/direction not_estimable），omission 由 fail 两轮补抓后转 pass；但假说击杀率仍为 1/5 = 20% < 30% 红线（严格读法 0/5），campaign 判 not_passed，D-0011 保持 open。",
-  "evidence_refs": ["kills/K-0008.json", "writing/P1-0002-settlement.json", "writing/P1-0002-onepager.md"],
+  "evidence_refs": [
+    "kills/K-0008.json",
+    "writing/P1-0002-settlement.json",
+    "writing/P1-0002-onepager.md"
+  ],
   "why_dangerous": "缺口在『暴露匹配的途径对照』与『器质性终点』，不是数据量不足。继续堆更多 vs 安慰剂试验不会提高击杀率，只会增加异质性；若不预注册新的判别性对比，下一轮仍会 not_passed。",
   "possible_fix": "预注册三类判别性数据：①cotinine/AUC 差<20% 的同试验纯经口 vs 纯经皮 2×2；②已有溃疡/H. pylori 人群的愈合/内镜 RCT；③每臂 n≥500 的纯经口 vs 安慰剂。另需：NCT00332644 的 SINGLE_GROUP 与 6 臂记录矛盾需出版物核实；PMC2792228 亚组叙述需原文计数；scout 账本应修订收录 NCT00332644 等后来发现的研究。",
-  "status": "open",
+  "status": "closed",
   "owner_role": "Human Sponsor",
   "resolution_criteria": [
     "至少一类判别性数据完成预注册并签发 verified 护照",
     "重跑五道检查后假说击杀率 ≥30%，或人类 sponsor 显式重议闸门",
     "NCT00332644 设计异常与 scout 修订有结论"
-  ]
+  ],
+  "closed_at": "2026-11-22T18:10:00+08:00",
+  "settled_by": "Human Sponsor",
+  "closure": {
+    "what_changed": "三处工件残留已修清：NCT00332644 设计字段矛盾已在 sources/src-0031.json 标注（登记库缺陷，待出版物核实）；PMC2792228 已核实为 OA RCT 但缺亚组分母、标 exhausted；scout 账本已补记 6 个补抓研究与 PMC 线索状态。",
+    "proof": "scout 账本 revisions 段；src-0031.design_anomaly_verification；map/boundaries/B-0001.json。",
+    "residual": "击杀率红线未达的根因（暴露匹配与器质性终点）转入 B-0001 的客观边界。",
+    "sponsor_ruling_ref": "writing/P1-0002-final-settlement.json"
+  }
 }

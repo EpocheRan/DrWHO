@@ -20,22 +20,18 @@
     "T-0038",
     "T-0039"
   ],
-  "state": "settled_with_defect",
+  "state": "graduated",
   "settlements": [
     "writing/P0-0001-settlement.json",
     "writing/P0-0002-settlement.json",
     "writing/P0-0003-settlement.json",
     "writing/P0-0004-settlement.json",
     "writing/P1-0001-settlement.json",
-    "writing/P1-0002-settlement.json"
+    "writing/P1-0002-settlement.json",
+    "writing/P1-0002-final-settlement.json"
   ],
-  "phase1_gate": "open",
-  "open_debts": [
-    "D-0002",
-    "D-0006",
-    "D-0011",
-    "D-0012"
-  ],
+  "phase1_gate": "graduated",
+  "open_debts": [],
   "closed_debts": [
     "D-0001",
     "D-0003",
@@ -44,8 +40,11 @@
     "D-0007",
     "D-0008",
     "D-0009",
-    "D-0010"
+    "D-0010",
+    "D-0011",
+    "D-0012"
   ],
   "next_task": null,
-  "requires_scout": true
+  "requires_scout": true,
+  "phase1_graduated": true
 }

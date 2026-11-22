@@ -246,6 +246,28 @@
   </div>
 </section>
 
+<section>
+  <div class="sec-head"><span class="num">07</span><h2>Human Sponsor 收官裁决</h2><p>2026-11-22 · 正式裁决：系统与证据链达标，击杀率红线按边界条款豁免，Phase 1 毕业</p></div>
+  <div class="grid2">
+    <div class="card">
+      <span class="tagline t-ok">裁决</span>
+      <h3>系统升级与证据链质量：达标</h3>
+      <p>TOOL-0002（18/18、7/7、66/66）、scout 账本（74 query / 2 库 / 6 refs）、sparse 降权、omission 五检两轮打回补抓 6 项 N≥200 研究；42 sources / 26 verified 全部本地重算，红队独立复算最大差异 0。</p>
+    </div>
+    <div class="card">
+      <span class="tagline t-warn">豁免理由</span>
+      <h3>击杀率红线按 D-0011/D-0012 条款豁免</h3>
+      <p>三轮 omission 盲搜确认公开一级可重算 RCT 库穷尽（omission=pass）；剩余缺口属人类临床医学客观空白（边界卡 B-0001）；假说集含真率高，机械套用单轮 ≥30% 会惩罚优质假说。</p>
+    </div>
+  </div>
+  <div class="gaps" style="margin-top:14px">
+    <div class="gap"><b>工件残留已修清</b>：NCT00332644 设计字段矛盾 → <span class="mono">sources/src-0031.json</span> 标注（1504 例与六臂 atRisk 合计一致，待出版物核实）；PMC2792228（PMID 19943947）→ OA RCT 但缺亚组分母，标 <span class="mono">exhausted</span>；scout 账本 → 补记 6 个补抓研究与 PMC 线索状态（不改写历史 74 query）。</div>
+    <div class="gap"><b>边界卡</b>：<span class="mono">map/boundaries/B-0001.json</span> 记录四类客观空白——愈合/内镜人体 RCT、cotinine 匹配的同试验途径对照、登记库频率阈值截断、长期纯 NRT 器质性队列。</div>
+    <div class="gap"><b>长期约定</b>：<span class="mono">team/conventions.md</span> C-1 —— 今后新课题首轮采用互斥对立假说对 H vs ¬H 设计，保证判别度。</div>
+    <div class="gap"><b>账本终态</b>：D-0011、D-0012、C-0006 关闭；<span class="mono">phase1_gate = graduated</span>；终局结算入 history 链并 seal。</div>
+  </div>
+</section>
+
 <footer>
   <div>DrWHO · EpistemeLab v6 · P1-nicotine-gastric-2 · 判卷：<span class="mono">PASS（evidence=30 / tools=2 / hypotheses=5 / cracks=9 / kills=8 / reviews=5 / history=12）</span></div>
   <div class="files">

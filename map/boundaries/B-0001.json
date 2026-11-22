@@ -1,0 +1,47 @@
+{
+  "schema": "drwho.boundary.v1",
+  "boundary_id": "B-0001",
+  "campaign_id": "P1-nicotine-gastric-2",
+  "title": "尼古丁-胃课题已探明的人类临床证据客观空白（非漏检）",
+  "established_at": "2026-11-22T18:07:00+08:00",
+  "established_by": "Human Sponsor ruling（2026-11-22 收官裁决）",
+  "recorded_by": "MapKeeper 角色域；由 Lead 按 Sponsor 指令在收尾阶段写入",
+  "statement": "三轮 omission 盲搜（K-0006/K-0007/K-0008，合计 50+ 条独立 query、两库）确认：公开一级可重算 RCT 库在当前问题域内已穷尽。剩余三类缺口属于人类临床医学的客观空白，不是检索漏检；不得再用『找不到数据』作为可轻易消除的借口，也不得用外推填补。",
+  "boundaries": [
+    {
+      "id": "B-1",
+      "gap": "没有任何纯尼古丁暴露对胃溃疡/黏膜愈合的人体 RCT（内镜或组织学终点）",
+      "why_objective": "对活动性溃疡或 H. pylori 阳性患者进行尼古丁暴露 RCT 存在伦理与临床风险；现有证据止于动物模型与机制研究。",
+      "impact": "H-0003（修复受抑）无法被击杀也无法被验证，只能保持 open。",
+      "evidence_refs": ["kills/K-0008.json", "sources/scout/P1-nicotine-gastric-2-scout.json"]
+    },
+    {
+      "id": "B-2",
+      "gap": "没有同一试验内、cotinine/AUC 精确匹配的『纯经口 vs 纯经皮』2×2",
+      "why_objective": "现有研究要么是 add-on（贴片+含片 vs 贴片）、要么是不同试验的间接比较、要么未做暴露匹配；精确匹配需要专门设计并测量个体暴露。",
+      "impact": "H-0002/H-0005 只能获得方向性支持，无法升格为定量途径结论。",
+      "evidence_refs": ["kills/K-0008.json", "map/cracks/CR-0006.json", "map/cracks/CR-0009.json"]
+    },
+    {
+      "id": "B-3",
+      "gap": "登记库频率阈值截断常见不良事件（frequencyThreshold 约 5%）",
+      "why_objective": "ClinicalTrials.gov 只发布超过阈值的事件；Dyspepsia/Reflux/Heartburn 等常在结果表中缺失。缺失不等于零事件。",
+      "impact": "事件池天然不完整，任何『未列出=无事件』的读法都无效。",
+      "evidence_refs": ["kills/K-0008.json", "tools/calibration/TOOL-0002-card.json"]
+    },
+    {
+      "id": "B-4",
+      "gap": "没有十年尺度、以纯 NRT 为暴露的器质性终点（溃疡/胃癌）前瞻队列",
+      "why_objective": "现有大样本队列的暴露多为吸烟而非纯尼古丁；纯 NRT 长期使用者队列规模与随访不足。",
+      "impact": "H-0001 的『不构成吸烟同量级器质性损伤』中的器质性部分仍属外推，不是已验证结论。",
+      "evidence_refs": ["kills/K-0008.json", "writing/P1-0002-settlement.json"]
+    }
+  ],
+  "residual_artifact_notes": [
+    "NCT00332644：登记库 interventionModel=SINGLE_GROUP 与 6 臂记录矛盾（1504 例与六臂 atRisk 合计一致）；已标注于 sources/src-0031.json，待出版物核实。",
+    "PMC2792228（PMID 19943947）：OA RCT，全文有事件数但缺亚组分母，不可重算 2×2；已标注 exhausted 于 scout 账本 revisions。",
+    "scout 账本已补记 6 个 omission 补抓研究（CL-0019..CL-0030 来源）。"
+  ],
+  "status": "open",
+  "supersedes": null
+}

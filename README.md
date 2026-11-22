@@ -1,4 +1,4 @@
-# DrWHO
+﻿# DrWHO
 
 **EpistemeLab v6 在 DeepSeek Harness 上的落地工程。**
 
@@ -53,6 +53,7 @@ team/                     团队清单与任务镜像
   - 写作用域：拒绝 `..` 穿越与空数组；`--task` 局部校验不再覆写全局报告。
   - 工具登记：`tool_id` 必须匹配 `^TOOL-[0-9]{4}$`，拒绝路径穿越。
 - 判卷负向测试：**37/37 攻击被抓住，基线零误报**；仍有 4 个已知盲点（见 `scripts/test-judge.mjs` 的 `leak-*` 与 `ledger/debts/D-0001.json`）。
+- **Phase 1 已毕业（2026-11-22，Human Sponsor 裁决）**：系统升级（TOOL-0002 / scout 账本 / sparse 降权 / omission 五检）与证据链质量达标；P1-2 击杀率红线按边界条款豁免，D-0011、D-0012、C-0006 关闭；客观空白见 `map/boundaries/B-0001.json`；长期约定见 `team/conventions.md`。
 - Phase 1 首战 `P1-nicotine-gastric-1` **已结算（not_passed）**：TOOL-0001 登记并三关校准；8 条 sources / 8 条护照（6 verified + 2 hypothesis）；4 个竞争假说 + 4 条裂缝；红队 K-0005 攻击成功率 45%，但**假说击杀率 1/4 = 25% < 30% 红线**，按 C-0005 falsifier 不得判 Phase 1 通过。缺口见 D-0011。
 - 未结算的债：D-0002（单模型独立性）、D-0006（证据卫生）、D-0011（缺三类判别性数据）。
 - 已结案：D-0001、D-0003、D-0004、D-0005、D-0007、D-0008、D-0009、D-0010。

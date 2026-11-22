@@ -1555,5 +1555,77 @@
   "notes": [
     "Candidate quality was checked by TOOL-0002 `study` on every plausible hasResults=true nicotine trial: EAGLES, NCT01574703, NCT02355665, NCT00682461, NCT00843622, NCT01509586, NCT01867242, NCT05664672, NCT04250727, NCT05452278, NCT00710034, NCT00711100, NCT03856515, NCT01213524, NCT01035151, NCT00596440, NCT02083081, NCT03194256, NCT04199117, NCT00218296, NCT00851357, NCT05317195 (22 studies). Most behavioural/counselling trials have adverseEvents=[] and were dropped.",
     "Best two first-hand datasets for the campaign (my ranking): (1) EAGLES NCT01456936 patch-vs-placebo Nausea (/Dry mouth) at ~2000 per arm; (2) NCT00682461 oral mouth strip vs lozenge full GI tolerability table at 100 per arm. NCT02355665 is a strong third if its route is confirmed oral."
+  ],
+  "revisions": [
+    {
+      "at": "2026-11-22T18:06:00+08:00",
+      "by": "Lead (Human Sponsor-directed closure)",
+      "reason": "K-0006/K-0007 的 omission 盲搜打回补抓后，把新发现研究同步进覆盖账本；不改写历史 74 条 query。",
+      "supplementary_studies": [
+        {
+          "nct": "NCT02351167",
+          "found_by": "K-0006",
+          "passports": [
+            "CL-0019",
+            "CL-0020"
+          ],
+          "note": "联合 NRT vs 全安慰剂，大样本干净阴性"
+        },
+        {
+          "nct": "NCT00392379",
+          "found_by": "K-0006",
+          "passports": [
+            "CL-0021"
+          ],
+          "note": "4mg 含片 vs 安慰剂，reflux"
+        },
+        {
+          "nct": "NCT01506908",
+          "found_by": "K-0006",
+          "passports": [
+            "CL-0022",
+            "CL-0023"
+          ],
+          "note": "单次 4mg 含片 vs 安慰剂"
+        },
+        {
+          "nct": "NCT00332644",
+          "found_by": "K-0006",
+          "passports": [
+            "CL-0024",
+            "CL-0025"
+          ],
+          "note": "同试验含片 vs 贴片；登记库设计字段矛盾，见 sources/src-0031.json"
+        },
+        {
+          "nct": "NCT01314001",
+          "found_by": "K-0007",
+          "passports": [
+            "CL-0026",
+            "CL-0027"
+          ],
+          "note": "三盲透皮 vs 安慰剂，方向与 EAGLES 相反"
+        },
+        {
+          "nct": "NCT01553084",
+          "found_by": "K-0007",
+          "passports": [
+            "CL-0028",
+            "CL-0029",
+            "CL-0030"
+          ],
+          "note": "贴片+含片 vs 单贴片（add-on）"
+        }
+      ],
+      "pmc_lead_review": [
+        {
+          "pmid": "19943947",
+          "pmcid": "PMC2792228",
+          "status": "exhausted",
+          "reason": "Europe PMC 显示 OA、RCT；NCBI efetch 全文确认有事件数（nausea 2 vs 0、heartburn 3 vs 0、upset stomach/hiccups 3 vs 0），但只按 inhaler/gum 产品亚组叙述，缺各亚组分母；不构成可重算 2×2，保留为线索。"
+        }
+      ],
+      "note": "本修订只同步事实与线索状态；不追加 query、不改变原检索覆盖结论。"
+    }
   ]
 }
