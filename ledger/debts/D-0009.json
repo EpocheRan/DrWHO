@@ -2,17 +2,23 @@
   "schema": "drwho.debt.v1",
   "debt_id": "D-0009",
   "type": "explanation_debt",
-  "title": "规则预算与矩阵口径：先验就超支，报告值又低估",
+  "title": "规则预算与矩阵口径：先验超支 + 报告低估 → 已由 re-freeze 修正",
   "opened_at": "2026-11-22T09:42:00+08:00",
   "opened_by": "Lead",
-  "statement": "P0-0003 的家族级失败有两个独立问题：一是预算先验就注定超支（design 自算独立边际和 14.75% > 10% 目标），二是报告口径低估（headline 报 G1–G5 代理 10.0%，整条规则含 G6 实为 35/200=17.5%）。另有 E4（bonferroni_2）判别力弱：理论漏网 7.59%，design 自称 ~4.8 sd 实为 2.24 sd。",
-  "evidence_refs": ["kills/K-0003.json（F-01/F-02/F-03/F-05/F-08）", "probes/P0-0003-dryrun.json", "writing/P0-0003-onepager.md"],
-  "why_dangerous": "只要沿用这组阈值，无论引擎多正确，规则都会以约 17.5% 的概率判 fail；而且报告值让人误以为「只差一点点」。这会诱导下一轮去挑 seed 而不是修规则。",
-  "possible_fix": "P0-0004 re-freeze：按家族预算分配（R=2000、k=120、G4 每检验 0.0025、G5 α=0.01）；报告口径一律用整条规则；E4 需要更强判据（例如按真实 fault size 做功效分析，而不是依赖幸运通过率）。",
-  "status": "open",
+  "statement": "P0-0003 的家族级失败有两个问题：预算先验就注定超支（独立边际和 14.75% > 10%），报告口径又低估（代理 10.0% vs 整条规则 17.5%）；E4 判别力弱（理论漏网 7.59%）。P0-0004 用家族级预算重新分配修正了这三点。",
+  "evidence_refs": ["kills/K-0003.json（F-01/F-02/F-03/F-05/F-08）", "kills/K-0004.json", "writing/P0-0004-onepager.md"],
+  "why_dangerous": "只要沿用旧阈值，无论引擎多正确，规则都会以约 17.5% 的概率判 fail；报告口径还会让人误以为「只差一点」。",
+  "possible_fix": "已由 P0-0004 完成：R=2000、k=119（精确 98.0% 分位）、G4 每检验 0.002（六检验家族 1.19%）、G5 阈值 0.9763、fdr_max=0.0595；E4 解析漏网 0.9197% < 1%；报告一律整条规则口径。",
+  "status": "closed",
+  "closed_at": "2026-11-22T15:00:00+08:00",
+  "closure": {
+    "what_changed": "新 design 以新哈希冻结（probe-freeze-4 seq 9），阈值全部解析导出；dryrun 以 probe-dryrun 入链（seq 10）；judge 从 per_replica 重算整条规则并交叉核对 summary/result/verdict；一页纸同时报告 E4 实测 1.5% 与解析 0.9197%。",
+    "proof": "整条规则 9/200 = 4.5%（<10%）；G1–G5 家族 6/200 = 3.0%；E4 解析 0.9197% < 1%；红队 K-0004 独立复算一致。",
+    "residual": "E4 的 <1% 是解析结论，200 次实测点估计 1.5%；报告必须并列，不得把 1.5% 读成「实测验证了 <1%」。"
+  },
   "owner_role": "Calibrator",
   "resolution_criteria": [
-    "新规则的整条规则假失败率 <10%（≥200 replica 实测，且以整条规则口径报告）",
+    "新规则的整条规则假失败率 <10%（≥200 replica 实测，整条规则口径）",
     "E4 的漏网率被压到 <1%（功效分析支撑）",
     "新 design 以新哈希冻结并经人类批准"
   ]

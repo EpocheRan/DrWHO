@@ -537,6 +537,23 @@ function mechanismDetected(world, transform, k, alpha, mechanisms) {
   }
 }
 
+/* ---------- raw ↔ suite value binding helpers (D-0008) ---------- */
+function sameNumberArray(a, b) {
+  if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
+}
+function sameNestedNumberArrays(a, b) {
+  if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (!sameNumberArray(a[i], b[i])) return false;
+  return true;
+}
+function sameBoolArray(a, b) {
+  if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if ((a[i] === true) !== (b[i] === true)) return false;
+  return true;
+}
+
 for (const file of walk(path.join(WS, 'probes'), (p) => p.endsWith('-suite.json'))) {
   const where = rel(file, WS);
   const suite = readJsonSafe(file);
@@ -578,6 +595,15 @@ for (const file of walk(path.join(WS, 'probes'), (p) => p.endsWith('-suite.json'
       if (typeof block.pass === 'boolean' && block.pass !== gatePass) {
         errors.push(`${where}: G3.${key}.pass inconsistent with recomputed count ${count} / k=${g3.k}`);
       }
+      // raw ↔ suite 逐世界一致性（D-0008）：数组值必须真的来自 raw，而不只是计数对得上。
+      const rawKey = `${key}_p_values`;
+      if (noiseWorlds.every((w) => Array.isArray(w[rawKey]))) {
+        if (!sameNestedNumberArrays(arr, noiseWorlds.map((w) => w[rawKey]))) {
+          errors.push(`${where}: G3.${key}.p_values_by_world does not match raw.worlds[].${rawKey} for the noise worlds (raw↔suite tamper)`);
+        }
+      } else {
+        warnings.push(`${where}: G3.${key} cannot be bound to raw (world.${rawKey} missing — legacy raw)`);
+      }
     }
   }
 
@@ -608,6 +634,18 @@ for (const file of walk(path.join(WS, 'probes'), (p) => p.endsWith('-suite.json'
       if (typeof ks.pass === 'boolean' && ks.pass !== pass) {
         errors.push(`${where}: G4.pass for ${ks.transform ?? '?'}/mech${ks.mechanism ?? '?'} inconsistent with recomputed p ${pAsym.toFixed(4)}`);
       }
+      // raw ↔ suite 逐世界一致性（D-0008）：样本必须等于 raw 中 class != power_k 的该 transform p 值。
+      const sampleKey = `${ks.transform}_p_values`;
+      if (worlds.length > 0 && worlds.every((w) => Array.isArray(w[sampleKey])) && Number.isInteger(ks.mechanism)) {
+        const expected = worlds
+          .filter((w) => w.class !== `power_${ks.mechanism}`)
+          .map((w) => w[sampleKey][ks.mechanism - 1]);
+        if (!sameNumberArray(samples, expected)) {
+          errors.push(`${where}: G4 ${ks.transform}/mech${ks.mechanism} samples do not match raw.worlds[].${sampleKey} for class != power_${ks.mechanism} (raw↔suite tamper)`);
+        }
+      } else {
+        warnings.push(`${where}: G4 ${ks.transform ?? '?'}/mech${ks.mechanism ?? '?'} cannot be bound to raw (${sampleKey} missing — legacy raw)`);
+      }
     }
     if (typeof g4.pass === 'boolean') {
       const expected = list.length > 0 && list.every((ks) => ks.pass !== false);
@@ -631,6 +669,15 @@ for (const file of walk(path.join(WS, 'probes'), (p) => p.endsWith('-suite.json'
       const threshold = typeof g5.threshold === 'number' ? g5.threshold : 0.95;
       if (typeof g5.pass === 'boolean' && g5.pass !== (agreement >= threshold)) {
         errors.push(`${where}: G5.pass inconsistent with recomputed agreement ${agreement.toFixed(4)}`);
+      }
+      // raw ↔ suite 逐世界一致性（D-0008）：判定必须等于 raw.cross_p_values 按 alpha/K 的判定。
+      if (worlds.length > 0 && worlds.every((w) => Array.isArray(w.cross_p_values))) {
+        const expected = worlds.map((w) => w.cross_p_values.some((p) => typeof p === 'number' && p < alpha / K));
+        if (!sameBoolArray(decisions, expected)) {
+          errors.push(`${where}: G5.cross_discovered_by_world does not match raw.worlds[].cross_p_values decisions (raw↔suite tamper)`);
+        }
+      } else {
+        warnings.push(`${where}: G5 cannot be bound to raw (world.cross_p_values missing — legacy raw)`);
       }
     }
   }
@@ -671,6 +718,183 @@ for (const file of walk(path.join(WS, 'probes'), (p) => p.endsWith('-suite.json'
     if (typeof g6.pass === 'boolean') {
       const expected = verdicts.E0 === 'pass' && Object.entries(verdicts).every(([n, v]) => n === 'E0' || v === 'fail');
       if (g6.pass !== expected) errors.push(`${where}: G6.pass inconsistent with the recomputed discrimination matrix`);
+    }
+  }
+}
+
+/* ---------- probe dry run anchor + whole-rule family budget (D-0008) ---------- */
+/*
+ * D-0008：family_budget 与预注册时序原本是自述，事后重写 dryrun/design 仍可过卷。
+ * 对新探针（design.dryrun.anchor_required === true）强制：
+ *   1. probes/<id>-dryrun.json 必须被一条 probe-dryrun 事件锚定，且 payload_hash 等于当前文件字节；
+ *   2. 时序：probe-freeze 事件 < probe-dryrun 事件 < raw 文件 mtime；
+ *   3. design.family_budget 只许写预注册阈值，不许写 measured_*（否则冻结必然发生在干跑之后）；
+ *   4. judge 从 dryrun.per_replica 重算整条规则口径 whole_rule = (E0 败于 G1–G5) ∪ (E4 漏网)，
+ *      并与 dryrun.summary、result.family_budget、result.verdict 三方交叉校验。
+ * 旧探针没有该标志：只做「measured_pass=false 时 verdict 不得为 pass」的通用一致性检查。
+ */
+const DRYRUN_EVENT_TYPE = 'probe-dryrun';
+const DRYRUN_WHOLE_RULE_GATES = ['G1', 'G2', 'G3', 'G4', 'G5'];
+const DRYRUN_BANNED_DESIGN_KEYS = ['measured_rate', 'measured_failures', 'measured_pass', 'measured_replicas'];
+
+for (const file of walk(path.join(WS, 'probes'), (p) => p.endsWith('-result.json'))) {
+  const where = rel(file, WS);
+  const result = readJsonSafe(file);
+  if (!result) continue;
+  const probeId = result.probe_id;
+  if (!probeId) continue;
+  const design = readJsonSafe(path.join(WS, 'probes', `${probeId}-design.json`));
+  if (!design) continue;
+
+  const resultFamilyBudget = result.family_budget;
+  if (resultFamilyBudget && resultFamilyBudget.measured_pass === false && result.verdict === 'pass') {
+    errors.push(`${where}: verdict "pass" contradicts family_budget.measured_pass=false (D-0008)`);
+  }
+
+  const anchorRequired = design.dryrun && design.dryrun.anchor_required === true;
+  const dryrunFile = path.join(WS, 'probes', `${probeId}-dryrun.json`);
+  const dryrunText = fs.existsSync(dryrunFile) ? readText(dryrunFile) : null;
+  const dryrunFileHash = dryrunText === null ? null : sha256(dryrunText);
+  const dryrunAnchors = historyEvents.filter((ev) => ev && ev.type === DRYRUN_EVENT_TYPE &&
+    ev.payload_path === rel(dryrunFile, WS) && ev.payload_hash === dryrunFileHash);
+
+  if (!anchorRequired) {
+    if (dryrunText !== null && dryrunAnchors.length === 0) {
+      warnings.push(`${where}: probes/${probeId}-dryrun.json exists but is not anchored (legacy probe; new probes must set design.dryrun.anchor_required=true)`);
+    }
+    continue;
+  }
+
+  if (dryrunText === null) {
+    errors.push(`${where}: design requires an anchored dry run but probes/${probeId}-dryrun.json is missing`);
+    continue;
+  }
+  const dry = readJsonSafe(dryrunFile);
+  if (!dry) { errors.push(`${where}: probes/${probeId}-dryrun.json is invalid JSON`); continue; }
+  if (dryrunAnchors.length !== 1) {
+    errors.push(`${where}: probes/${probeId}-dryrun.json must be anchored by exactly one probe-dryrun event whose payload_hash matches the current bytes (found ${dryrunAnchors.length})`);
+    continue;
+  }
+  const dryAnchor = dryrunAnchors[0];
+  if (dry.probe_id !== probeId) errors.push(`${where}: dry run probe_id ${dry.probe_id} != ${probeId}`);
+  if (!Array.isArray(dry.per_replica) || !(dry.replicas > 0) || dry.per_replica.length !== dry.replicas) {
+    errors.push(`${where}: dry run needs per_replica[] with length === replicas (mechanical whole-rule recomputation impossible)`);
+    continue;
+  }
+
+  const designFamilyBudget = design.family_budget || {};
+  for (const banned of DRYRUN_BANNED_DESIGN_KEYS) {
+    if (Object.prototype.hasOwnProperty.call(designFamilyBudget, banned)) {
+      errors.push(`${where}: design.family_budget.${banned} is forbidden — design.json is frozen before the dry run, so it may only carry pre-registered thresholds (D-0008 timing deadlock)`);
+    }
+  }
+
+  const threshold = typeof designFamilyBudget.whole_rule_threshold === 'number' ? designFamilyBudget.whole_rule_threshold : 0.10;
+  let familyFailures = 0;
+  let e4Lucky = 0;
+  let wholeFailures = 0;
+  let shapeOk = true;
+  const seen = new Set();
+  for (const per of dry.per_replica) {
+    if (!per || !Number.isInteger(per.r)) { errors.push(`${where}: dry run replica needs an integer r`); shapeOk = false; break; }
+    if (seen.has(per.r)) { errors.push(`${where}: dry run duplicate replica index ${per.r}`); shapeOk = false; break; }
+    seen.add(per.r);
+    const gatePass = per.gate_pass || {};
+    for (const g of DRYRUN_WHOLE_RULE_GATES) {
+      if (typeof gatePass[g] !== 'boolean') { errors.push(`${where}: dry run replica ${per.r} gate_pass.${g} must be boolean`); shapeOk = false; }
+    }
+    if (typeof per.e4_verdict !== 'string') { errors.push(`${where}: dry run replica ${per.r} e4_verdict is required`); shapeOk = false; }
+    if (!shapeOk) break;
+    const familyFail = DRYRUN_WHOLE_RULE_GATES.some((g) => gatePass[g] === false);
+    const lucky = per.e4_verdict === 'pass';
+    if (familyFail) familyFailures++;
+    if (lucky) e4Lucky++;
+    if (familyFail || lucky) wholeFailures++;
+    if (Array.isArray(per.family_failing) && (per.family_failing.length > 0) !== familyFail) {
+      errors.push(`${where}: dry run replica ${per.r} family_failing disagrees with gate_pass`);
+    }
+    if (typeof per.whole_rule_fail === 'boolean' && per.whole_rule_fail !== (familyFail || lucky)) {
+      errors.push(`${where}: dry run replica ${per.r} whole_rule_fail disagrees with recomputation`);
+    }
+  }
+  if (!shapeOk) continue;
+  if (seen.size !== dry.replicas) { errors.push(`${where}: dry run replica indices cover ${seen.size} of ${dry.replicas}`); continue; }
+
+  const n = dry.replicas;
+  const wholeRate = wholeFailures / n;
+  const summary = dry.summary || {};
+  const familySummary = summary.family_false_failure || {};
+  if (familySummary.failures !== undefined && familySummary.failures !== familyFailures) {
+    errors.push(`${where}: dry run summary family_false_failure.failures ${familySummary.failures} != recomputed ${familyFailures}`);
+  }
+  if (typeof familySummary.rate === 'number' && Math.abs(familySummary.rate - familyFailures / n) > 1e-9) {
+    errors.push(`${where}: dry run summary family_false_failure.rate ${familySummary.rate} != recomputed ${(familyFailures / n).toFixed(6)}`);
+  }
+  if (typeof familySummary.pass === 'boolean' && familySummary.pass !== (familyFailures / n < threshold)) {
+    errors.push(`${where}: dry run summary family_false_failure.pass inconsistent with recomputed rate`);
+  }
+  const e4Summary = summary.e4_false_pass || {};
+  if (e4Summary.count !== undefined && e4Summary.count !== e4Lucky) {
+    errors.push(`${where}: dry run summary e4_false_pass.count ${e4Summary.count} != recomputed ${e4Lucky}`);
+  }
+  const wholeSummary = summary.whole_rule || {};
+  if (wholeSummary.failures !== undefined && wholeSummary.failures !== wholeFailures) {
+    errors.push(`${where}: dry run summary whole_rule.failures ${wholeSummary.failures} != recomputed ${wholeFailures}`);
+  }
+  if (typeof wholeSummary.rate === 'number' && Math.abs(wholeSummary.rate - wholeRate) > 1e-9) {
+    errors.push(`${where}: dry run summary whole_rule.rate ${wholeSummary.rate} != recomputed ${wholeRate.toFixed(6)}`);
+  }
+  if (typeof wholeSummary.pass === 'boolean' && wholeSummary.pass !== (wholeRate < threshold)) {
+    errors.push(`${where}: dry run summary whole_rule.pass inconsistent with recomputed rate ${wholeRate.toFixed(6)} vs threshold ${threshold}`);
+  }
+
+  if (!resultFamilyBudget) {
+    errors.push(`${where}: result.family_budget is required for an anchored dry run`);
+  } else {
+    if (typeof resultFamilyBudget.whole_rule_measured_rate === 'number' &&
+        Math.abs(resultFamilyBudget.whole_rule_measured_rate - wholeRate) > 1e-9) {
+      errors.push(`${where}: result.family_budget.whole_rule_measured_rate ${resultFamilyBudget.whole_rule_measured_rate} != recomputed ${wholeRate.toFixed(6)}`);
+    }
+    if (resultFamilyBudget.whole_rule_measured_failures !== undefined &&
+        resultFamilyBudget.whole_rule_measured_failures !== wholeFailures) {
+      errors.push(`${where}: result.family_budget.whole_rule_measured_failures ${resultFamilyBudget.whole_rule_measured_failures} != recomputed ${wholeFailures}`);
+    }
+    if (typeof resultFamilyBudget.whole_rule_pass === 'boolean' && resultFamilyBudget.whole_rule_pass !== (wholeRate < threshold)) {
+      errors.push(`${where}: result.family_budget.whole_rule_pass inconsistent with recomputed rate`);
+    }
+    if (typeof resultFamilyBudget.measured_pass === 'boolean' && resultFamilyBudget.measured_pass !== (wholeRate < threshold)) {
+      errors.push(`${where}: result.family_budget.measured_pass must equal (whole-rule rate < ${threshold})`);
+    }
+    if (resultFamilyBudget.whole_rule_measured_replicas !== undefined && resultFamilyBudget.whole_rule_measured_replicas !== n) {
+      errors.push(`${where}: result.family_budget.whole_rule_measured_replicas != dry run replicas`);
+    }
+  }
+
+  if (wholeRate >= threshold && result.verdict !== 'fail') {
+    errors.push(`${where}: verdict "${result.verdict}" contradicts whole-rule family false-failure ${wholeFailures}/${n} = ${wholeRate.toFixed(4)} >= ${threshold} (D-0009)`);
+  }
+
+  if (result.dryrun_seq !== dryAnchor.seq) errors.push(`${where}: result.dryrun_seq ${result.dryrun_seq} != anchored probe-dryrun seq ${dryAnchor.seq}`);
+  if (result.dryrun_hash !== dryAnchor.hash) errors.push(`${where}: result.dryrun_hash does not match the anchored probe-dryrun event`);
+
+  const freezeEvent = historyEvents.find((ev) => ev && ev.seq === result.frozen_seq);
+  if (!freezeEvent) {
+    errors.push(`${where}: result.frozen_seq ${result.frozen_seq} is not on the chain`);
+  } else {
+    const freezeTime = Date.parse(freezeEvent.at);
+    const dryrunTime = Date.parse(dryAnchor.at);
+    if (!(freezeTime < dryrunTime)) {
+      errors.push(`${where}: probe-freeze event (${freezeEvent.at}) is not earlier than the probe-dryrun event (${dryAnchor.at}) — the frozen code did not precede the dry run`);
+    }
+    const rawFile = path.join(WS, 'probes', `${probeId}-raw.json`);
+    if (fs.existsSync(rawFile)) {
+      const rawMtime = fs.statSync(rawFile).mtimeMs;
+      if (!(freezeTime < rawMtime)) {
+        errors.push(`${where}: probe-freeze event (${freezeEvent.at}) is not earlier than the raw file mtime — pre-registration does not precede data`);
+      }
+      if (!(dryrunTime < rawMtime)) {
+        errors.push(`${where}: probe-dryrun event (${dryAnchor.at}) is not earlier than the raw file mtime — the dry run did not precede the main data`);
+      }
     }
   }
 }

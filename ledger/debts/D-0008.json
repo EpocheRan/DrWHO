@@ -9,8 +9,31 @@
   "evidence_refs": ["kills/K-0003.json（F-04/F-06/F-07）", "probes/P0-0003-dryrun.json"],
   "why_dangerous": "家族级预算与预注册时序正是 P0-0003 判 fail 的依据。若这两项能被事后改写而不被 judge 抓住，证书就回到自述状态。",
   "possible_fix": "1) historian 新增事件类型 probe-dryrun，把 dryrun 也锚定入链；2) judge 校验 dryrun 的 payload 在链上且其 hash 与文件一致；3) judge 从 dryrun.replicas 重算 measured_rate，要求 family_budget.measured_pass === (rate < threshold)，且 result.verdict=fail 当 measured_pass=false；4) judge 要求冻结事件时间早于 raw 文件 mtime（弱约束）并记录引擎 mtime。",
-  "status": "open",
+  "status": "closed",
   "owner_role": "Toolsmith",
+  "closed_at": "2026-11-21T23:35:00+08:00",
+  "closure": {
+    "what_changed": [
+      "scripts/historian.mjs：新增 `dryrun <probes/P0-XXXX-dryrun.json>` 命令，以 probe-dryrun 事件入链（payload_hash = 文件字节），并拒绝非 probes/<id>-dryrun.json 路径。",
+      "scripts/judge.mjs：新增 raw ↔ suite 逐世界绑定（G3 m1/m2 p_values_by_world、G4 class != power_k 的 KS samples、G5 cross_discovered_by_world）；新增 probe-dryrun 锚定校验（唯一事件、payload_hash 与当前字节一致）；design.family_budget 出现 measured_* 即 error（设计先冻结、只写阈值）；从 dryrun.per_replica 机械重算整条规则口径 whole_rule = (E0 败于 G1–G5) ∪ (E4 漏网)，并与 dryrun.summary、result.family_budget、result.verdict 交叉校验；强制 probe-freeze 事件 < probe-dryrun 事件 < raw mtime。旧探针（无 anchor_required）grandfather 为 warning，避免破坏已结算的 P0-0003。",
+      "scripts/test-judge.mjs：新增 3 条 dryrun 专项 must-fail 负例——dryrun-tampered-rate（事后篡改 dryrun 字节，锚点失配）、dryrun-verdict-contradiction（per_replica 失败率 >=10% 但 verdict 仍 pass）、dryrun-not-anchored（新探针 dryrun 未入链）。"
+    ],
+    "proof": {
+      "test_judge": "node scripts/test-judge.mjs：must-fail 40/40 全抓住，基线零误报，4 项已知 leak 不变，TESTJUDGE_EXIT=0",
+      "judge": "node scripts/judge.mjs：exit 0（P0-0003 旧证书继续过卷；P0-0004 起新探针走 anchor_required 严格路径）",
+      "cases": {
+        "dryrun-tampered-rate": "caught（锚点 payload_hash 失配 / probe-dryrun 锚点数 != 1）",
+        "dryrun-verdict-contradiction": "caught（family_budget.measured_pass=false 与 verdict=pass 矛盾）",
+        "dryrun-not-anchored": "caught（dryrun 必须被唯一 probe-dryrun 事件锚定，found 0）"
+      }
+    },
+    "resolution_criteria_status": {
+      "伪造 dryrun（改 measured_rate）能被 judge 判 fail": "satisfied（dryrun-tampered-rate）",
+      "family_budget.measured_pass 与 verdict 矛盾能被判 fail": "satisfied（dryrun-verdict-contradiction）",
+      "dryrun 未入链时 judge 报错（新探针）": "satisfied（dryrun-not-anchored，anchor_required=true 时 error）"
+    },
+    "residual_limitation": "history 链是本地可重写文件：拥有完整写权限的人仍可整体重写链并伪造时间戳（与 D-0001 同一类判卷盲点）。D-0008 关闭的是「单点篡改 dryrun / 事后补锚点」这一类，不是密码学保证。"
+  },
   "resolution_criteria": [
     "伪造 dryrun（改 measured_rate）能被 judge 判 fail",
     "family_budget.measured_pass 与 verdict 矛盾能被判 fail",

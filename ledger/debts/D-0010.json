@@ -1,0 +1,20 @@
+{
+  "schema": "drwho.debt.v1",
+  "debt_id": "D-0010",
+  "type": "tool_gap",
+  "title": "judge 对 dryrun 诊断字段、engine_sha256 绑定与 suite 阈值回溯仍有缺口",
+  "opened_at": "2026-11-22T15:00:00+08:00",
+  "opened_by": "Lead",
+  "statement": "K-0004 的红队指出三处：F-01 judge 的 whole_rule 只从 dryrun 的 gate_pass 布尔与 e4_verdict 结构重算，不核对同一条记录里现成的 noise_discoveries/m1/m2/min_ks_p/g5_agreement，因此伪造 gate_pass 的 dryrun 可以算出 0/200；F-03 judge 不校验 design.engine_sha256 是否等于引擎字节，也不把 suite 的 G3.k/G4/G5/G6 阈值绑回 design；F-05 不检查 design.created_at 与冻结事件的时间一致性。",
+  "evidence_refs": ["kills/K-0004.json（F-01/F-03/F-05）", "probes/P0-0004-dryrun.json", "probes/P0-0004-design.json"],
+  "why_dangerous": "P0-0004 这次的红队抽样重放证明工件自洽，所以结论仍然成立；但换一个「愿意伪造布尔」的建造者，judge 会照样放行。Phase 1 开始产出证据后，这条缺口会从探针链蔓延到证据链。",
+  "possible_fix": "1) judge 从 dryrun.per_replica 的原始诊断字段重算 gate_pass，而不是采信布尔；2) 校验 design.engine_sha256 == sha256(engine 字节) 且 result.script_hash 一致；3) suite 的每道闸门阈值必须能在 design 中找到同名字段；4) 校验 design.created_at <= freeze 事件时间（容忍时钟偏差需显式记录）。",
+  "status": "open",
+  "owner_role": "Toolsmith",
+  "resolution_criteria": [
+    "伪造 dryrun.gate_pass（但诊断字段不达标）能被 judge 判 fail",
+    "engine 字节与 design.engine_sha256 不一致能被判 fail",
+    "suite 阈值与 design 不一致能被判 fail",
+    "新增负例加入 scripts/test-judge.mjs 且基线零误报"
+  ]
+}

@@ -173,6 +173,99 @@ function writeSuiteV2(dir, worlds, over = {}) {
   return suite;
 }
 
+/* ---------------- D-0008: anchored dry-run fixtures ---------------- */
+const DR_FAMILY = ['G1', 'G2', 'G3', 'G4', 'G5'];
+const DR_ALL_PASS = () => ({ G1: true, G2: true, G3: true, G4: true, G5: true, G6: true });
+
+/** Append a correctly signed sig=2 history event (and keep HEAD.json in sync). */
+function appendSignedEvent(dir, type, relPath) {
+  const eventsFile = path.join(dir, 'history/events.jsonl');
+  const lines = fs.readFileSync(eventsFile, 'utf8').split(/\r?\n/).filter(Boolean);
+  const seq = lines.length + 1;
+  const prev = lines.length ? JSON.parse(lines[lines.length - 1]).hash : 'GENESIS';
+  const text = fs.readFileSync(path.join(dir, relPath), 'utf8');
+  const at = new Date(Date.UTC(2026, 10, 21, 0, seq % 60, 0)).toISOString();
+  const body = { seq, at, type, payload_path: relPath, payload_hash: sha256(text) };
+  const ev = { sig: 2, ...body };
+  ev.hash = sha256(prev + canonical(body));
+  ev.prev_hash = prev;
+  fs.writeFileSync(eventsFile, lines.concat(JSON.stringify(ev)).join('\n') + '\n', 'utf8');
+  fs.writeFileSync(path.join(dir, 'history/HEAD.json'), JSON.stringify({ schema: 'drwho.history_head.v1', count: seq, head_hash: ev.hash, at }, null, 2) + '\n', 'utf8');
+  return ev;
+}
+
+function buildDryrunDoc(probeId, replicas, gatePassByR) {
+  const per = [];
+  for (let r = 0; r < replicas; r++) {
+    const gatePass = gatePassByR(r);
+    const familyFailing = DR_FAMILY.filter((g) => gatePass[g] === false);
+    const e4 = 'fail';
+    per.push({
+      r, replica_seed: 1000 + r, gate_pass: gatePass, e4_verdict: e4,
+      family_failing: familyFailing, whole_rule_fail: familyFailing.length > 0 || e4 === 'pass',
+      noise_discoveries: 0, m1_noise_discoveries: 0, m2_noise_discoveries: 0,
+      min_ks_p: 0.5, g2_min_rate: 1, g5_agreement: 1,
+    });
+  }
+  let family = 0, e4l = 0, whole = 0;
+  for (const p of per) {
+    const fam = DR_FAMILY.some((g) => p.gate_pass[g] === false);
+    if (fam) family++;
+    if (p.e4_verdict === 'pass') e4l++;
+    if (fam || p.e4_verdict === 'pass') whole++;
+  }
+  const threshold = 0.10;
+  return {
+    schema: 'drwho.probe_dryrun.v2', probe_id: probeId, design_seed: 1, replicas,
+    family_gate_set: DR_FAMILY,
+    per_replica: per,
+    summary: {
+      family_false_failure: { failures: family, rate: family / replicas, pass: family / replicas < threshold },
+      e4_false_pass: { count: e4l, rate: e4l / replicas },
+      whole_rule: { failures: whole, rate: whole / replicas, threshold, pass: whole / replicas < threshold },
+    },
+  };
+}
+
+/**
+ * Anchored-dryrun probe fixture (D-0008): design.dryrun.anchor_required,
+ * dryrun v2 artifact, probe-freeze-4 event and (unless anchor:false) a
+ * probe-dryrun event. opts: { replicas, gatePassByR, anchor, resultPatch }.
+ */
+function anchoredDryrunFixture(dir, opts = {}) {
+  const probeId = 'P0-9999';
+  const replicas = opts.replicas || 4;
+  const worlds = [world('noise', 0.5), world('noise', 0.5), world('power', 0.001), world('power', 0.001)];
+  probeFixture(dir, worlds, {
+    designOverrides: {
+      dryrun: { anchor_required: true, event_type: 'probe-dryrun', design_seed: 1, replicas, artifact: `probes/${probeId}-dryrun.json` },
+      family_budget: { whole_rule_threshold: 0.10 },
+    },
+  });
+  const dry = buildDryrunDoc(probeId, replicas, opts.gatePassByR || (() => DR_ALL_PASS()));
+  writeJson(dir, `probes/${probeId}-dryrun.json`, dry);
+  const freeze = appendSignedEvent(dir, 'probe-freeze-4', `probes/${probeId}-design.json`);
+  const dryrun = opts.anchor === false ? null : appendSignedEvent(dir, 'probe-dryrun', `probes/${probeId}-dryrun.json`);
+
+  const resultPath = path.join(dir, 'probes/P0-9999-result.json');
+  const result = JSON.parse(fs.readFileSync(resultPath, 'utf8'));
+  result.frozen_seq = freeze.seq;
+  result.frozen_hash = freeze.hash;
+  result.dryrun_seq = dryrun ? dryrun.seq : freeze.seq;
+  result.dryrun_hash = dryrun ? dryrun.hash : freeze.hash;
+  result.family_budget = {
+    whole_rule_threshold: 0.10,
+    whole_rule_measured_failures: dry.summary.whole_rule.failures,
+    whole_rule_measured_replicas: replicas,
+    whole_rule_measured_rate: dry.summary.whole_rule.rate,
+    whole_rule_pass: dry.summary.whole_rule.pass,
+    measured_pass: dry.summary.whole_rule.pass,
+  };
+  Object.assign(result, opts.resultPatch || {});
+  fs.writeFileSync(resultPath, JSON.stringify(result, null, 2) + '\n', 'utf8');
+  return { freeze, dryrun, dry };
+}
+
 /* ---------------- cases ---------------- */
 add('baseline-empty', 'must-pass', '干净工作区不得误报', null);
 
@@ -288,6 +381,24 @@ add('suite-v2-fake-g3', 'must-fail', 'G3 噪声发现数被手改成 0', (d) => 
 add('suite-required-missing', 'must-fail', 'design 要求 suite 但没交', (d) => {
   probeFixture(d, [world('noise', 0.5), world('power', 0.001)], { designOverrides: { suite_required: true } });
 }, /suite_required.*is missing/);
+
+// —— D-0008: 锚定 dryrun、整条规则口径与 verdict 一致性 ——
+add('dryrun-tampered-rate', 'must-fail', 'dryrun 被事后篡改（文件字节不再与链上 probe-dryrun 锚点一致）', (d) => {
+  anchoredDryrunFixture(d);
+  const p = path.join(d, 'probes/P0-9999-dryrun.json');
+  const doc = JSON.parse(fs.readFileSync(p, 'utf8'));
+  doc.summary.whole_rule.rate = 0.05;   // forged smaller rate; file bytes no longer match the anchored payload_hash
+  fs.writeFileSync(p, JSON.stringify(doc, null, 2) + '\n', 'utf8');
+}, /probe-dryrun/);
+add('dryrun-verdict-contradiction', 'must-fail', '干跑整条规则失败率 >=10% 但 result.verdict 仍写 pass', (d) => {
+  anchoredDryrunFixture(d, {
+    gatePassByR: (r) => (r === 0 ? { ...DR_ALL_PASS(), G1: false } : DR_ALL_PASS()),
+    resultPatch: { verdict: 'pass' },
+  });
+}, /measured_pass|contradicts/);
+add('dryrun-not-anchored', 'must-fail', '新探针的 dryrun 未入链', (d) => {
+  anchoredDryrunFixture(d, { anchor: false });
+}, /anchored by exactly one probe-dryrun|probe-dryrun/);
 
 // —— 写作用域 / 任务板（P0）——
 add('scope-traversal', 'must-fail', 'write_scopes 用 .. 穿越到别的角色目录', (d) => {

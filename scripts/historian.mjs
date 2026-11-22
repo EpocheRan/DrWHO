@@ -103,6 +103,31 @@ function fail() {
   console.log(`failure registered -> ${rel(target)}`);
 }
 
+/**
+ * probe-dryrun: 把 200-replica 干跑工件也锚进链（D-0008）。
+ * 只接受 probes/<probe_id>-dryrun.json；judge 会用链上事件的 payload_hash
+ * 校验文件，并据此重算整条规则的家族假失败率。
+ */
+function dryrun() {
+  if (!type) {
+    console.error('usage: node scripts/historian.mjs dryrun <probes/P0-XXXX-dryrun.json>');
+    process.exit(2);
+  }
+  const payloadFile = path.resolve(type);
+  if (!inside(ROOT, payloadFile)) {
+    console.error(`refused: payload ${payloadFile} is outside the workspace`);
+    process.exit(2);
+  }
+  const relPath = rel(payloadFile);
+  if (!/^probes\/[A-Z0-9-]+-dryrun\.json$/.test(relPath)) {
+    console.error(`refused: probe-dryrun payload must be probes/<probe_id>-dryrun.json (got ${relPath})`);
+    process.exit(2);
+  }
+  const text = readText(payloadFile);
+  JSON.parse(text);
+  appendEvent('probe-dryrun', payloadFile);
+}
+
 function seal() {
   const lines = readLines();
   const headHash = lines.length ? JSON.parse(lines[lines.length - 1]).hash : 'GENESIS';
@@ -159,9 +184,10 @@ function verify() {
 
 if (command === 'append') append();
 else if (command === 'fail') fail();
+else if (command === 'dryrun') dryrun();
 else if (command === 'seal') seal();
 else if (command === 'verify') verify();
 else {
-  console.error('usage: node scripts/historian.mjs append <type> <payload.json> | fail <payload.json> | seal | verify');
+  console.error('usage: node scripts/historian.mjs append <type> <payload.json> | fail <payload.json> | dryrun <probes/P0-XXXX-dryrun.json> | seal | verify');
   process.exit(2);
 }

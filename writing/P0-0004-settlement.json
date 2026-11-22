@@ -1,0 +1,55 @@
+{
+  "schema": "drwho.settlement.v1",
+  "campaign_id": "P0-pure-noise-4",
+  "probe_id": "P0-0004",
+  "settled_at": "2026-11-22T15:00:00+08:00",
+  "settled_by": "Lead",
+  "question": "重新冻结后的家族级验收规则能否把整条规则假失败率压到 <10%，同时保持对 E4 的判别力？",
+  "answer": "能。200 replica 实测整条规则假失败率 9/200 = 4.5%（红线 <10%），其中 G1–G5 家族 6/200 = 3.0%、E4 漏网 3/200 = 1.5%；E4 解析漏网率 0.9197% < 1%（功效分析口径）。主运行六闸全过、E0 pass 且 E1–E5 全 fail。红队 22 次攻击后 verdict=survive，四道 checks 全 pass。",
+  "numbers": {
+    "main": {
+      "fdr_noise": 0.0495,
+      "fdr_noise_count": "99/2000",
+      "power": 0.9322,
+      "per_mechanism_power": [0.9245, 0.929, 0.933],
+      "k_g1": 119,
+      "g3_m1_m2": [100, 101],
+      "g4_min_ks_p": 0.1996,
+      "g5_agreement": 0.9890,
+      "g6": "E0 pass; E1 fail(power 0); E2 fail(fdr 1.0); E3 fail(mech2/3 power 0); E4 fail(fdr 0.076>0.0595); E5 fail(fdr 0.098>0.0595)"
+    },
+    "dryrun": {
+      "replicas": 200,
+      "whole_rule_failures": 9,
+      "whole_rule_rate": 0.045,
+      "family_g1_g5": "6/200 = 0.030",
+      "e4_measured": "3/200 = 0.015",
+      "e4_analytic_miss": 0.009197459
+    },
+    "timing": {
+      "probe_freeze_seq": 9,
+      "probe_dryrun_seq": 10,
+      "ordering": "freeze < dryrun < raw mtime",
+      "engine_sha256": "sha256:e8d643bc523150573aee5f70de6dfd4c4e28c9085dc48178309644c60dbc0ecb"
+    }
+  },
+  "redteam": {
+    "kill_id": "K-0004",
+    "verdict": "survive",
+    "attacks": 22,
+    "findings": 9,
+    "fatal": 0,
+    "checks": "artifact verified; placebo pass; icm pass; direction pass",
+    "independent_replay": "8000/8000 基线 p 值逐世界再生 max|Δp|=5.6e-16；replica 47/61 抽样重放 deep-equal",
+    "residual_findings": [
+      "F-01 judge 的 whole_rule 只从 gate_pass 布尔结构重算，不核对 dryrun 里现成的诊断字段（新债 D-0010）",
+      "F-03 judge 不校验 design.engine_sha256 == 引擎字节，也不把 suite 阈值绑回 design（新债 D-0010）",
+      "F-05 design.created_at 比 freeze 事件晚 90s（元数据/时钟不一致，字节仍被 seq9 锁死）",
+      "F-02 E4 的 <1% 是解析结论，实测点估计 1.5% 必须并列报告"
+    ]
+  },
+  "ruling": "P0-0004 通过：整条规则口径 4.5% < 10%，E4 解析漏网 0.92% < 1%，判别矩阵 E0 pass / E1–E5 fail，时序与锚点经红队独立核验。D-0004 与 D-0009 关闭；C-0004 结算；Phase 1 闸门打开。",
+  "new_debts": ["D-0010"],
+  "phase1_gate": "open",
+  "one_pager": "writing/P0-0004-onepager.md"
+}

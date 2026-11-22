@@ -1,0 +1,20 @@
+{
+  "schema": "drwho.task_card.v1",
+  "task_id": "T-0012",
+  "type": "write",
+  "summary": "结算 P0-0004：一页纸 + settlement 入链 + seal + 结 D-0004/D-0009/C-0004 + 打开 Phase 1 闸门",
+  "owner_role": "Lead",
+  "state": "done",
+  "input_artifacts": [],
+  "output_artifacts": ["writing/P0-0004-onepager.md"],
+  "acceptance": {
+    "kind": "deterministic",
+    "spec": "node scripts/judge.mjs exit 0；一页纸含整条规则实测失败率、E4 漏网率、判别矩阵、D-0008 时序、Phase 1 裁定；historian append phase0-4-settlement 入链并 seal；D-0004/D-0009 closed；board phase1_gate=open、state=settled",
+    "verdict": "pass"
+  },
+  "blocked_by": ["T-0011"],
+  "write_scopes": ["writing/", "team/", "ledger/"],
+  "budget": { "tokens": 60000, "wall_clock_s": 900, "tool_calls": 20 },
+  "rejections": [],
+  "notes": "K-0004=survive 且 judge exit 0，红线全过，Phase 1 闸门打开；新开 D-0010（judge 结构性重算缺口）随 Phase 1 处理。"
+}

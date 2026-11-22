@@ -1,0 +1,34 @@
+{
+  "schema": "drwho.probe_dryrun_part.v2",
+  "probe_id": "P0-0004",
+  "campaign_id": "P0-pure-noise-4",
+  "design_hash": "sha256:974d8f79494bfca8cb3dc990c1cbb7040789ce3b11b7b8a1eeed58a5eda91351",
+  "frozen_seq": 9,
+  "frozen_hash": "sha256:1c4c4879a43ca05b7b0e1e39afe0b8ef8804911eec10b3ad1bd48fcbc7b94a60",
+  "seed": 20261124,
+  "replica_start": 47,
+  "replica_end": 48,
+  "replicas": [
+    {
+      "r": 47,
+      "replica_seed": 393594420,
+      "gate_pass": {
+        "G1": true,
+        "G2": true,
+        "G3": true,
+        "G4": true,
+        "G5": true,
+        "G6": false
+      },
+      "e4_verdict": "pass",
+      "family_failing": [],
+      "whole_rule_fail": true,
+      "noise_discoveries": 70,
+      "m1_noise_discoveries": 69,
+      "m2_noise_discoveries": 70,
+      "min_ks_p": 0.10418692842867781,
+      "g2_min_rate": 0.9305,
+      "g5_agreement": 0.989875
+    }
+  ]
+}
