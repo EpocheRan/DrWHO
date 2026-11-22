@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "drwho.task_card.v1",
+  "title": "DrWHO task card",
+  "type": "object",
+  "required": ["task_id", "type", "owner_role", "state", "acceptance", "write_scopes"],
+  "properties": {
+    "task_id": { "type": "string", "pattern": "^T-[0-9]{4}$" },
+    "title": { "type": "string" },
+    "summary": { "type": "string" },
+    "notes": { "type": "string" },
+    "result": { "type": "object" },
+    "type": {
+      "type": "string",
+      "enum": ["noise-test", "map", "abduce", "experiment", "tool", "redteam", "eval", "write", "audit"]
+    },
+    "owner_role": {
+      "type": "string",
+      "enum": ["Lead", "Builder", "MapKeeper", "Abducer", "Experimenter", "Skeptic", "Reader", "Toolsmith", "Calibrator", "Scout", "Auditor"]
+    },
+    "state": { "type": "string", "enum": ["pending", "in_progress", "blocked", "done"] },
+    "input_artifacts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["path", "hash"],
+        "properties": {
+          "path": { "type": "string" },
+          "hash": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" }
+        }
+      }
+    },
+    "output_artifacts": { "type": "array", "items": { "type": "string" } },
+    "acceptance": {
+      "type": "object",
+      "required": ["kind"],
+      "properties": {
+        "kind": { "type": "string", "enum": ["schema", "deterministic", "invariant", "human"] },
+        "spec": { "type": "string" },
+        "verdict": { "type": "string", "enum": ["pending", "pass", "fail"] }
+      }
+    },
+    "blocked_by": { "type": "array", "items": { "type": "string" } },
+    "write_scopes": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+    "budget": {
+      "type": "object",
+      "properties": {
+        "tokens": { "type": "number", "minimum": 0 },
+        "wall_clock_s": { "type": "number", "minimum": 0 },
+        "tool_calls": { "type": "number", "minimum": 0 }
+      }
+    },
+    "rejections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["by", "reason", "at"],
+        "properties": {
+          "by": { "type": "string" },
+          "reason": { "type": "string" },
+          "at": { "type": "string" }
+        }
+      }
+    }
+  }
+}

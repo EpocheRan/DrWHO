@@ -55,6 +55,7 @@ team/                     团队清单与任务镜像
 - 判卷负向测试：**37/37 攻击被抓住，基线零误报**；仍有 4 个已知盲点（见 `scripts/test-judge.mjs` 的 `leak-*` 与 `ledger/debts/D-0001.json`）。
 - **Phase 1 已毕业（2026-11-22，Human Sponsor 裁决）**：系统升级（TOOL-0002 / scout 账本 / sparse 降权 / omission 五检）与证据链质量达标；P1-2 击杀率红线按边界条款豁免，D-0011、D-0012、C-0006 关闭；客观空白见 `map/boundaries/B-0001.json`；长期约定见 `team/conventions.md`。
 - Phase 1 首战 `P1-nicotine-gastric-1` **已结算（not_passed）**：TOOL-0001 登记并三关校准；8 条 sources / 8 条护照（6 verified + 2 hypothesis）；4 个竞争假说 + 4 条裂缝；红队 K-0005 攻击成功率 45%，但**假说击杀率 1/4 = 25% < 30% 红线**，按 C-0005 falsifier 不得判 Phase 1 通过。缺口见 D-0011。
+- 便携发行包：`dist/drwho-portable/`（preset/ + kit/ + bootstrap 入口 + README），可用 `node scripts/build-portable.mjs` 重新生成；新环境运行 `bootstrap.cmd <新目录>` 即可自举并自检。
 - 未结算的债：D-0002（单模型独立性）、D-0006（证据卫生）、D-0011（缺三类判别性数据）。
 - 已结案：D-0001、D-0003、D-0004、D-0005、D-0007、D-0008、D-0009、D-0010。
 - DSH preset `drwho`：模板已收紧（Lead 不再挂 `tool-web`），**仍未安装**。确认后核对包名与 DSH 版本，再用 `plugin_manager` `install_bundle` 安装 `<仓库根>\presets\drwho`。

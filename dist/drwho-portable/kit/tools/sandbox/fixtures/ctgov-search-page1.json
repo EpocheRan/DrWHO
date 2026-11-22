@@ -1,0 +1,39 @@
+{
+  "studies": [
+    {
+      "protocolSection": {
+        "identificationModule": {
+          "nctId": "NCT00000001",
+          "briefTitle": "Nicotine Lozenge Versus Placebo for Gastric Symptoms"
+        },
+        "statusModule": {
+          "overallStatus": "COMPLETED"
+        },
+        "designModule": {
+          "enrollmentInfo": {
+            "count": 120
+          }
+        }
+      },
+      "hasResults": true
+    },
+    {
+      "protocolSection": {
+        "identificationModule": {
+          "nctId": "NCT00000002",
+          "briefTitle": "Nicotine Patch Observational Cohort"
+        },
+        "statusModule": {
+          "overallStatus": "RECRUITING"
+        },
+        "designModule": {
+          "enrollmentInfo": {
+            "count": 40
+          }
+        }
+      },
+      "hasResults": false
+    }
+  ],
+  "nextPageToken": "TOKEN-P2"
+}

@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "drwho.hypothesis.v1",
+  "title": "DrWHO mechanism hypothesis",
+  "type": "object",
+  "required": [
+    "hypothesis_id", "type", "statement", "agent", "incentive",
+    "friction", "proxy", "horizon", "sign", "falsifiers", "falsifier_hash"
+  ],
+  "properties": {
+    "hypothesis_id": { "type": "string", "pattern": "^H-[0-9]{4}$" },
+    "type": { "type": "string", "enum": ["behavioral", "institutional", "data_artifact"] },
+    "statement": { "type": "string", "minLength": 1 },
+    "agent": { "type": "string" },
+    "incentive": { "type": "string" },
+    "friction": { "type": "string" },
+    "proxy": { "type": "string" },
+    "horizon": { "type": "string" },
+    "sign": { "type": "string", "enum": ["+", "-", "?"] },
+    "falsifiers": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+    "falsifier_hash": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+    "prior": { "type": "number", "minimum": 0, "maximum": 1 },
+    "posterior": { "type": "number", "minimum": 0, "maximum": 1 },
+    "support_refs": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^CL-[0-9]{4}$" },
+      "description": "只允许引用 evidence/ 中 status=verified 的护照，禁止引用 Statement"
+    },
+    "crack_refs": { "type": "array", "items": { "type": "string" } },
+    "analogy_origin": { "type": ["string", "null"] }
+  }
+}

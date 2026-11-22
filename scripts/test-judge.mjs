@@ -321,9 +321,10 @@ add('probe-class-coverage-broken', 'must-fail', '某个机制悄悄失效，池�
   ], { declared: { verdict: 'fail' }, designOverrides: { R: 1 } });
 }, /mechanism 3 own-signal power/);
 add('probe-filename-spoof', 'must-fail', '结果文件名借用其他 probe_id 的 design/raw', (d) => {
-  const src = path.join(d, 'probes/P0-0001-result.json');
+  probeFixture(d, [world('noise', 0.5), world('power', 0.001)]);
+  const src = path.join(d, 'probes/P0-9999-result.json');
   fs.copyFileSync(src, path.join(d, 'probes/FAKE-result.json'));
-}, /file name must be P0-0001-result\.json/);
+}, /file name must be P0-9999-result\.json/);
 add('probe-frozen-not-on-chain', 'must-fail', '预注册锚点不在历史链上', (d) => {
   probeFixture(d, [world('noise', 0.5), world('power', 0.001)], {
     declared: { frozen_seq: 99, frozen_hash: hex(7) },
@@ -528,7 +529,17 @@ function readEvents(dir) {
 }
 const SOURCE_SPAN = 'Nicotine patch group: nausea 10/179; placebo 7/143.';
 
+/** 清空副本里的其它证据护照，避免夹具与真实 campaign 证据交叉依赖。 */
+function isolateEvidence(dir) {
+  const evDir = path.join(dir, 'evidence');
+  if (!fs.existsSync(evDir)) return;
+  for (const f of fs.readdirSync(evDir)) {
+    if (/^CL-[0-9]{4}\.json$/.test(f)) fs.rmSync(path.join(evDir, f));
+  }
+}
+
 function verifiedEvidence(dir, over = {}) {
+  isolateEvidence(dir);
   registerTool(dir);
   writeJson(dir, 'sources/src-0001.json', {
     url: 'https://example.org/pmc', pmid: '12345678', fetched_at: '2026-11-22T00:00:00Z',
@@ -672,13 +683,17 @@ add('suite-threshold-not-bound', 'must-fail', 'suite 阈值无法回绑 design',
 }, /suite G3\.k 999 != design\.gates\.G3\.k 3/);
 
 /* ---------------- C-0006 防漏检机制 fixtures ---------------- */
-const CAMPAIGN = 'P1-nicotine-gastric-2';
-const SCOUT_PATH = `sources/scout/${CAMPAIGN}-scout.json`;
+function campaignId(dir) {
+  return JSON.parse(fs.readFileSync(path.join(dir, 'team/board.json'), 'utf8')).campaign_id;
+}
+function scoutPathFor(dir) {
+  return `sources/scout/${campaignId(dir)}-scout.json`;
+}
 
-function scoutLedger(over = {}) {
+function scoutLedger(dir, over = {}) {
   return {
     schema: 'drwho.scout_ledger.v1',
-    campaign_id: CAMPAIGN,
+    campaign_id: campaignId(dir),
     created_at: '2026-11-22T18:00:00+08:00',
     libraries: [
       { id: 'clinicaltrials.gov', api: 'https://clinicaltrials.gov/api/v2', queries: ['nicotine patch nausea'], n_hits: 12 },
@@ -697,17 +712,42 @@ function setRequiresScout(dir) {
   fs.writeFileSync(p, JSON.stringify(b, null, 2) + '\n', 'utf8');
 }
 
+/** 自造一条 verified 护照（带 2×2 与 RR CI），不依赖主仓库历史工件。 */
+function evidenceWithCounts(dir, { claimId = 'CL-0001', a, b, c, d, rrCi, sparseFlag }) {
+  isolateEvidence(dir);
+  registerTool(dir);
+  const span = `synthetic table a=${a} b=${b} c=${c} d=${d}`;
+  writeJson(dir, 'sources/src-0001.json', {
+    url: 'https://example.org/t', pmid: '99999999', fetched_at: '2026-11-22T00:00:00Z',
+    source_status: 'fetched', text: span,
+  });
+  writeText(dir, `evidence/verify-${claimId}.mjs`, '// deterministic recompute\n');
+  writeJson(dir, `evidence/${claimId}-result.json`, {
+    input: { studies: [{ a, b, c, d, study: 'synthetic' }] },
+    results: { studies: [{ rr: { estimate: (rrCi[0] + rrCi[1]) / 2, ci95: rrCi, flags: [] } }] },
+  });
+  const scriptPath = `evidence/verify-${claimId}.mjs`;
+  const resultPath = `evidence/${claimId}-result.json`;
+  const doc = {
+    claim_id: claimId, source_id: 'src-0001', text_span: 'synthetic table',
+    locator: { url: 'https://example.org/t', fetched_at: '2026-11-22T00:00:00Z' },
+    source_type: 'primary_text', reliability: 'B', credibility: 2,
+    recomputed_locally: true,
+    recompute: {
+      script_path: scriptPath, script_hash: sha256(fs.readFileSync(path.join(dir, scriptPath), 'utf8')),
+      result_path: resultPath, result_hash: sha256(fs.readFileSync(path.join(dir, resultPath), 'utf8')),
+    },
+    status: 'verified', tool_id: 'TOOL-0001',
+  };
+  if (sparseFlag !== undefined) doc.sparse_underpowered = sparseFlag;
+  writeJson(dir, `evidence/${claimId}.json`, doc);
+}
+
 add('sparse-flag-missing', 'must-fail', '稀疏护照未标 sparse_underpowered', (d) => {
-  const p = path.join(d, 'evidence/CL-0001.json');
-  const doc = JSON.parse(fs.readFileSync(p, 'utf8'));
-  delete doc.sparse_underpowered;
-  fs.writeFileSync(p, JSON.stringify(doc, null, 2) + '\n', 'utf8');
+  evidenceWithCounts(d, { claimId: 'CL-0001', a: 3, b: 4, c: 1, d: 6, rrCi: [0.4, 22.3] });
 }, /sparse_underpowered must be true/);
 add('sparse-flag-wrong', 'must-fail', '非稀疏护照被误标 sparse_underpowered', (d) => {
-  const p = path.join(d, 'evidence/CL-0002.json');
-  const doc = JSON.parse(fs.readFileSync(p, 'utf8'));
-  doc.sparse_underpowered = true;
-  fs.writeFileSync(p, JSON.stringify(doc, null, 2) + '\n', 'utf8');
+  evidenceWithCounts(d, { claimId: 'CL-0002', a: 33, b: 25, c: 26, d: 33, rrCi: [0.9, 1.86], sparseFlag: true });
 }, /sparse_underpowered must be false/);
 add('scout-ledger-missing', 'must-fail', '启用 requires_scout 却没有检索账本', (d) => {
   setRequiresScout(d);
@@ -715,19 +755,19 @@ add('scout-ledger-missing', 'must-fail', '启用 requires_scout 却没有检索�
 }, /missing scout coverage ledger/);
 add('scout-single-library', 'must-fail', '检索账本只有 1 个一级库（缺 ClinicalTrials.gov）', (d) => {
   setRequiresScout(d);
-  writeJson(d, SCOUT_PATH, scoutLedger({
+  writeJson(d, scoutPathFor(d), scoutLedger(d, {
     libraries: [{ id: 'europepmc', queries: ['nicotine patch'], n_hits: 5 }],
   }));
 }, /at least 2 independent primary libraries|must include clinicaltrials\.gov/);
 add('scout-missing-synonym', 'must-fail', '暴露同义词谱系缺 snus', (d) => {
   setRequiresScout(d);
-  writeJson(d, SCOUT_PATH, scoutLedger({
+  writeJson(d, scoutPathFor(d), scoutLedger(d, {
     exposure_synonyms: ['nicotine patch', 'nicotine gum', 'lozenge', 'sublingual', 'pouch'],
   }));
 }, /must include "snus"/);
 add('scout-no-snowball', 'must-fail', '抓到综述却没有 Snowballing 记录', (d) => {
   setRequiresScout(d);
-  writeJson(d, SCOUT_PATH, scoutLedger({ snowballing: [] }));
+  writeJson(d, scoutPathFor(d), scoutLedger(d, { snowballing: [] }));
 }, /snowballing record is required/);
 add('kill-v3-no-omission', 'must-fail', 'schema v3 红队卡缺 omission 检查', (d) => {
   writeJson(d, 'kills/K-0099.json', {
@@ -739,6 +779,40 @@ add('kill-v3-no-omission', 'must-fail', 'schema v3 红队卡缺 omission 检查'
 /* ---------------- runner ---------------- */
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'drwho-negative-'));
 let copyNo = 0;
+
+/** 在副本里补种最小夹具，使负向测试不依赖主仓库的 campaign 历史工件。 */
+function ensureTask(dir, id, over = {}) {
+  const p = path.join(dir, 'team', 'tasks', `${id}.json`);
+  if (fs.existsSync(p)) return;
+  const card = {
+    schema: 'drwho.task_card.v1', task_id: id, type: 'experiment', owner_role: 'Experimenter', state: 'pending',
+    input_artifacts: [], output_artifacts: [],
+    acceptance: { kind: 'deterministic', verdict: 'pending' },
+    blocked_by: [], write_scopes: ['probes/'], rejections: [],
+    ...over,
+  };
+  writeJson(dir, path.join('team', 'tasks', `${id}.json`), card);
+  const bp = path.join(dir, 'team/board.json');
+  const b = JSON.parse(fs.readFileSync(bp, 'utf8'));
+  if (!Array.isArray(b.tasks)) b.tasks = [];
+  if (!b.tasks.includes(id)) b.tasks.push(id);
+  fs.writeFileSync(bp, JSON.stringify(b, null, 2) + '\n', 'utf8');
+}
+
+function seedFixtures(dir) {
+  const evFile = path.join(dir, 'history/events.jsonl');
+  const lines = fs.existsSync(evFile) ? fs.readFileSync(evFile, 'utf8').split(/\r?\n/).filter(Boolean) : [];
+  if (lines.length < 2) {
+    writeJson(dir, 'writing/P0-0001-settlement.json', { seed: 'payload-1' });
+    writeJson(dir, 'writing/P0-0002-settlement.json', { seed: 'payload-2' });
+    runNode(dir, 'historian.mjs', ['append', 'seed-payload', 'writing/P0-0001-settlement.json']);
+    runNode(dir, 'historian.mjs', ['append', 'seed-payload', 'writing/P0-0002-settlement.json']);
+  }
+  const judgeHash = sha256(fs.readFileSync(path.join(dir, 'scripts/judge.mjs'), 'utf8'));
+  ensureTask(dir, 'T-0001', { state: 'done', acceptance: { kind: 'deterministic', verdict: 'pass' }, output_artifacts: [] });
+  ensureTask(dir, 'T-0002', {});
+  ensureTask(dir, 'T-0004', { input_artifacts: [{ path: 'scripts/judge.mjs', hash: judgeHash }] });
+}
 
 function fresh() {
   const dir = path.join(tmp, 'ws-' + (++copyNo));
@@ -761,6 +835,7 @@ function fresh() {
       return true;
     },
   });
+  seedFixtures(dir);
   return dir;
 }
 

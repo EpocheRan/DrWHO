@@ -1,0 +1,41 @@
+{
+  "version": "6.9",
+  "hitCount": 3,
+  "resultList": {
+    "result": [
+      {
+        "id": "12345678",
+        "source": "MEDLINE",
+        "pmid": "12345678",
+        "pmcid": "PMC1234567",
+        "doi": "10.1000/abc",
+        "title": "Nicotine lozenge and gastric symptoms: a randomized trial",
+        "authorString": "Example A, Example B.",
+        "journalTitle": "Journal of Example Trials",
+        "pubYear": "2021",
+        "isOpenAccess": "Y"
+      },
+      {
+        "id": "23456789",
+        "source": "MEDLINE",
+        "pmid": "23456789",
+        "doi": "10.1000/def",
+        "title": "Nicotine patch safety review",
+        "authorString": "Example C.",
+        "journalTitle": "Journal of Example Reviews",
+        "pubYear": "2019",
+        "isOpenAccess": "N"
+      },
+      {
+        "id": "PMC7654321",
+        "source": "PMC",
+        "pmcid": "PMC7654321",
+        "title": "Sublingual nicotine pharmacokinetics",
+        "authorString": "Example D.",
+        "journalTitle": "Journal of Example Kinetics",
+        "pubYear": "2020",
+        "isOpenAccess": "Y"
+      }
+    ]
+  }
+}

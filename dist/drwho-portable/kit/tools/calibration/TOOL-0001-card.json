@@ -1,0 +1,107 @@
+{
+  "schema": "drwho.tool_card.v1",
+  "card_status": "calibrated",
+  "tool_id": "TOOL-0001",
+  "measures": "2×2 计数的效应量与异质性本地重算：风险比 RR、比值比 OR、风险差 RD、两个比例的 Wilson 95% CI、RR/OR 对数 CI、RD Wald CI、Fisher 精确检验双侧/单侧 p（超几何精确枚举，非正态近似）、Mantel–Haenszel 合并 OR / RR（Robins–Breslow–Greenland 对数方差）、Cochran Q（以 ln OR_MH 为中心）、df=k−1、I²=max(0,(Q−df)/Q)。",
+  "level": "C_inference",
+  "level_rationale": "点估计（RR/OR/RD）本身只是计数重编码，属 B_reencoding；但同一文件同时输出 Wilson CI、RR/OR 对数 CI、RD Wald CI、Fisher 精确 p、MH 合并与 Q/I²——区间估计、假设检验与固定效应合并都依赖统计模型假设并在做推断（p 值、CI 是否跨 1、合并方向），因此按最高档位记 C_inference。下游不得把 C_inference 输出当作 B 级纯重编码；把 p<0.05 或 I²<50% 写成事实陈述属跨级误用。",
+  "inputs": [
+    "JSON 研究数组：[{\"study\": \"<非空字符串>\", \"a\": <非负整数>, \"b\": <非负整数>, \"c\": <非负整数>, \"d\": <非负整数>}]，其中 a=暴露组事件，b=暴露组非事件，c=对照组事件，d=对照组非事件；要求 a+b>0 且 c+d>0，至少 1 条研究。",
+    "CLI：node tools/sandbox/tool-0001.mjs --studies <studies.json> [--out <result.json>]；自检：--selftest。零第三方依赖，仅 node 内置模块。"
+  ],
+  "outputs": [
+    "确定性 JSON（schema=drwho.tool0001.result.v1）：input.studies 回显、results.studies[]（每条含 counts / risks / rr / or / rd / fisher / flags）、results.pooled（k / mh_or / mh_rr / heterogeneity_or）、顶层 flags。键递归排序，数字用 IEEE-754 最短往返表示，特殊值以 null + estimate_label + flags 表达。",
+    "单研究：RR/OR/RD 估计与 CI；两个 Wilson CI；Fisher 精确 p_two_sided / p_less / p_greater（N≤4000 时附 BigInt 精确分数 exact.numerator/denominator）。",
+    "多研究：MH OR（含 RBG 对数方差与 CI）、MH RR（含 Greenland–Robins 对数方差与 CI）、Cochran Q、df、I²，以及被排除出 Q 的研究清单（零单元格导致 ln OR 未定义）与逐研究逆方差权重。",
+    "自检文本报告（--selftest）：逐用例推导 + PASS/FAIL + 汇总；全过时 exit 0。",
+    "（--out）落盘同一份确定性 JSON；stdout 与文件内容逐字节相同。"
+  ],
+  "validity_domain": {
+    "description": "完整的 2×2 二分类计数（暴露/对照 × 事件/非事件）：四个单元格都是已知的非负整数，两行样本量 > 0。适用于单研究效应量重算与固定效应（共同效应）MH 合并 + Cochran Q/I² 的重算；不适用于需要调整混杂、需要随机效应模型、或计数不完整/被截断的数据。校准覆盖 0~5000 计数量级、含零单元格与 N>4000 的大样本表（合成数据）。",
+    "universe": "观察性队列、RCT 或病例对照中可加总的 2×2 计数。研究间暴露定义、结局定义、人群、剂量/时长必须可比——可比性由上游（MapKeeper/Abducer/Experimenter）判断，本工具只做数值重算，不读取任何研究元数据，也不判断可比性。",
+    "period": "无时间窗限制（纯数值重算，不依赖研究年份）。但所重算研究的招募期与暴露定义必须由上游逐篇核对：本工具无法发现跨年代暴露定义漂移。",
+    "min_coverage": 1
+  },
+  "known_failure_modes": [
+    "零单元格：b=0 或 c=0 时 OR 的分母 b·c=0 → OR 记为 Infinity（estimate=null，estimate_label=\"Infinity\"，flags 含 zero_cell_b/zero_cell_c）；c=0 时 RR 亦为 Infinity；a=0 且 c=0 时 0/0 → undefined。本工具不做 0.5 连续性校正，也绝不用 0 冒充无穷/未定义；下游不得把 null 当 0 或当“无效应”。",
+    "稀疏数据 / 稀有事件：任一单元格 <5 时打 sparse_cells_lt5 flag。此时对数 CI 与 Wald CI 覆盖误差大、不稳定；Fisher 精确检验仍有效但功效低；Wald RD CI 甚至可能越出 [−1,1]（打 wald_ci_outside_bounds flag，未裁剪）。",
+    "多研究不可比：MH 假设每个研究估计同一个共同效应。暴露定义、结局定义、人群、剂量/时长不同时，合并数不可解释为单一效应；本工具仍会“成功”输出合并值——这是本工具最危险的失效模式，必须由上游判定可比性，不得用合并结果的精确性掩盖口径不一致。",
+    "I² / Q 研究数过少：k=1 时 df=0，I² 未定义（i_squared=null，status=undefined，flag insufficient_studies_for_i_squared）；k=2 时 df=1，I² 极不稳定且 Q 检验力极低。不得据小 k 的 I²=0 断言“不存在异质性”。",
+    "非随机暴露的混杂：本工具只做计数重编码与固定效应合并，不调整年龄、吸烟、剂量、黏膜状态等任何混杂；RR/OR 不是因果效应，RD 也不是可干预风险差。",
+    "缺失单元格被当作 0：原文“报告为 0”与“未报告/缺失”在输入 JSON 里不可区分。把缺失当 0 会伪造无穷 OR 或虚假零事件研究；本工具无法检测，必须由上游逐字核对原文。",
+    "病例对照研究误用 RR/RD：病例对照抽样下 OR 可直接估计，但分母不是风险人群，RR 与 RD 不可识别；误用会产出伪风险与伪风险差，本工具不做研究设计识别。",
+    "重复研究 / 重复队列：同一队列拆成多篇、同一数据多次入组会被重复加权；本工具只在 study 名称完全重复时报 duplicate_study_name flag，不做真实查重。",
+    "Q 的口径差异：按 C-0005/campaign 规定，Q 以 ln OR_MH（MH 固定效应）为中心，与常见“逆方差合并值”为中心的 Q 略有差异；跨工具比对时必须先核对口径，否则 I² 会对不上。",
+    "固定效应假设：MH 与 Q/I² 都默认固定效应；研究间真实异质性大时合并值只描述“平均”而非任一研究的效应，本工具不提供随机效应（DerSimonian–Laird 等）估计。",
+    "大样本 Fisher 数值路径：N ≤ 4000 走 BigInt 精确分数路径（无浮点比较误差）；N > 4000 走 log-factorial 递推 + 全支撑归一化路径（本次校准实测与独立 BigInt 路径相对差 ~1e-13）。N 极大时支撑集枚举为 O(N)，计数超过 ~10^7 时性能不可接受。极小 p（实现放大保护阈值约 1e-300；例如 [500,0;0,500] 真值 2/C(1000,500)=7.4e-300）会被截断为 0 并打 p_two_sided_underflow_below_double flag——校准实测发现该 flag 名 \"below_double\" 措辞不准确（7.4e-300 仍可被 double 表示），但值确实丢失；下游必须读取 flag，并把「0 + flag」理解为「p 小于实现阈值、精确值丢失」，不得当作精确 0。",
+    "决定性范围：同一 Node/V8 构建下同输入逐字节确定；Math.log/exp/sqrt 是引擎实现的超越函数，跨引擎不保证逐位相同，因此跨环境复算需比对 JSON 值而非字节哈希。"
+  ],
+  "calibration": {
+    "known_answer_tests": 17,
+    "metamorphic": "pass",
+    "cross_tool": "pass",
+    "known_answer_command": "node tools/sandbox/tool-0001.mjs --selftest",
+    "known_answer_summary": "工具自带 selftest: cases 8/8 PASS; checks 56/56 PASS; known-answer cases 6/6 PASS; exit 0（构建期）。 Calibrator 独立重跑已知答案关 17/17 PASS。",
+    "known_answer_cases": [
+      "K01: Fisher exact two-sided p for [3,1;1,3] = 34/70",
+      "K02: Fisher exact two-sided p for [5,0;0,5] = 1/126",
+      "K03: Fisher exact two-sided p for [1,1;1,1] = 1",
+      "K04: Wilson 95% CI for n=100,k=50 = [0.4038315304, 0.5961684696]",
+      "K05: Wilson 95% CI for n=100,k=0 = [0, 0.0369934982]",
+      "K06: Wilson 95% CI for n=100,k=100 = [0.9630065018, 1]",
+      "K07: RR/OR/RD for a=10,b=90,c=5,d=95 = 2 / 19/9 / 0.05",
+      "K08: RD Wald 95% CI for a=10,b=90,c=5,d=95",
+      "K09: RR log 95% CI for a=10,b=90,c=5,d=95",
+      "K10: OR log 95% CI for a=10,b=90,c=5,d=95",
+      "K11: zero cell b=0: OR=Infinity (never silent 0), RR stays finite = 20",
+      "K12: zero cell c=0: RR=Infinity and OR=Infinity, RD = 0.1 finite",
+      "K13: zero cell a=0: RR=0 and OR=0 legitimately (status=zero), not Infinity",
+      "K14: two-study MH OR=12/7, RBG variance, MH RR=9/7 (hand derivation)",
+      "K15: two-study Cochran Q=17.5004960814 and I²=0.9428587627 (hand derivation)",
+      "K16: k=1: MH OR equals single-study OR=19/9, RBG variance=sum of reciprocal cells, I² undefined",
+      "K17: input validation rejects malformed counts (non-negative integers, a+b>0, c+d>0)"
+    ],
+    "metamorphic_cases": [
+      "M1a: row swap (exposed<->control): RR and OR reciprocals, RD sign flips (usual finite table)",
+      "M1b: row swap (exposed<->control): RR and OR reciprocals, RD sign flips (symmetric table)",
+      "M1c: row swap across a zero cell: OR Infinity <-> 0 and RR Infinity-free reciprocal",
+      "M1d: row swap across a zero cell: RR/OR 0 <-> Infinity",
+      "M1e: pooled row swap: MH OR and MH RR invert, Cochran Q unchanged",
+      "M2a: cell scaling x3: RR/OR/RD invariant, RR/OR/RD CI width shrinks by 1/sqrt(3)",
+      "M2b: cell scaling x3: Wilson CI width shrinks by 1/sqrt(3) (n=1000, asymptotic)",
+      "M2c: cell scaling x4: Wilson CI width shrinks by 1/sqrt(4) (n=1000, asymptotic)",
+      "M3: k=1 pooling degenerates to the single study (MH OR = study OR, I² null boundary)",
+      "M4: I² boundary: Q <= df => I² = 0; Q > df => I² > 0",
+      "M5: study order permutation: MH OR/RR, Q and I² unchanged"
+    ],
+    "cross_tool_summary": "24 组 2×2 + 8 组多研究合并与独立实现比对；max_rel_error=1.9427501443785823e-14，max_fisher_abs_error=2.220446049250313e-16。",
+    "calibration_report": "tools/calibration/TOOL-0001-report.json",
+    "calibration_report_sha256": "sha256:d7ee1f0dd131078de83271746699d66d370a0e64365ae6278e905d416f430fed",
+    "independent_implementation": "tools/calibration/TOOL-0001-independent.mjs",
+    "tool_artifact_sha256": "sha256:e3ba3b97df75c245038a3347b2fc95565738610f22e7ef018e69d993893ecf0d"
+  },
+  "calibrated_at": "2026-11-22T14:31:04+08:00",
+  "calibration_period": "synthetic-only (no research data overlap)",
+  "version": "0.1.0",
+  "artifact": {
+    "path": "tools/sandbox/tool-0001.mjs",
+    "sha256": "sha256:e3ba3b97df75c245038a3347b2fc95565738610f22e7ef018e69d993893ecf0d",
+    "language": "node ESM (>=18), zero third-party dependency, no network",
+    "selftest_exit_code": 0,
+    "file_bytes": 49917,
+    "determinism_check": "同一 studies.json 连续两次 --out 落盘 + cmd 重定向 stdout，三份文件 SHA-256 相同（构建期夹具，已删除）；校准期由三关独立重算。"
+  },
+  "provenance": {
+    "builder": "Toolsmith",
+    "builder_detail": "DSH subagent (deepseek-flash; write scope tools/sandbox/ only; session of 2026-11-22)",
+    "verifier": "Calibrator",
+    "verifier_detail": "DSH subagent Calibrator（write scope tools/calibration/ only）；三关：已知答案/蜕变/独立双算法；独立实现不 import 主实现。模型同质化降级 D-0002 依然成立，本验证的独立性来自全新上下文 + 独立代码，不来自不同模型。",
+    "calibration_report": "tools/calibration/TOOL-0001-report.json",
+    "calibration_report_sha256": "sha256:d7ee1f0dd131078de83271746699d66d370a0e64365ae6278e905d416f430fed",
+    "rule": "本卡不改建造者代码；若发现主实现 bug，只写报告并回报 Lead。"
+  },
+  "registration": {
+    "registry_status": "pending_registration_by_lead",
+    "note": "本卡由 Calibrator 出具，Lead 用 node scripts/registry.mjs register tools/calibration/TOOL-0001-card.json 登记；登记后回绑 tool_artifact_sha256。"
+  }
+}

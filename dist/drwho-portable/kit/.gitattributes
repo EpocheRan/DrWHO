@@ -1,0 +1,10 @@
+# 本仓库禁止 git 改写文件字节。
+#
+# 原因：history/events.jsonl 的 payload_hash 是**文件字节**的 sha256
+# （scripts/historian.mjs / judge.mjs）。任何换行符归一化（CRLF <-> LF）、
+# BOM 处理或 "text=auto" 都会让克隆出来的文件哈希与链上记录不一致，
+# 导致 node scripts/historian.mjs verify 在别人机器上直接断链。
+#
+# 因此这里不用 text/eol，而是统一 -text：git 原样存储、原样检出。
+# 写过文件的人负责统一风格；判卷器负责校验字节。
+* -text
