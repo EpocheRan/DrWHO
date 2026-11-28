@@ -3,7 +3,6 @@
  * 构建跨机器可移植发行目录 dist/drwho-portable/。
  *
  *   dist/drwho-portable/
- *     preset/         DSH agent preset（安装到宿主 profile 用）
  *     kit/            自举母版：AGENTS.md + schemas + scripts + 核心工具 + 校准
  *     bootstrap.cmd   Windows 一键：自举到 ./DrWHO 并判卷
  *     bootstrap.sh    POSIX 一键
@@ -55,9 +54,6 @@ const copyTree = (rel, dstRel = rel, filter = () => true) => {
   return count;
 };
 
-/* preset */
-copyTree('presets/drwho', 'preset', (rel, isDir) => isDir || !rel.includes('node_modules'));
-
 /* kit：规则、契约、脚本、说明 */
 for (const f of ['AGENTS.md', '.gitignore', '.gitattributes', '.editorconfig']) copyFile(f, path.join('kit', f));
 copyTree('schemas', 'kit/schemas', (rel, isDir) => isDir || rel.endsWith('.json'));
@@ -104,12 +100,12 @@ fs.writeFileSync(path.join(DIST, 'bootstrap.sh'), [
 const readme = [
   '# DrWHO 便携发行包',
   '',
-  '跨机器开箱即用：一个 DSH agent preset + 一套干净工作区母版（含已校准的 TOOL-0001/0002）。',
+  '跨机器开箱即用：一套干净工作区母版（含已校准的 TOOL-0001..0004）。',
   '',
   '## 先决条件',
   '',
   '- Node.js ≥ 18（只用到内置模块，无需 npm install）',
-  '- DeepSeek Harness（支持 agent preset / plugin bundle）',
+  '- 如需 Lead / 子代理编排，可使用 DeepSeek Harness；不依赖项目 preset bundle。',
   '',
   '## 1. 自举一个干净工作区',
   '',
@@ -118,17 +114,9 @@ const readme = [
   'sh ./bootstrap.sh <新目录>         # macOS / Linux',
   '```',
   '',
-  '脚本会铺设 AGENTS.md、schemas、scripts、目录树、idle 任务板、创世链头，并登记 TOOL-0001/0002，最后跑 judge 自检。',
+  '脚本会铺设 AGENTS.md、schemas、scripts、目录树、idle 任务板、创世链头，并登记 TOOL-0001..0004，最后跑 judge 自检。',
   '',
-  '## 2. 安装 Lead preset（可选，但推荐）',
-  '',
-  '```text',
-  'plugin_manager  action: install_bundle  target: <本目录>/preset',
-  '```',
-  '',
-  '安装后新建会话选择 DrWHO preset；若不安装，直接把工作区作为 DSH 工作目录打开也能跑。',
-  '',
-  '## 3. 在新工作区开工',
+  '## 2. 在新工作区开工',
   '',
   '在 DSH 打开该目录 → `create_goal` → 写 `ledger/commitments/C-xxxx.json`（含 `domain_id`）→ `team_task_create` 派活。',
   '立项时先在 `team/board.json` 声明 `domain_id`（`domains/` 里四张内置透镜）与 `requires_scout`；',
@@ -136,7 +124,7 @@ const readme = [
   '',
   '## 自检',
   '',
-  '`node scripts/judge.mjs`（应 PASS）、`node scripts/test-judge.mjs`（must-fail 全抓）、`node scripts/registry.mjs list`（两把尺子）、`node scripts/predictions.mjs verify`。',
+  '`node scripts/judge.mjs`（应 PASS）、`node scripts/test-judge.mjs`（must-fail 全抓）、`node scripts/registry.mjs list`（TOOL-0001..0004）、`node scripts/predictions.mjs verify`。',
 ].join('\n') + '\n';
 fs.writeFileSync(path.join(DIST, 'README.md'), readme, 'utf8');
 files++;

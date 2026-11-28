@@ -59,7 +59,7 @@ v6.2 把「学科方言」搬出内核（`domains/`）、把猜想语境与辩�
 | `failures/` | 失败登记册 | Historian（脚本） |
 | `audit/` | 评测审计 | Auditor |
 | `team/` | 团队清单、任务镜像、约定 | Lead（脚本校验） |
-| `schemas/` `scripts/` `presets/` | 项目代码 | 人类 / 建造者 |
+| `schemas/` `scripts/` | 项目代码 | 人类 / 建造者 |
 
 ## 二、团队角色（对应 DSH 的子代理）
 
@@ -141,7 +141,7 @@ v6.2 把「学科方言」搬出内核（`domains/`）、把猜想语境与辩�
 1. `create_goal` 写目标（这是本轮的「问题债」）。
 2. MapKeeper 测绘构造空间 `map/spaces/SP-*.json`：3–5 条正交轴、每格状态与 `high_value`；既有裂缝/边界卡全部入格染色。
 3. MapKeeper + BridgeScout：需要跨界时先出 `FP-*` → `BR-*`（零业务词、≥3 同构 + ≥2 反同构）。
-4. 四算子并行造跳跃（DSH `workflow` 跑 `presets/drwho/workflows/problem-jump-loop.js`）：J1 张力折射 / J2 绕墙 / J3 跨界投射 / J4 VoI 挑战；候选 ≥6 且四算子全覆盖。
+4. 四算子并行造跳跃（使用 DSH 原生 `workflow` / 子代理，不依赖项目 preset bundle）：J1 张力折射 / J2 绕墙 / J3 跨界投射 / J4 VoI 挑战；候选 ≥6 且四算子全覆盖。
 5. ReconScout 零结局表头探路：只写数据集 ID / N / 臂标签 / 可用列名 / 术语名 / 门限元数据 → `sources/recon/*-recon.json`。
 6. Lead 写 `ledger/jumps/JP-*.json`（复算 `JumpScore = V_voi × S_leverage × P_prior × (F_recon / C_compute)`，剪掉 `F_recon=0` 的死墙）与承诺卡 `C-*.json`（`schema_version: 2`，含 `space_ref` / `jump_ref` / `study_mode` / `targeted_cells` / `parked_high_value_cells`）。
 7. Abducer 两相收敛：`HD-*` → `DM-*`（v6.3 用 v2 `operational_grouping_spec`；v6.4 用 v3 `datasets_grouping` 按数据集分桶 100% 归组）→ 冻结 3–5 条 `H-*`（v2 四元骨架 / v3 另加 `matrix_predictions` 与 `decision_rule`，`falsifier_specs` 先 hash）。

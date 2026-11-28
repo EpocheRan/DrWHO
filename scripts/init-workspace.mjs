@@ -155,7 +155,7 @@ writeJson('team/manifest.json', {
   version: '1.3.0',
   roles: {
     Lead: ['ledger/', 'team/', 'writing/'],
-    Builder: ['scripts/', 'schemas/', 'presets/', 'domains/'],
+    Builder: ['scripts/', 'schemas/', 'domains/'],
     MapKeeper: ['map/cracks/', 'map/bridges/', 'map/boundaries/', 'map/fingerprints/', 'map/spaces/'],
     Abducer: ['hypotheses/'],
     Experimenter: ['probes/', 'sources/raw/', 'sources/scout/', 'sources/', 'evidence/'],
