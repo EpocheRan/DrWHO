@@ -58,7 +58,7 @@ const copyTree = (rel, dstRel = rel, filter = () => true) => {
 for (const f of ['AGENTS.md', '.gitignore', '.gitattributes', '.editorconfig']) copyFile(f, path.join('kit', f));
 copyTree('schemas', 'kit/schemas', (rel, isDir) => isDir || rel.endsWith('.json'));
 copyTree('domains', 'kit/domains', (rel, isDir) => isDir || rel.endsWith('.json'));
-for (const f of ['lib.mjs', 'judge.mjs', 'historian.mjs', 'registry.mjs', 'predictions.mjs', 'test-judge.mjs', 'init-workspace.mjs']) {
+for (const f of ['lib.mjs', 'judge.mjs', 'historian.mjs', 'registry.mjs', 'predictions.mjs', 'test-judge.mjs', 'init-workspace.mjs', 'tool-card-verify.mjs']) {
   copyFile(path.join('scripts', f), path.join('kit', 'scripts', f));
 }
 copyFile(path.join('team', 'conventions.md'), path.join('kit', 'team', 'conventions.md'));
@@ -121,6 +121,7 @@ const readme = [
   '在 DSH 打开该目录 → `create_goal` → 写 `ledger/commitments/C-xxxx.json`（含 `domain_id`）→ `team_task_create` 派活。',
   '立项时先在 `team/board.json` 声明 `domain_id`（`domains/` 里四张内置透镜）与 `requires_scout`；',
   '实证 campaign 必须交 `sources/scout/<campaign>-scout.json` 覆盖账本（judge 强制，源列表按透镜）。',
+  'v6.4.1 标准循环：构造空间 → 全模态表头探路 → 分桶显式矩阵与单轨字典 → PF 锁前盲审 → `freeze-campaign` 签票 → 开牌重算。',
   '',
   '## 自检',
   '',

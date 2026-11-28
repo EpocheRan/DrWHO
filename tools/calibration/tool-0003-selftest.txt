@@ -1,0 +1,48 @@
+TOOL-0003 selftest · 0.1.0
+known-answer：手算已知答案（含口径与单位标注）
+------------------------------------------------------------
+PASS  [known] K01  ratio(345, 3.57) = 2027 官方竞争比 96.638...  actual=96.6386554621849 expected=96.6386554621849
+PASS  [known] K02  ratio(3.57, 345) = 0.010347...  actual=0.0103478260869565 expected=0.0103478260869565
+PASS  [known] K03  growth(87051, 41518) = 41518/87051−1 = −0.523061...（土地出让金 2021→2025）  actual=-0.523061194012705 expected=-0.523061194012705
+PASS  [known] K04  ratio(87051,41518)−1 = +1.096705...（字面表达式的真实值；−0.5227 是把顺序写反的近似，见 C-0008 备注）  actual=1.09670504359555 expected=1.09670504359555
+PASS  [known] K05  ratio(97,1)/ratio(98,1) = 97/98 = 0.989795...  actual=0.989795918367347 expected=0.989795918367347
+PASS  [known] K06  ratio(371.8, 3.81) = 2026 官方竞争比 97.585...  actual=97.5853018372703 expected=97.5853018372703
+PASS  [known] K07  growth(371.8, 345) = 过审 −7.2%  actual=-0.0720817643894567 expected=-0.0720817643894567
+PASS  [known] K08  growth(3.81, 3.57) = 招录 −6.3%  actual=-0.0629921259842521 expected=-0.0629921259842521
+PASS  [known] K09a  impliedGap(1276,[105,80,50,30]).absorbed = 265  actual=265.000000000000 expected=265.000000000000
+PASS  [known] K09b  impliedGap(...).gap = 1011  actual=1011.00000000000 expected=1011.00000000000
+PASS  [known] K09c  impliedGap(...).gapShare = 1011/1276 = 0.792319...  actual=0.792319749216301 expected=0.792319749216301
+PASS  [known] K10  littleQueueStock(345, 2) = 690（万人·年）  actual=690.000000000000 expected=690.000000000000
+PASS  [known] K11  allPayDissipation(3450000, 9000) = 3.105e10 元  actual=31050000000.0000 expected=31050000000.0000
+PASS  [known] K12  expectedValue(0.25, 1000, 100) = 150  actual=150.000000000000 expected=150.000000000000
+PASS  [known] K13  expectedValue(3.57/345, 900000, 18000) = −8686.956...  actual=-8686.95652173913 expected=-8686.95652173913
+PASS  [known] K14  breakevenProbability(18000, 900000) = 0.02  actual=0.0200000000000000 expected=0.0200000000000000
+PASS  [known] K15  breakevenProbability(1000, 9000) = 1/9  actual=0.111111111111111 expected=0.111111111111111
+PASS  [known] K16  kendallTau([1..5],[2,1,4,3,5]) = (8−2)/10 = 0.6  actual=0.600000000000000 expected=0.600000000000000
+PASS  [known] K17  kendallTau([1,2,2,3,4],[1,2,3,4,5]) = 9/10 = 0.9（τ-a，并列占分母）  actual=0.900000000000000 expected=0.900000000000000
+PASS  [known] K18  spearman([1..5],[2,1,4,3,5]) = 8/10 = 0.8  actual=0.800000000000000 expected=0.800000000000000
+PASS  [known] K19  spearman([1,2,2,3],[1,2,3,4]) = 4.5/√22.5 = 0.948683...（平均秩）  actual=0.948683298050514 expected=0.948683298050514
+PASS  [known] K20  compileIndex default = 15.5/7 = 2.214285...  actual=2.21428571428571 expected=2.21428571428571
+PASS  [known] K21  compileIndex(G=V=C=0) = 10/0.5 = 20（缺口由 offset 兜底）  actual=20.0000000000000 expected=20.0000000000000
+PASS  [known] K22  边界语义：ratio(5,0)=null、ratio(0,5)=0、growth(0,5)=null、growth(5,0)=−1
+------------------------------------------------------------
+metamorphic：蜕变关系（同比例缩放 / 行置换 / 严格单调变换）
+PASS  [metamorphic] M1 scale=1.7  同比例缩放整个权重向量：index 不变、排名不变（只缩放子集不保序，不作蜕变关系）
+PASS  [metamorphic] M1 scale=0.4  同比例缩放整个权重向量：index 不变、排名不变（只缩放子集不保序，不作蜕变关系）
+PASS  [metamorphic] M2a  行置换：逐行 index 不变、排名不变
+PASS  [metamorphic] M2b  行置换：weightPerturbation 输出逐字节不变
+PASS  [metamorphic] M3a  ln 严格单调变换：spearman(index, ln index) = 1  actual=1.00000000000000 expected=1.00000000000000
+PASS  [metamorphic] M3b  ln 严格单调变换：kendallTau(index, ln index) = 1  actual=1.00000000000000 expected=1.00000000000000
+PASS  [metamorphic] M3c  ln 变换后排名不变
+PASS  [metamorphic] M3d  取负（严格单调递减）：spearman = −1  actual=-1.00000000000000 expected=-1.00000000000000
+------------------------------------------------------------
+determinism：同 seed 重复执行逐字节一致
+PASS  [determinism] D1a  dirichlet 同 seed 两次逐字节一致
+PASS  [determinism] D1b  dirichlet 输出全为正且和为 1
+PASS  [determinism] D1c  不同 seed 的 dirichlet 不同
+PASS  [determinism] D2a  weightPerturbation 同 seed 两次逐字节一致
+PASS  [determinism] D2b  weightPerturbation 输出域检查（τ∈[−1,1]、稳定率/翻转率∈[0,1]）
+PASS  [determinism] D3  mulberry32 同 seed 序列一致
+------------------------------------------------------------
+summary: known-answer 24/24 | metamorphic 8/8 | determinism 6/6 | total 38/38 checks PASS
+RESULT: PASS

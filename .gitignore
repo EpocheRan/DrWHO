@@ -1,13 +1,36 @@
 # ============================================================
 # DrWHO · .gitignore
 #
-# 原则：只让「代码 / 契约 / 公共战役工件」进版本库。
-#   - 私人生成的分析（职业路径、自我审计、深度人格）永不入库；
-#   - 本机草稿、缓存、生成的报告永不入库；
+# 原则（v6.4.1 起）：版本库只提交「代码 / 契约 / 工程约定 / 工具与校准」。
+#   - 本地研究资料、战役工件与任务状态不入库；
+#   - 本机草稿、缓存、生成报告与发行副本不入库；
 #   - 二进制交付物（docx/xlsx/pdf/png）不入库，需要时用脚本重生成。
-# 注意：.gitignore 只影响未跟踪文件；已跟踪文件要用 git rm --cached 才会离开版本库。
-# 已核对 git ls-files：当前没有任何私人产物处于已跟踪状态。
+# 注意：.gitignore 只影响未跟踪文件；已跟踪文件需 git rm --cached 才会离开版本库。
 # ============================================================
+
+# ---------- 本地研究资料、战役工件与运行状态 ----------
+/sources/
+/evidence/
+/probes/
+/map/
+/ledger/
+/hypotheses/
+/inferences/
+/kills/
+/writing/
+/history/
+/failures/
+/audit/
+/judge/freeze-tickets/
+/judge/prefreeze-reviews/
+/team/tasks/
+/team/board.json
+
+# ---------- 生成物 / 本地说明 / 发行副本 ----------
+/dist/
+/docs/
+/tools/sandbox/*-selftest.txt
+/tools/calibration/*-card.json
 
 # ---------- judge 生成物（每次运行都会重写，且记录运行环境） ----------
 judge/report.json

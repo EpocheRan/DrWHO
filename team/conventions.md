@@ -55,3 +55,11 @@
 - **审图先于浇筑**：v6.4 战役必须先由独立 PreFreezeAuditor 出 `PF-<campaign>.json`（四项 checks 全 pass + C/DM/H/recon 哈希一致），Historian 才允许签票；票据同时绑定 PF 与 recon，recon mtime 必须早于矩阵。
 - **全模态即义务**：`recon` v2 必须记录 AE 术语、outcomeMeasures 表头、participantFlow 表头；Experimenter 必须把同一 `src-*.json` 的主疗效/退组模块一并提取，红队 v5 必检 `intra_source_completeness`，且 `recomputed` 摘要由 judge 回读机器结果，手抄布尔反写直接判红。
 - **工具准入**：连续型/曲线统计只准用已三关校准并登记的 `TOOL-0004`；AUC 是由组均值曲线算出的点估计，不得伪造个体级 CI。
+
+## C-9 · v6.4.1 内核卫生与六项底座（Lead 维护）
+
+- **字典单轨**：`schema_version >= 3` 的矩阵只写 `datasets_grouping`。旧的 `operational_grouping_spec` 仅保留为已冻结 P22 的兼容副本，且两套字典必须逐项等价；新矩阵带旧字典即 `dual_grouping_dictionary`。v3 推导的 `grouping_terms_used` 不得引用 `excluded_with_reason` 中的术语。
+- **签票器自己复核**：`freeze-campaign` 不再只计算哈希，还必须在落盘前拒绝缺 PF、recon 晚于 DM/H、数据集越出承诺、术语漏桶与 H↔DM 方向冲突。
+- **反测自身可信**：`test-judge.mjs` 只在完整基线绿、must-fail 全抓、must-pass 无误报、fixture/工程性 case 全过时 exit 0；报告必须写明 `scope=all` 或 `scope=only:*`，子集运行不得冒充全量。
+- **工具准入实质化**：工具卡必须绑定源码字节哈希、源码导出版本、真实校准报告及哈希；Judge 交叉校验重算结果模态和 `allowed_result_modes`，纯提取器不得单独签 verified。
+- **自举可继续**：`init-workspace` 必须预建 `inferences/` 并把写作用域赋给 Experimenter；bootstrap 反测必须实际初始化并跑 Judge，而不是只检查目录存在。

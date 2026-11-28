@@ -49,11 +49,39 @@ function writeJson(dir, relPath, obj) {
 const hex = (n) => 'sha256:' + String(n).repeat(64);
 
 function registerTool(dir, id = 'TOOL-0001', over = {}) {
+  const artifactRel = `tools/sandbox/${id.toLowerCase()}-fixture.mjs`;
+  const reportRel = `tools/calibration/${id}-fixture-report.json`;
+  const artifactText = "export const VERSION = '1.0.0';\n";
+  const report = {
+    schema: 'drwho.tool_calibration.v1', tool_id: id, version: '1.0.0',
+    synthetic_only: true, verdict: 'pass',
+    gates: {
+      known_answer: { total: 3, pass: 3 },
+      metamorphic: { total: 3, pass: 3 },
+      cross_tool: { total: 3, pass: 3 },
+    },
+    summary: { total: 9, pass: 9, all_pass: true },
+  };
+  writeText(dir, artifactRel, artifactText);
+  writeText(dir, reportRel, JSON.stringify(report, null, 2) + '\n');
   const card = {
     tool_id: id, measures: '合成可观测量', level: 'C_inference', inputs: [], outputs: [],
-    validity_domain: { description: '合成世界' }, known_failure_modes: ['样本量不足'],
+    validity_domain: {
+      description: '合成世界',
+      can_verify_passport: true,
+      allowed_result_modes: ['binary_2x2'],
+    },
+    known_failure_modes: ['样本量不足'],
     calibration: { known_answer_tests: 3, metamorphic: 'pass', cross_tool: 'pass' },
-    calibrated_at: '2026-11-21', version: '1.0.0', ...over,
+    calibrated_at: '2026-11-21', version: '1.0.0',
+    artifact: { path: artifactRel, sha256: sha256(artifactText) },
+    provenance: {
+      builder: 'fixture', verifier: 'fixture',
+      calibration_report: reportRel,
+      calibration_report_sha256: sha256(fs.readFileSync(path.join(dir, reportRel), 'utf8')),
+    },
+    registration: { registry_status: 'registered' },
+    ...over,
   };
   writeJson(dir, `tools/cards/${id}.json`, card);
   const regPath = path.join(dir, 'tools', 'registry.json');
@@ -533,41 +561,33 @@ function readEvents(dir) {
 }
 const SOURCE_SPAN = 'Nicotine patch group: nausea 10/179; placebo 7/143.';
 
-/** 清空副本里的其它证据护照，避免夹具与真实 campaign 证据交叉依赖。 */
-function isolateEvidence(dir) {
-  const evDir = path.join(dir, 'evidence');
-  if (!fs.existsSync(evDir)) return;
-  for (const f of fs.readdirSync(evDir)) {
-    if (/^CL-[0-9]{4}\.json$/.test(f)) fs.rmSync(path.join(evDir, f));
-  }
-}
-
 function verifiedEvidence(dir, over = {}) {
-  isolateEvidence(dir);
+  // Positive fixtures use a high id range so they cannot collide with, or require deleting,
+  // real campaign passports in the copied workspace.
   registerTool(dir);
-  writeJson(dir, 'sources/src-0001.json', {
-    url: 'https://example.org/pmc', pmid: '12345678', fetched_at: '2026-11-22T00:00:00Z',
+  writeText(dir, 'sources/src-9901.json', JSON.stringify({
+    url: 'https://example.org/pmc', pmid: '99999901', fetched_at: '2026-11-22T00:00:00Z',
     source_status: 'fetched', text: SOURCE_SPAN,
-  });
-  writeText(dir, 'evidence/verify-CL-0001.mjs', '// deterministic recompute\n');
-  writeText(dir, 'evidence/CL-0001-result.json', '{"rr":1.14}\n');
-  const scriptHash = sha256(fs.readFileSync(path.join(dir, 'evidence/verify-CL-0001.mjs'), 'utf8'));
-  const resultHash = sha256(fs.readFileSync(path.join(dir, 'evidence/CL-0001-result.json'), 'utf8'));
+  }, null, 2) + '\n');
+  writeText(dir, 'evidence/_fixture-verify-CL-9901.mjs', '// deterministic recompute\n');
+  writeText(dir, 'evidence/_fixture-CL-9901-result.json', '{"tool_id":"TOOL-0001","rr":1.14}\n');
+  const scriptHash = sha256(fs.readFileSync(path.join(dir, 'evidence/_fixture-verify-CL-9901.mjs'), 'utf8'));
+  const resultHash = sha256(fs.readFileSync(path.join(dir, 'evidence/_fixture-CL-9901-result.json'), 'utf8'));
   const doc = {
-    claim_id: 'CL-0001', source_id: 'src-0001',
+    claim_id: 'CL-9901', source_id: 'src-9901',
     text_span: 'Nicotine patch group: nausea 10/179',
     locator: { url: 'https://example.org/pmc', fetched_at: '2026-11-22T00:00:00Z' },
     source_type: 'primary_text', reliability: 'B', credibility: 2,
     recomputed_locally: true,
     recompute: {
-      script_path: 'evidence/verify-CL-0001.mjs', script_hash: scriptHash,
-      result_path: 'evidence/CL-0001-result.json', result_hash: resultHash,
+      script_path: 'evidence/_fixture-verify-CL-9901.mjs', script_hash: scriptHash,
+      result_path: 'evidence/_fixture-CL-9901-result.json', result_hash: resultHash,
     },
     status: 'verified', tool_id: 'TOOL-0001',
     ...over,
   };
   for (const key of Object.keys(doc)) if (doc[key] === undefined) delete doc[key];
-  writeJson(dir, 'evidence/CL-0001.json', doc);
+  writeJson(dir, 'evidence/CL-9901.json', doc);
 }
 
 function buildAnchoredProbe(dir, { corruptGatePass = false, wrongEngineSha = false, suiteRequired = false, suiteK = 3 } = {}) {
@@ -724,23 +744,23 @@ function setRequiresScout(dir) {
 }
 
 /** 自造一条 verified 护照（带 2×2 与 RR CI），不依赖主仓库历史工件。 */
-function evidenceWithCounts(dir, { claimId = 'CL-0001', a, b, c, d, rrCi, sparseFlag }) {
-  isolateEvidence(dir);
+function evidenceWithCounts(dir, { claimId = 'CL-9902', a, b, c, d, rrCi, sparseFlag }) {
   registerTool(dir);
   const span = `synthetic table a=${a} b=${b} c=${c} d=${d}`;
-  writeJson(dir, 'sources/src-0001.json', {
-    url: 'https://example.org/t', pmid: '99999999', fetched_at: '2026-11-22T00:00:00Z',
+  writeJson(dir, 'sources/src-9902.json', {
+    url: 'https://example.org/t', pmid: '99999902', fetched_at: '2026-11-22T00:00:00Z',
     source_status: 'fetched', text: span,
   });
-  writeText(dir, `evidence/verify-${claimId}.mjs`, '// deterministic recompute\n');
-  writeJson(dir, `evidence/${claimId}-result.json`, {
+  writeText(dir, `evidence/_fixture-verify-${claimId}.mjs`, '// deterministic recompute\n');
+  writeJson(dir, `evidence/_fixture-${claimId}-result.json`, {
+    tool_id: 'TOOL-0001',
     input: { studies: [{ a, b, c, d, study: 'synthetic' }] },
     results: { studies: [{ rr: { estimate: (rrCi[0] + rrCi[1]) / 2, ci95: rrCi, flags: [] } }] },
   });
-  const scriptPath = `evidence/verify-${claimId}.mjs`;
-  const resultPath = `evidence/${claimId}-result.json`;
+  const scriptPath = `evidence/_fixture-verify-${claimId}.mjs`;
+  const resultPath = `evidence/_fixture-${claimId}-result.json`;
   const doc = {
-    claim_id: claimId, source_id: 'src-0001', text_span: 'synthetic table',
+    claim_id: claimId, source_id: 'src-9902', text_span: 'synthetic table',
     locator: { url: 'https://example.org/t', fetched_at: '2026-11-22T00:00:00Z' },
     source_type: 'primary_text', reliability: 'B', credibility: 2,
     recomputed_locally: true,
@@ -755,10 +775,10 @@ function evidenceWithCounts(dir, { claimId = 'CL-0001', a, b, c, d, rrCi, sparse
 }
 
 add('sparse-flag-missing', 'must-fail', '稀疏护照未标 sparse_underpowered', (d) => {
-  evidenceWithCounts(d, { claimId: 'CL-0001', a: 3, b: 4, c: 1, d: 6, rrCi: [0.4, 22.3] });
+  evidenceWithCounts(d, { claimId: 'CL-9902', a: 3, b: 4, c: 1, d: 6, rrCi: [0.4, 22.3] });
 }, /sparse_underpowered must be true/);
 add('sparse-flag-wrong', 'must-fail', '非稀疏护照被误标 sparse_underpowered', (d) => {
-  evidenceWithCounts(d, { claimId: 'CL-0002', a: 33, b: 25, c: 26, d: 33, rrCi: [0.9, 1.86], sparseFlag: true });
+  evidenceWithCounts(d, { claimId: 'CL-9903', a: 33, b: 25, c: 26, d: 33, rrCi: [0.9, 1.86], sparseFlag: true });
 }, /sparse_underpowered must be false/);
 add('scout-ledger-missing', 'must-fail', '启用 requires_scout 却没有检索账本', (d) => {
   setRequiresScout(d);
@@ -1432,6 +1452,8 @@ function v64Recon(dir, opts = {}) {
   };
   if (opts.missingOutcomeHeaders) delete doc.records[0].outcome_measures_headers;
   writeJson(dir, 'sources/recon/test-v64-recon.json', doc);
+  const t = new Date('2026-11-27T20:00:00Z');
+  fs.utimesSync(path.join(dir, 'sources/recon/test-v64-recon.json'), t, t);
 }
 function v64Hypothesis(over = {}) {
   const base = {
@@ -1502,7 +1524,7 @@ function v64PF(dir) {
   const h = (p) => sha256(fs.readFileSync(path.join(dir, p), 'utf8'));
   const doc = {
     schema: 'drwho.prefreeze_review.v1', review_id: 'PF-TEST-V64', campaign_id: V64_CAMP,
-    reviewer_role: 'PreFreezeAuditor', reviewed_at: '2026-11-28T00:00:00Z',
+    reviewer_role: 'PreFreezeAuditor', reviewed_at: '2026-11-27T22:00:00Z',
     checked_hashes: {
       recon_sha256: h('sources/recon/test-v64-recon.json'),
       commitment_sha256: h('ledger/commitments/C-0101.json'),
@@ -1516,25 +1538,15 @@ function v64PF(dir) {
     verdict: 'ready_to_freeze', notes: ['fixture'],
   };
   writeJson(dir, 'judge/prefreeze-reviews/PF-TEST-V64.json', doc);
+  const t = new Date('2026-11-27T22:00:00Z');
+  fs.utimesSync(path.join(dir, 'judge/prefreeze-reviews/PF-TEST-V64.json'), t, t);
 }
-function v64Freeze(dir) {
-  const h = (p) => sha256(fs.readFileSync(path.join(dir, p), 'utf8'));
-  const ticket = {
-    schema: 'drwho.freeze_ticket.v1', ticket_id: `FT-${V64_CAMP}`, campaign_id: V64_CAMP, freeze_policy: 'v6.4', issued_by: 'test fixture',
-    commitment: { path: 'ledger/commitments/C-0101.json', sha256: h('ledger/commitments/C-0101.json') },
-    jump_portfolio: { path: 'ledger/jumps/JP-0004.json', sha256: h('ledger/jumps/JP-0004.json') },
-    discrimination_matrix: { path: 'hypotheses/matrices/DM-TEST-V64.json', sha256: h('hypotheses/matrices/DM-TEST-V64.json') },
-    prefreeze_review: { path: 'judge/prefreeze-reviews/PF-TEST-V64.json', sha256: h('judge/prefreeze-reviews/PF-TEST-V64.json') },
-    recon_snapshot: { path: 'sources/recon/test-v64-recon.json', sha256: h('sources/recon/test-v64-recon.json') },
-    hypotheses: [
-      { id: 'H-0092', path: 'hypotheses/H-0092.json', sha256: h('hypotheses/H-0092.json') },
-      { id: 'H-0093', path: 'hypotheses/H-0093.json', sha256: h('hypotheses/H-0093.json') },
-    ],
-  };
-  writeJson(dir, `judge/freeze-tickets/${V64_CAMP}.json`, ticket);
-  return appendSignedEvent(dir, 'campaign-freeze', `judge/freeze-tickets/${V64_CAMP}.json`);
-}
-function v64Base(dir, opts = {}) {
+function v64PreFreeze(dir, opts = {}) {
+  setBoard(dir, {
+    campaign_id: V64_CAMP, domain_id: 'clinical_rct', requires_scout: false,
+    degraded_single_model: true, degraded_single_model_ref: 'D-0014', open_debts: ['D-0014'],
+    tasks: [], settlements: [], state: 'open', next_task: null,
+  });
   v64Space(dir);
   v64Commitment(dir, opts.commitment || {});
   v64Jump(dir);
@@ -1543,6 +1555,14 @@ function v64Base(dir, opts = {}) {
   v64Matrix(dir, opts.matrix || {});
   v64HFiles(dir, opts.hyp || {});
   v64PF(dir);
+}
+function v64Freeze(dir) {
+  const proc = runNode(dir, 'historian.mjs', ['freeze-campaign', V64_CAMP]);
+  if (proc.status !== 0) return null;
+  return readEvents(dir).filter((ev) => ev && ev.type === 'campaign-freeze').slice(-1)[0] || null;
+}
+function v64Base(dir, opts = {}) {
+  v64PreFreeze(dir, opts);
   return v64Freeze(dir);
 }
 function v64Kill(dir, over = {}) {
@@ -1606,6 +1626,98 @@ add('V64-10', 'must-fail', '红队手抄复算摘要与真实结果不符', (d) 
   v64Base(d);
   v64Kill(d, { recomputed: { did_positive: false, did: 0.1 } });
 }, /hand_authored_recompute_mismatch/);
+
+/* ---------------- v6.4.1 fixtures（字典单轨 / v3 推导词表 / 真实签票 / 工具实质核验） ---------------- */
+function v64AddLegacyDictionary(dir) {
+  const p = path.join(dir, 'hypotheses/matrices/DM-TEST-V64.json');
+  const dm = JSON.parse(fs.readFileSync(p, 'utf8'));
+  dm.operational_grouping_spec = {
+    zero_cell_rule: 'haldane_anscombe_0_5',
+    negative_control_terms: ['Headache'],
+    term_assignments: [
+      { term: 'Nausea', assigned_group: 'oral_contact', anatomical_or_structural_basis: 'mouth and throat contact surface' },
+      { term: 'Throat irritation', assigned_group: 'oral_contact', anatomical_or_structural_basis: 'pharyngeal contact surface' },
+    ],
+  };
+  const { matrix_hash: _drop, ...body } = dm;
+  writeJson(dir, 'hypotheses/matrices/DM-TEST-V64.json', { ...body, matrix_hash: sha256(canonical(body)) });
+}
+function v64Inference(dir, terms) {
+  const premises = ['H-0092 predicts an oral-contact double difference larger than the negative controls'];
+  const conclusion = 'the oral-contact group difference is larger than the negative control difference';
+  writeJson(dir, 'inferences/IN-0099.json', {
+    schema: 'drwho.inference.v1', inference_id: 'IN-0099', campaign_id: V64_CAMP,
+    premises, conclusion,
+    derivation_hash: sha256(canonical({ premises, conclusion })),
+    evidence_refs: [], grouping_terms_used: terms, status: 'verified',
+  });
+}
+
+add('V641-01', 'must-fail', 'v3 矩阵偷带第二套旧分组字典', (d) => {
+  v64PreFreeze(d);
+  v64AddLegacyDictionary(d);
+}, /dual_grouping_dictionary/);
+add('V641-02', 'must-fail', 'v3 推导引用已在排除表中的术语', (d) => {
+  v64PreFreeze(d);
+  v64Inference(d, ['Hiccups']);
+}, /unregistered_post_hoc_grouping/);
+add('V641-03', 'freeze-reject', '真实 freeze-campaign 拒绝无 PF 的签名', (d) => {
+  v64PreFreeze(d);
+  fs.rmSync(path.join(d, 'judge/prefreeze-reviews/PF-TEST-V64.json'));
+}, /missing_or_failed_prefreeze_review/);
+add('V641-04', 'freeze-reject', '真实 freeze-campaign 拒绝 H↔DM 方向冲突', (d) => {
+  v64PreFreeze(d);
+  const p = path.join(d, 'hypotheses/H-0092.json');
+  const h = JSON.parse(fs.readFileSync(p, 'utf8'));
+  h.matrix_predictions[0].expected_order = 'exposed_gt_comparator';
+  writeJson(d, 'hypotheses/H-0092.json', h);
+  v64PF(d);
+}, /contract_direction_conflict/);
+add('V641-05', 'freeze-reject', '真实 freeze-campaign 拒绝未承诺数据集', (d) => {
+  v64PreFreeze(d, { recon: { extraDataset: true }, matrix: { extraDataset: true } });
+}, /untargeted_dataset_in_matrix/);
+add('V641-06', 'freeze-reject', '真实 freeze-campaign 拒绝 v3 双字典', (d) => {
+  v64PreFreeze(d);
+  v64AddLegacyDictionary(d);
+  v64PF(d);
+}, /dual_grouping_dictionary/);
+add('V641-07', 'freeze-pass', '真实 freeze-campaign 对干净单轨 v3 契约签票', (d) => {
+  v64PreFreeze(d);
+}, null);
+add('V641-08', 'must-fail', '已登记工具卡源码哈希与文件不符', (d) => {
+  v64Base(d);
+  registerTool(d);
+  const p = path.join(d, 'tools/cards/TOOL-0001.json');
+  const card = JSON.parse(fs.readFileSync(p, 'utf8'));
+  card.artifact.sha256 = hex(9);
+  writeJson(d, 'tools/cards/TOOL-0001.json', card);
+}, /tool_artifact_hash_mismatch/);
+add('V641-09', 'must-fail', '卡片版本与源码导出版本不一致', (d) => {
+  v64Base(d);
+  registerTool(d);
+  const artifactRel = 'tools/sandbox/tool-0001-fixture.mjs';
+  writeText(d, artifactRel, "export const VERSION = '2.0.0';\n");
+  const p = path.join(d, 'tools/cards/TOOL-0001.json');
+  const card = JSON.parse(fs.readFileSync(p, 'utf8'));
+  card.artifact.sha256 = sha256(fs.readFileSync(path.join(d, artifactRel), 'utf8'));
+  writeJson(d, 'tools/cards/TOOL-0001.json', card);
+}, /tool_version_drift/);
+add('V641-10', 'must-fail', '校准报告文件缺失仍声称通过', (d) => {
+  v64Base(d);
+  registerTool(d);
+  fs.rmSync(path.join(d, 'tools/calibration/TOOL-0001-fixture-report.json'));
+}, /calibration_report missing on disk/);
+add('V641-11', 'must-fail', '工具有效域与结果结构不匹配', (d) => {
+  v64Base(d);
+  verifiedEvidence(d);
+  const resultPath = path.join(d, 'evidence/_fixture-CL-9901-result.json');
+  writeText(d, 'evidence/_fixture-CL-9901-result.json', JSON.stringify({ tool_id: 'TOOL-0004', auc_a: 1, auc_diff: 2 }) + '\n');
+  const p = path.join(d, 'evidence/CL-9901.json');
+  const doc = JSON.parse(fs.readFileSync(p, 'utf8'));
+  doc.recompute.result_hash = sha256(fs.readFileSync(resultPath, 'utf8'));
+  writeJson(d, 'evidence/CL-9901.json', doc);
+}, /tool_validity_domain_mismatch/);
+add('V641-12', 'bootstrap', '便携初始化必须预建 inferences 与合法作用域', () => {}, null);
 
 /* ---------------- runner ---------------- */
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'drwho-negative-'));
@@ -1687,6 +1799,53 @@ function runJudge(dir, args = []) {
 
 function cleanup() { if (!process.env.KEEP_NEG) fs.rmSync(tmp, { recursive: true, force: true }); }
 
+function freezeCli(dir) {
+  const proc = spawnSync(process.execPath, [path.join(dir, 'scripts', 'historian.mjs'), 'freeze-campaign', V64_CAMP], {
+    cwd: dir, encoding: 'utf8', timeout: 60000,
+  });
+  const ticket = path.join(dir, 'judge', 'freeze-tickets', `${V64_CAMP}.json`);
+  const events = fs.existsSync(path.join(dir, 'history/events.jsonl'))
+    ? fs.readFileSync(path.join(dir, 'history/events.jsonl'), 'utf8').split(/\r?\n/).filter(Boolean).map((line) => {
+      try { return JSON.parse(line); } catch { return null; }
+    })
+    : [];
+  return {
+    status: proc.status,
+    output: `${proc.stdout || ''}\n${proc.stderr || ''}`,
+    ticketExists: fs.existsSync(ticket),
+    chainEvent: events.some((ev) => ev && ev.type === 'campaign-freeze' && ev.payload_path === `judge/freeze-tickets/${V64_CAMP}.json`),
+  };
+}
+
+function bootstrapWorkspace(dir) {
+  const target = path.join(tmp, `bootstrap-${++copyNo}`);
+  const proc = spawnSync(process.execPath, [path.join(dir, 'scripts', 'init-workspace.mjs'), '--target', target, '--with-core-tools'], {
+    cwd: tmp, encoding: 'utf8', timeout: 120000,
+  });
+  let judgeStatus = null;
+  let judgeErrors = [];
+  let manifest = null;
+  try { manifest = JSON.parse(fs.readFileSync(path.join(target, 'team/manifest.json'), 'utf8')); } catch { /* keep null */ }
+  if (fs.existsSync(path.join(target, 'scripts/judge.mjs'))) {
+    const judge = spawnSync(process.execPath, [path.join(target, 'scripts/judge.mjs')], {
+      cwd: target, stdio: 'ignore', timeout: 120000,
+    });
+    judgeStatus = judge.status;
+    try {
+      judgeErrors = JSON.parse(fs.readFileSync(path.join(target, 'judge/report.json'), 'utf8')).errors || [];
+    } catch { /* keep empty */ }
+  }
+  return {
+    status: proc.status,
+    output: `${proc.stdout || ''}\n${proc.stderr || ''}`,
+    inferencesDir: fs.existsSync(path.join(target, 'inferences')),
+    experimenterScope: manifest?.roles?.Experimenter || [],
+    judgeStatus,
+    judgeErrors,
+    target,
+  };
+}
+
 // 1) 基线：工作区必须先绿，否则后面的断言没有意义
 const baseline = runJudge(fresh());
 if (!baseline.report || baseline.report.status !== 'pass') {
@@ -1711,6 +1870,27 @@ for (const item of CASES) {
     const globalExists = fs.existsSync(path.join(dir, 'judge', 'report.json'));
     result = (r.exit === 0 && r.report?.status === 'pass' && !globalExists) ? 'ok' : 'FAILED';
     detail = `exit=${r.exit} taskReport=${r.report?.status} globalWritten=${globalExists}`;
+  } else if (item.kind === 'freeze-reject' || item.kind === 'freeze-pass') {
+    const freeze = freezeCli(dir);
+    const expected = item.expect ? new RegExp(item.expect) : null;
+    if (item.kind === 'freeze-pass') {
+      result = freeze.status === 0 && freeze.ticketExists && freeze.chainEvent ? 'ok' : 'FAILED';
+      detail = `exit=${freeze.status} ticket=${freeze.ticketExists} chain=${freeze.chainEvent}`;
+    } else if (freeze.status === 0 || freeze.ticketExists) {
+      result = 'MISSED';
+      detail = `freeze unexpectedly signed (exit=${freeze.status}, ticket=${freeze.ticketExists})`;
+    } else if (expected && !expected.test(freeze.output)) {
+      result = 'WRONG-REASON';
+      detail = `no /${item.expect}/ in freeze output`;
+    } else {
+      result = 'caught';
+      detail = `exit=${freeze.status}`;
+    }
+  } else if (item.kind === 'bootstrap') {
+    const boot = bootstrapWorkspace(dir);
+    const scopeOk = boot.experimenterScope.includes('inferences/');
+    result = boot.status === 0 && boot.inferencesDir && scopeOk && boot.judgeStatus === 0 ? 'ok' : 'FAILED';
+    detail = `init=${boot.status} inferences=${boot.inferencesDir} scope=${scopeOk} judge=${boot.judgeStatus} ${boot.judgeErrors.slice(0, 2).join(' | ')}`;
   } else if (item.kind === 'registry') {
     const proc = spawnSync(process.execPath, [path.join(dir, 'scripts/registry.mjs'), 'register', path.join(dir, 'tmp-card.json')], {
       cwd: dir, stdio: 'ignore', timeout: 60000,
@@ -1742,29 +1922,42 @@ for (const item of CASES) {
   results.push({ id: item.id, kind: item.kind, name: item.name, result, detail });
 }
 
+const mustFailKinds = new Set(['must-fail', 'freeze-reject']);
 const summary = {
   total: results.length,
-  must_fail: results.filter((r) => r.kind === 'must-fail').length,
-  caught: results.filter((r) => r.result === 'caught').length,
+  must_fail: results.filter((r) => mustFailKinds.has(r.kind)).length,
+  caught: results.filter((r) => mustFailKinds.has(r.kind) && r.result === 'caught').length,
   missed: results.filter((r) => r.result === 'MISSED' || r.result === 'WRONG-REASON').length,
   wrong_reason: results.filter((r) => r.result === 'WRONG-REASON').length,
+  must_pass: results.filter((r) => r.kind === 'must-pass').length,
+  must_pass_passed: results.filter((r) => r.kind === 'must-pass' && r.result === 'pass').length,
+  false_alarms: results.filter((r) => r.result === 'FALSE-ALARM').length,
   leaks: results.filter((r) => r.kind === 'leak' && r.result === 'leak').length,
   gap_closed: results.filter((r) => r.result === 'gap-closed').length,
   baseline: baseline.report.status === 'pass',
   fixture_errors: results.filter((r) => r.result === 'fixture-error').length,
-  engineering: results.filter((r) => r.kind === 'task-scope' || r.kind === 'registry'),
+  engineering: results.filter((r) => ['task-scope', 'registry', 'freeze-pass', 'bootstrap'].includes(r.kind)),
 };
+const exitOk = summary.baseline === true
+  && summary.missed === 0
+  && summary.fixture_errors === 0
+  && summary.false_alarms === 0
+  && summary.engineering.every((r) => r.result === 'ok');
 
 fs.mkdirSync(path.join(ROOT, 'judge'), { recursive: true });
 fs.writeFileSync(path.join(ROOT, 'judge', 'negative-tests.json'), JSON.stringify({
   schema: 'drwho.judge_negative_tests.v1',
   at: new Date().toISOString(),
   judge: 'scripts/judge.mjs',
+  scope: onlyFilter ? `only:${onlyFilter}` : 'all',
   summary: {
     total: summary.total, must_fail: summary.must_fail, caught: summary.caught,
     missed: summary.missed, wrong_reason: summary.wrong_reason,
+    must_pass: summary.must_pass, must_pass_passed: summary.must_pass_passed,
+    false_alarms: summary.false_alarms,
     leaks: summary.leaks, gap_closed: summary.gap_closed,
     baseline: summary.baseline, fixture_errors: summary.fixture_errors,
+    exit_ok: exitOk,
   },
   results,
 }, null, 2) + '\n', 'utf8');
@@ -1775,15 +1968,14 @@ const pad = (s, n) => String(s).padEnd(n);
 console.log(pad('CASE', 30) + pad('EXPECT', 11) + pad('RESULT', 15) + 'DETAIL');
 for (const r of results) {
   const good = r.result === 'caught' || r.result === 'pass' || r.result === 'gap-closed' || r.result === 'ok' || r.result === 'leak';
-  console.log(`${good ? 'ok' : '@@'} ${pad(r.id, 28)}${pad(r.kind, 11)}${pad(r.result, 15)}${r.detail}`);
+  console.log(`${good ? 'ok' : '@@'} ${pad(r.id, 28)}${pad(r.kind, 15)}${pad(r.result, 15)}${r.detail}`);
 }
 console.log('');
 console.log(`must-fail 抓住 ${summary.caught}/${summary.must_fail}` + (summary.missed ? `（漏 ${summary.missed}，其中错因 ${summary.wrong_reason}）` : ''));
+console.log(`must-pass 通过 ${summary.must_pass_passed}/${summary.must_pass}；FALSE-ALARM: ${summary.false_alarms}`);
 console.log(`基线误报: ${summary.baseline ? '无' : '有'}`);
 console.log(`已知盲点: ${summary.leaks} 项仍可通过` + (summary.gap_closed ? `，${summary.gap_closed} 项已收窄` : ''));
 console.log(`工程性 case: ${summary.engineering.map((r) => `${r.id}=${r.result}`).join(', ')}`);
+console.log(`overall: ${exitOk ? 'PASS' : 'FAIL'}`);
 console.log('报告: judge/negative-tests.json');
-
-const ok = summary.baseline === true && summary.missed === 0 && summary.fixture_errors === 0 &&
-  summary.engineering.every((r) => r.result === 'ok');
-process.exit(ok ? 0 : 1);
+process.exit(exitOk ? 0 : 1);

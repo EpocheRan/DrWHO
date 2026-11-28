@@ -229,7 +229,17 @@ function freezeCampaign() {
     process.exit(2);
   }
   const matrixDoc = matrices[0].doc;
-  if (!matrixDoc.operational_grouping_spec) {
+  const isV64 = Number(matrixDoc.schema_version) >= 3;
+  if (isV64) {
+    if (!Array.isArray(matrixDoc.datasets_grouping) || matrixDoc.datasets_grouping.length === 0) {
+      console.error('refused: v6.4 matrix has no datasets_grouping — per-dataset grouping must be frozen before outcome extraction (V64-05)');
+      process.exit(2);
+    }
+    if (matrixDoc.operational_grouping_spec !== undefined && matrixDoc.operational_grouping_spec !== null) {
+      console.error('refused: dual_grouping_dictionary — v6.4 matrices must use datasets_grouping only; the legacy operational_grouping_spec is not accepted by freeze-campaign (V641-DUAL-DICT)');
+      process.exit(2);
+    }
+  } else if (!matrixDoc.operational_grouping_spec) {
     console.error('refused: the bound discrimination matrix has no operational_grouping_spec — grouping must be frozen before outcome extraction');
     process.exit(2);
   }
@@ -244,7 +254,6 @@ function freezeCampaign() {
     process.exit(2);
   }
 
-  const isV64 = Number(matrixDoc.schema_version) >= 3;
   let pfBinding = null;
   let reconBinding = null;
   if (isV64) {
@@ -314,6 +323,43 @@ function freezeCampaign() {
         if (arm && !labels.includes(arm)) { console.error(`refused: arm_label_not_in_recon "${arm}" for ${reg.dataset_id} (V64-02)`); process.exit(2); }
       }
     }
+    // v6.4.1：冻结前必须验证 recon 物理先于矩阵与全部 H（V64-04）。
+    const reconMtime = fs.statSync(recon.path).mtimeMs;
+    const matrixMtime = fs.statSync(matrices[0].path).mtimeMs;
+    if (!(reconMtime < matrixMtime)) {
+      console.error(`refused: recon_postdates_matrix — ${rel(recon.path)} must be written before ${matrices[0].path} (V64-04)`);
+      process.exit(2);
+    }
+    for (const h of hyps) {
+      const hMtime = fs.statSync(path.join(ROOT, h.path)).mtimeMs;
+      if (!(reconMtime < hMtime)) {
+        console.error(`refused: recon_postdates_matrix — ${rel(recon.path)} must be written before ${h.path} (V64-04)`);
+        process.exit(2);
+      }
+    }
+    // v6.4.1：冻结前核对每个 recon 术语都在本数据集桶中归组/阴性/书面排除（V64-05）。
+    for (const bucket of Array.isArray(matrixDoc.datasets_grouping) ? matrixDoc.datasets_grouping : []) {
+      if (!bucket || typeof bucket.dataset_id !== 'string') continue;
+      const rec = byId.get(bucket.dataset_id);
+      if (!rec) {
+        console.error(`refused: datasets_grouping dataset ${bucket.dataset_id} has no recon record (V64-05)`);
+        process.exit(2);
+      }
+      const terms = Array.isArray(rec.adverse_event_terms_present) ? rec.adverse_event_terms_present : [];
+      const accounted = new Set();
+      for (const a of Array.isArray(bucket.term_assignments) ? bucket.term_assignments : []) accounted.add(String(a && a.term).toLowerCase());
+      for (const t of Array.isArray(bucket.negative_control_terms) ? bucket.negative_control_terms : []) accounted.add(String(t).toLowerCase());
+      for (const e of Array.isArray(bucket.excluded_with_reason) ? bucket.excluded_with_reason : []) accounted.add(String(e && e.term).toLowerCase());
+      const targetOrgan = terms.length <= 40 || terms.some((t) => /gastro|respir|oropharyn/i.test(String(t && t.organ_system)));
+      if (!targetOrgan) continue;
+      for (const term of terms) {
+        const name = String(term && term.term);
+        if (!accounted.has(name.toLowerCase())) {
+          console.error(`refused: unaccounted_recon_endpoint_term — ${bucket.dataset_id} recon lists "${name}" but the bucket neither assigns, controls nor excludes it (V64-05)`);
+          process.exit(2);
+        }
+      }
+    }
     for (const row of Array.isArray(matrixDoc.rows) ? matrixDoc.rows : []) {
       const h = hyps.find((x) => x.doc.hypothesis_id === row.hypothesis_id);
       if (!h) { console.error(`refused: matrix row ${row.hypothesis_id} has no frozen hypothesis`); process.exit(2); }
@@ -336,7 +382,7 @@ function freezeCampaign() {
     schema: 'drwho.freeze_ticket.v1',
     ticket_id: `FT-${campId}`,
     campaign_id: campId,
-    freeze_policy: isV64 ? 'v6.4' : 'v6.3',
+    freeze_policy: isV64 ? 'v6.4.1' : 'v6.3',
     issued_by: 'historian.mjs freeze-campaign',
     ticket_note: '票据只记录路径与字节哈希；链上 campaign-freeze 事件提供 freeze_seq / freeze_at。v6.4 票据额外绑定锁前契约盲审（PF）与全模态探路快照（recon）。',
     commitment: { path: commitments[0].path, sha256: commitments[0].hash },

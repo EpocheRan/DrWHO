@@ -17,6 +17,7 @@ import {
   ROOT, readJson, readJsonSafe, readText, sha256, canonical, walk, rel,
   requireFields, isSha256, validate, inside,
 } from './lib.mjs';
+import { verifyToolCardSubstantive, detectResultMode } from './tool-card-verify.mjs';
 
 const args = process.argv.slice(2);
 const taskFilter = valueOf('--task');
@@ -74,6 +75,55 @@ const board = readJsonSafe(path.join(WS, 'team', 'board.json'));
  */
 const lensIndex = new Map();
 const DRAFT_SLOTS = ['mainstream', 'counter_consensus', 'unit_shift', 'artifact_or_selection'];
+// v6.4.1：只有这个已经冻结、且两套字典逐项等价的 P22 矩阵可以保留旧字典；
+// 新 v3 矩阵一律单轨，禁止同一语义在 legacy 与 dataset 两本字典里同时存在。
+const LEGACY_V3_DUAL_DICT_MATRIX_IDS = new Set(['DM-P22-nicotine-oral-swallowing-closure']);
+
+function groupingCore(spec) {
+  if (!spec || typeof spec !== 'object') return null;
+  const assignments = (Array.isArray(spec.term_assignments) ? spec.term_assignments : [])
+    .filter((x) => x && x.term)
+    .map((x) => [String(x.term).toLowerCase(), String(x.assigned_group || '')])
+    .sort((a, b) => a[0].localeCompare(b[0]));
+  const negatives = (Array.isArray(spec.negative_control_terms) ? spec.negative_control_terms : [])
+    .map((x) => String(x).toLowerCase()).sort();
+  return { zero_cell_rule: String(spec.zero_cell_rule || ''), assignments, negatives };
+}
+
+function groupingTerms(dm) {
+  if (Number(dm.schema_version) >= 3) {
+    const terms = new Set();
+    for (const bucket of Array.isArray(dm.datasets_grouping) ? dm.datasets_grouping : []) {
+      for (const a of Array.isArray(bucket.term_assignments) ? bucket.term_assignments : []) {
+        if (a && a.term) terms.add(String(a.term).toLowerCase());
+      }
+      for (const t of Array.isArray(bucket.negative_control_terms) ? bucket.negative_control_terms : []) {
+        terms.add(String(t).toLowerCase());
+      }
+      // excluded_with_reason is deliberately NOT part of the inference dictionary.
+    }
+    return terms;
+  }
+  const spec = dm.operational_grouping_spec || {};
+  return new Set([
+    ...(Array.isArray(spec.term_assignments) ? spec.term_assignments : []).map((a) => String(a && a.term).toLowerCase()),
+    ...(Array.isArray(spec.negative_control_terms) ? spec.negative_control_terms : []).map((t) => String(t).toLowerCase()),
+  ]);
+}
+
+function negativeControlCount(dm) {
+  if (Number(dm.schema_version) >= 3) {
+    const terms = new Set();
+    for (const bucket of Array.isArray(dm.datasets_grouping) ? dm.datasets_grouping : []) {
+      for (const t of Array.isArray(bucket.negative_control_terms) ? bucket.negative_control_terms : []) {
+        terms.add(String(t).toLowerCase());
+      }
+    }
+    return terms.size;
+  }
+  const spec = dm.operational_grouping_spec;
+  return spec && Array.isArray(spec.negative_control_terms) ? spec.negative_control_terms.length : 0;
+}
 for (const file of walk(path.join(WS, 'domains'), (p) => /^[a-z][a-z0-9_]*\.json$/.test(path.basename(p)))) {
   counts.domains++;
   const where = rel(file, WS);
@@ -252,6 +302,7 @@ historyLines.forEach((line, i) => {
 
 /* ---------- evidence passports ---------- */
 const evidenceIndex = new Map();
+const evidenceToolUses = [];
 let verifiedCount = 0;
 let verifiedSparseCount = 0;
 let evidenceWithResult = 0;
@@ -328,6 +379,9 @@ for (const file of walk(path.join(WS, 'evidence'), (p) => /^CL-[0-9]{4}\.json$/.
       else if (sha256(resultFile.text) !== doc.recompute.result_hash) errors.push(`${where}: recompute.result_hash does not match ${doc.recompute.result_path} bytes (D-0001)`);
     } else if (doc.recompute) {
       errors.push(`${where}: recompute.result_path is required for verified evidence (D-0001)`);
+    }
+    if (doc.tool_id && doc.recompute && typeof doc.recompute.result_path === 'string') {
+      evidenceToolUses.push({ where, toolId: doc.tool_id, resultPath: doc.recompute.result_path });
     }
   }
 
@@ -423,6 +477,7 @@ for (const file of walk(path.join(WS, 'evidence'), (p) => /^CL-[0-9]{4}\.json$/.
 
 /* ---------- tool cards ---------- */
 const toolIds = new Set();
+const toolCardIndex = new Map();
 for (const file of walk(path.join(WS, 'tools', 'cards'), (p) => p.endsWith('.json'))) {
   counts.tools++;
   const where = rel(file, WS);
@@ -433,6 +488,7 @@ for (const file of walk(path.join(WS, 'tools', 'cards'), (p) => p.endsWith('.jso
   if (doc.tool_id) {
     if (!/^TOOL-[0-9]{4}$/.test(doc.tool_id)) errors.push(`${where}: tool_id must match ^TOOL-[0-9]{4}$`);
     toolIds.add(doc.tool_id);
+    toolCardIndex.set(doc.tool_id, doc);
   }
   if (!['A_new_data', 'B_reencoding', 'C_inference', 'D_verification'].includes(doc.level)) {
     errors.push(`${where}: level must be one of A_new_data/B_reencoding/C_inference/D_verification`);
@@ -455,12 +511,39 @@ for (const file of walk(path.join(WS, 'tools', 'cards'), (p) => p.endsWith('.jso
       String(doc.calibration_period) === String(doc.validity_domain.period)) {
     warnings.push(`${where}: calibration_period equals validity_domain.period (calibration data may overlap research data)`);
   }
+  if (doc.tool_id && registeredTools.has(doc.tool_id)) {
+    for (const issue of verifyToolCardSubstantive(doc, WS, { requireRegistered: true })) {
+      errors.push(`${where}: ${issue}`);
+    }
+  }
 }
 
 if (registry && Array.isArray(registry.tools)) {
   for (const id of registry.tools) {
     if (!/^TOOL-[0-9]{4}$/.test(String(id))) errors.push(`tools/registry.json: "${id}" is not a valid tool_id`);
     if (!toolIds.has(id)) errors.push(`tools/registry.json: ${id} has no tool card`);
+  }
+}
+
+/* ---------- v6.4.1 · 护照 ↔ 工具有效域实质交叉校验 ---------- */
+for (const use of evidenceToolUses) {
+  const card = toolCardIndex.get(use.toolId);
+  if (!card) {
+    errors.push(`${use.where}: tool ${use.toolId} has no card; result mode cannot be checked (V641-TOOL-DOMAIN)`);
+    continue;
+  }
+  if (card.validity_domain?.can_verify_passport !== true) {
+    errors.push(`${use.where}: tool ${use.toolId} is a pure extractor (can_verify_passport=false) and cannot alone sign verified evidence (V641-TOOL-DOMAIN)`);
+    continue;
+  }
+  const resultFile = readInside(WS, use.resultPath);
+  if (!resultFile) continue;
+  const resultJson = readJsonSafe(resultFile.abs);
+  const mode = detectResultMode(resultJson);
+  if (mode === null) continue; // unclassified custom script: explicit legacy escape hatch, not a synthetic pass
+  const allowed = Array.isArray(card.validity_domain?.allowed_result_modes) ? card.validity_domain.allowed_result_modes : [];
+  if (!allowed.includes(mode)) {
+    errors.push(`${use.where}: tool_validity_domain_mismatch — result structure "${mode}" is outside ${use.toolId} allowed_result_modes [${allowed.join(', ')}] (V641-TOOL-DOMAIN)`);
   }
 }
 
@@ -673,6 +756,23 @@ for (const file of walk(path.join(WS, 'hypotheses', 'matrices'), (p) => /^DM-.+\
   if (schemas.matrix) validate(schemas.matrix, dm, where, errors);
   dmDocs.push({ doc: dm, where, file });
   requireFields(dm, ['schema', 'matrix_id', 'campaign_id', 'draft_count', 'regimes', 'rows', 'matrix_hash'], where, errors);
+  if (Number(dm.schema_version) >= 3) {
+    const hasLegacy = dm.operational_grouping_spec !== undefined && dm.operational_grouping_spec !== null;
+    const hasV3 = Array.isArray(dm.datasets_grouping) && dm.datasets_grouping.length > 0;
+    if (!hasV3) {
+      errors.push(`${where}: v6.4 matrix must carry datasets_grouping; the legacy operational_grouping_spec is not a substitute (V641-DUAL-DICT)`);
+    }
+    if (hasLegacy && !LEGACY_V3_DUAL_DICT_MATRIX_IDS.has(dm.matrix_id)) {
+      errors.push(`${where}: dual_grouping_dictionary — schema_version>=3 must use datasets_grouping only; operational_grouping_spec is restricted to the frozen P22 allowlist (V641-DUAL-DICT)`);
+    }
+    if (hasLegacy && LEGACY_V3_DUAL_DICT_MATRIX_IDS.has(dm.matrix_id) && hasV3) {
+      const legacyCore = groupingCore(dm.operational_grouping_spec);
+      const activeCore = dm.datasets_grouping.length === 1 ? groupingCore(dm.datasets_grouping[0]) : null;
+      if (!activeCore || canonical(legacyCore) !== canonical(activeCore)) {
+        errors.push(`${where}: legacy/v3 grouping dictionaries disagree — the P22 compatibility copy may not hide a second definition (V641-DUAL-DICT)`);
+      }
+    }
+  }
   if (isSha256(dm.matrix_hash)) {
     const { matrix_hash: declaredHash, ...body } = dm;
     if (sha256(canonical(body)) !== declaredHash) {
@@ -2033,8 +2133,7 @@ for (const { doc: c, where } of commitmentDocs) {
   }
   if (c.study_mode === 'retrospective_reanalysis') {
     const dm = dmDocs.find((d) => d.doc && d.doc.campaign_id === camp);
-    const spec = dm && dm.doc.operational_grouping_spec;
-    const nct = spec && Array.isArray(spec.negative_control_terms) ? spec.negative_control_terms.length : 0;
+    const nct = dm ? negativeControlCount(dm.doc) : 0;
     if (nct < 2) {
       errors.push(`${where}: retrospective_reanalysis requires >=2 pre-registered negative control terms in the frozen matrix (got ${nct}) (v6.3)`);
     }
@@ -2054,21 +2153,7 @@ for (const { doc: c, where } of commitmentDocs) {
 for (const { doc: dm, where } of dmDocs) {
   const isV3 = Number(dm.schema_version) >= 3;
   if (!isV3 && (dm.schema_version !== 2 || !dm.operational_grouping_spec)) continue;
-  let dict;
-  if (isV3) {
-    dict = new Set();
-    for (const bucket of Array.isArray(dm.datasets_grouping) ? dm.datasets_grouping : []) {
-      for (const a of Array.isArray(bucket.term_assignments) ? bucket.term_assignments : []) dict.add(String(a && a.term).toLowerCase());
-      for (const t of Array.isArray(bucket.negative_control_terms) ? bucket.negative_control_terms : []) dict.add(String(t).toLowerCase());
-      for (const e of Array.isArray(bucket.excluded_with_reason) ? bucket.excluded_with_reason : []) dict.add(String(e && e.term).toLowerCase());
-    }
-  } else {
-    const spec = dm.operational_grouping_spec;
-    dict = new Set([
-      ...(Array.isArray(spec.term_assignments) ? spec.term_assignments : []).map((a) => String(a && a.term).toLowerCase()),
-      ...(Array.isArray(spec.negative_control_terms) ? spec.negative_control_terms : []).map((t) => String(t).toLowerCase()),
-    ]);
-  }
+  const dict = groupingTerms(dm);
   for (const { doc: inf, where: iw } of inferenceDocs) {
     if (!inf) continue;
     if (inf.campaign_id && inf.campaign_id !== dm.campaign_id) continue;

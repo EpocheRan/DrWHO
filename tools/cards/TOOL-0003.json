@@ -28,7 +28,11 @@
     "description": "只做**聚合标量的派生重算**：调用者已经给出同单位、已锚定（来自 sources/ 或明确标注的公开数）的输入数字，本工具把它们重编码为比值、增速、缺口、存量、耗散、期望值与秩相关/排序稳定性。**不做因果识别**：任何输出都不是「X 导致 Y」的证据，τ/topStability/翻转率只描述「在给定公式与给定 Dirichlet 先验下排序有多稳」，expectedValue 只是 p·prize−cost 的算术、不含机会成本与风险偏好。**输入必须已锚定**：口径、单位、分母、定义漂移与可比性由上游（MapKeeper/Abducer/Experimenter）逐条核对；本工具只认调用者给的数字，无法发现 74→114 与 98→97 之间的口径切换，也无法发现「过审 vs 参考 vs 网报」的分母不同。**不适用范围**：需要统计推断（CI/p 值/显著性）、需要因果设计、需要单位换算、需要从原文抽取数字、需要判断权重公式是否「正确」的场景，都不在本工具域内。",
     "universe": "P3 campaign 的 67 职业编制化表（A7/C7）、国考竞争比序列（C1/C2）、土地出让金与财政科目（C4）、队列存量与租金耗散（C5/C9）、个体期望值（C6）、阈值审计（A7 两套判据）。校准只覆盖合成行表与 brief §4 的公开聚合标量；不覆盖真实 67 行表（其权重本身无出处，属「权重公式不可识别」失效模式）。",
     "period": "synthetic-only (no research data overlap)",
-    "min_coverage": 1
+    "min_coverage": 1,
+    "can_verify_passport": true,
+    "allowed_result_modes": [
+      "aggregate_scalar"
+    ]
   },
   "known_failure_modes": [
     "字段名大小写敏感 + 未知键静默当 0（最高危）：compileIndex 只认大写 G/V/B/P/C/K/T；写成小写 g/v/b/p 或拼错 offset 时，该列被当 0 而不报错，index 仍返回一个「看起来合法」的数。校准实测 compileIndex({g:1,v:1,b:1,p:1,c:1,k:1,t:1}) 返回 num=0、den=0.5、index=0。上游必须先做字段 schema 校验，不得靠工具兜底。",
@@ -105,7 +109,8 @@
     "selftest_exit_code": 0,
     "language": "node ESM (>=18), zero third-party dependency, no network",
     "file_bytes": 44683,
-    "determinism_check": "同一输入在同一 Node/V8 构建下逐字节确定（dirichlet/weightPerturbation 同 seed 两次 canonical JSON 相等，校准 G6/D 组实测）；跨引擎只保证数值一致（Gamma 抽样依赖 Math.log/exp/cos）。"
+    "determinism_check": "同一输入在同一 Node/V8 构建下逐字节确定（dirichlet/weightPerturbation 同 seed 两次 canonical JSON 相等，校准 G6/D 组实测）；跨引擎只保证数值一致（Gamma 抽样依赖 Math.log/exp/cos）。",
+    "lines": 1108
   },
   "provenance": {
     "builder": "Toolsmith",
@@ -117,7 +122,9 @@
     "calibration_report_sha256": "sha256:77266dde8cc4f2bff84e1cf178095dfe7194a5649da713553dc10f55266691a8"
   },
   "registration": {
-    "registry_status": "pending_registration_by_lead",
-    "note": "本卡由 Calibrator 出具，Lead 用 node scripts/registry.mjs register tools/calibration/TOOL-0003-card.json 登记；登记后回绑 tool_artifact_sha256。Calibrator 不得运行 register（会写 tools/cards/，越出 tools/calibration/ 写作用域）。"
-  }
+    "registry_status": "registered",
+    "note": "本卡由 Calibrator 出具，Lead 用 node scripts/registry.mjs register tools/calibration/TOOL-0003-card.json 登记；登记后回绑 tool_artifact_sha256。Calibrator 不得运行 register（会写 tools/cards/，越出 tools/calibration/ 写作用域）。",
+    "registered_at": "2026-11-28T11:15:41.202Z"
+  },
+  "tool_artifact_sha256": "sha256:a95e936c75f1e2ebc76f6c573896a867636799c135ec35a072baae1bb3b6bb77"
 }

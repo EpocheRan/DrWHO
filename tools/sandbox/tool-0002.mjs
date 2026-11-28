@@ -27,7 +27,7 @@
  *
  * 网络契约：
  *   - 仅允许 https 且 host 在 allow-list（clinicaltrials.gov / www.ebi.ac.uk）内，防 SSRF。
- *   - 每次请求 AbortController 20s 超时；User-Agent: DrWHO-TOOL-0002/0.1。
+ *   - 每次请求 AbortController 20s 超时；User-Agent: DrWHO-TOOL-0002/1.1.1。
  *   - 网络错误、超时、HTTP 429/408/5xx、响应体不是 JSON：各重试 2 次（最多 3 次尝试），
  *     300ms/600ms 退避；其它 4xx 立即失败。
  *   - 原始响应体逐字节写入 tools/sandbox/cache/<NCT|query-<sha256前16位>>.json，
@@ -82,8 +82,8 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 export const TOOL_ID = 'TOOL-0002';
-export const TOOL_VERSION = '0.1.0';
-export const USER_AGENT = 'DrWHO-TOOL-0002/0.1';
+export const TOOL_VERSION = '1.1.1';
+export const USER_AGENT = 'DrWHO-TOOL-0002/1.1.1';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const FIXTURES_DIR = path.join(HERE, 'fixtures');

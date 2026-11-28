@@ -105,7 +105,7 @@ if (schemaCount === 0) {
 }
 
 /* ---------- 2. 核心脚本 ---------- */
-const SCRIPT_FILES = ['lib.mjs', 'judge.mjs', 'historian.mjs', 'registry.mjs', 'predictions.mjs', 'test-judge.mjs', 'init-workspace.mjs'];
+const SCRIPT_FILES = ['lib.mjs', 'judge.mjs', 'historian.mjs', 'registry.mjs', 'predictions.mjs', 'test-judge.mjs', 'init-workspace.mjs', 'tool-card-verify.mjs'];
 for (const f of SCRIPT_FILES) {
   if (!copyFile(path.join('scripts', f))) {
     console.error(`refused: missing scripts/${f} in source`);
@@ -122,7 +122,7 @@ if (lensCount === 0) {
 
 /* ---------- 3. 目录树（空目录用 .gitkeep 保形） ---------- */
 const DIRS = [
-  'audit', 'docs', 'domains', 'evidence', 'failures', 'history', 'hypotheses', 'judge', 'judge/freeze-tickets', 'judge/prefreeze-reviews', 'kills',
+  'audit', 'docs', 'domains', 'evidence', 'failures', 'history', 'hypotheses', 'inferences', 'judge', 'judge/freeze-tickets', 'judge/prefreeze-reviews', 'kills',
   'hypotheses/drafts', 'hypotheses/matrices',
   'ledger/commitments', 'ledger/debts', 'ledger/jumps', 'ledger/predictions',
   'map/boundaries', 'map/bridges', 'map/cracks', 'map/external', 'map/fingerprints', 'map/spaces',
@@ -152,13 +152,14 @@ writeJson('team/manifest.json', {
   schema: 'drwho.team_manifest.v1',
   project: 'DrWHO',
   runtime: 'DeepSeek Harness',
-  version: '1.3.0',
+  version: '1.4.0',
+  spec: 'EpistemeLab v6.4.1',
   roles: {
     Lead: ['ledger/', 'team/', 'writing/'],
     Builder: ['scripts/', 'schemas/', 'domains/'],
     MapKeeper: ['map/cracks/', 'map/bridges/', 'map/boundaries/', 'map/fingerprints/', 'map/spaces/'],
     Abducer: ['hypotheses/'],
-    Experimenter: ['probes/', 'sources/raw/', 'sources/scout/', 'sources/', 'evidence/'],
+    Experimenter: ['probes/', 'sources/raw/', 'sources/scout/', 'sources/', 'evidence/', 'inferences/'],
     Skeptic: ['kills/'],
     Reader: ['writing/review/'],
     Toolsmith: ['tools/sandbox/'],
@@ -242,7 +243,7 @@ writeText('README.md', `# DrWHO workspace（自举生成）
 
 \`\`\`powershell
 node scripts/judge.mjs          # 期望 PASS
-node scripts/test-judge.mjs     # 期望 must-fail 全抓、基线零误报
+node scripts/test-judge.mjs     # 期望 must-fail 全抓、must-pass 零误报
 node scripts/registry.mjs list  # 期望 ${coreTools.length ? coreTools.join(', ') : '(空)'}
 \`\`\`
 

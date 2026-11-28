@@ -1,6 +1,11 @@
 #!/usr/bin/env node
 /**
- * DrWHO tool registry: cards, validity domains, calibration gates.
+ * DrWHO tool registry (v6.4.1).
+ *
+ * Registration is a substantive gate: the card must point at a real sandbox artifact,
+ * its byte SHA-256 and exported VERSION must match, and the referenced calibration
+ * report must exist, hash-match and record enough real known-answer passes.
+ *
  * Usage:
  *   node scripts/registry.mjs list
  *   node scripts/registry.mjs check <tool_id>
@@ -9,6 +14,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT, readJson, readJsonSafe, walk, inside } from './lib.mjs';
+import {
+  bindRegisteredCard, verifyToolCardSubstantive,
+} from './tool-card-verify.mjs';
 
 const [command, arg] = process.argv.slice(2);
 const cardsDir = path.join(ROOT, 'tools', 'cards');
@@ -38,19 +46,9 @@ function cardPath(toolId) {
   return target;
 }
 
-function problems(card) {
-  const out = [];
-  const required = ['tool_id', 'measures', 'level', 'inputs', 'outputs', 'validity_domain', 'known_failure_modes', 'calibration', 'calibrated_at', 'version'];
-  for (const field of required) if (card[field] === undefined || card[field] === null) out.push(`missing ${field}`);
-  if (!card.validity_domain?.description) out.push('validity_domain.description missing');
-  if (!Array.isArray(card.known_failure_modes) || card.known_failure_modes.length === 0) out.push('known_failure_modes empty');
-  if (!card.calibration) out.push('calibration missing');
-  else {
-    if (!(Number.isInteger(card.calibration.known_answer_tests) && card.calibration.known_answer_tests >= 1)) out.push('known_answer_tests < 1');
-    if (card.calibration.metamorphic !== 'pass') out.push('metamorphic gate not passed');
-    if (card.calibration.cross_tool !== 'pass') out.push('cross_tool gate not passed');
-  }
-  return out;
+function cardProblems(card) {
+  if (!card || typeof card !== 'object') return ['card is not an object'];
+  return verifyToolCardSubstantive(card, ROOT, { requireRegistered: true });
 }
 
 function list() {
@@ -60,8 +58,12 @@ function list() {
     const card = readJsonSafe(file);
     if (!card) continue;
     const state = registered.has(card.tool_id) ? 'registered' : 'unregistered';
-    const gate = card.calibration?.metamorphic === 'pass' && card.calibration?.cross_tool === 'pass' ? 'calibrated' : 'NOT-CALIBRATED';
-    console.log(`${card.tool_id}  ${state.padEnd(12)} ${gate.padEnd(15)} ${card.measures}`);
+    const problems = cardProblems(card);
+    const gate = problems.length === 0 ? 'substantive' : 'FAILED';
+    console.log(`${String(card.tool_id).padEnd(10)} ${state.padEnd(12)} ${gate.padEnd(12)} ${card.version || '?'}  ${card.measures || ''}`);
+    if (problems.length && !registered.has(card.tool_id)) {
+      console.log(`  unregistered: ${problems.slice(0, 2).join('; ')}`);
+    }
   }
   console.log(`total: ${(registry.tools || []).length} registered`);
 }
@@ -71,23 +73,34 @@ function check(toolId) {
   const file = cardPath(toolId);
   const card = readJsonSafe(file);
   if (!card) { console.error(`no card for ${toolId}`); process.exit(1); }
-  const issues = problems(card);
-  if (issues.length) { issues.forEach((i) => console.error(`  - ${i}`)); process.exit(1); }
-  console.log(`${toolId}: card valid, gates passed, validity domain = ${card.validity_domain.description}`);
+  const issues = cardProblems(card);
+  if (issues.length) {
+    issues.forEach((i) => console.error(`  - ${i}`));
+    process.exit(1);
+  }
+  console.log(`${toolId}: substantive check passed; version=${card.version}; artifact=${card.artifact.sha256}; report=${card.provenance.calibration_report_sha256}`);
+  console.log(`  validity: can_verify_passport=${card.validity_domain.can_verify_passport}; modes=${(card.validity_domain.allowed_result_modes || []).join(',') || '(none)'}`);
 }
 
 function register(payloadArg) {
   if (!payloadArg) { console.error('usage: node scripts/registry.mjs register <card.json>'); process.exit(2); }
   const payloadFile = path.resolve(payloadArg);
-  const card = readJson(payloadFile);
-  if (!/^TOOL-[0-9]{4}$/.test(String(card.tool_id || ''))) {
-    console.error(`refused: tool_id "${card.tool_id}" must match ^TOOL-[0-9]{4}$`);
+  const draft = readJson(payloadFile);
+  if (!/^TOOL-[0-9]{4}$/.test(String(draft.tool_id || ''))) {
+    console.error(`refused: tool_id "${draft.tool_id}" must match ^TOOL-[0-9]{4}$`);
     process.exit(2);
   }
-  const issues = problems(card);
+  let card;
+  try {
+    card = bindRegisteredCard(draft, ROOT);
+  } catch (error) {
+    console.error(`registration refused: ${error.message}`);
+    process.exit(1);
+  }
+  const issues = cardProblems(card);
   if (issues.length) {
     issues.forEach((i) => console.error(`  - ${i}`));
-    console.error('registration refused: three-gate calibration must pass first');
+    console.error('registration refused: substantive calibration gate failed');
     process.exit(1);
   }
   const target = cardPath(card.tool_id);
@@ -98,7 +111,9 @@ function register(payloadArg) {
   registry.tools = [...tools].sort();
   saveRegistry(registry);
   console.log(`registered ${card.tool_id} -> tools/cards/${card.tool_id}.json`);
-  console.log(`  (calibrated at ${card.calibrated_at}; validity: ${card.validity_domain.description})`);
+  console.log(`  artifact ${card.artifact.sha256}`);
+  console.log(`  report   ${card.provenance.calibration_report_sha256}`);
+  console.log(`  validity can_verify_passport=${card.validity_domain.can_verify_passport} modes=${(card.validity_domain.allowed_result_modes || []).join(',') || '(none)'}`);
 }
 
 if (command === 'list') list();
