@@ -1,16 +1,36 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "drwho.evidence_passport.v1",
-  "title": "DrWHO evidence passport",
+  "$id": "drwho.evidence_passport.v2",
+  "title": "DrWHO evidence passport（v1/6.2 存量兼容 + v6.3 时序与去重字段）",
   "type": "object",
   "required": [
     "claim_id", "text_span", "locator", "source_type",
     "reliability", "credibility", "status"
   ],
   "properties": {
+    "schema": { "type": "string" },
+    "schema_version": { "type": "integer", "minimum": 1 },
     "claim_id": { "type": "string", "pattern": "^CL-[0-9]{4}$" },
     "tool_id": { "type": "string", "pattern": "^TOOL-[0-9]{4}$" },
     "source_id": { "type": "string", "minLength": 1 },
+    "domain_id": { "type": "string", "pattern": "^[a-z][a-z0-9_]{2,31}$" },
+    "epistemic_role": {
+      "type": "string",
+      "enum": ["prior_anchor", "prospective_test", "retrospective_slice"]
+    },
+    "frozen_against_seq": { "type": ["integer", "null"], "minimum": 1 },
+    "contrast_key": {
+      "type": "object",
+      "required": ["dataset_id", "exposed_arm", "control_arm", "endpoint_term"],
+      "properties": {
+        "dataset_id": { "type": "string", "minLength": 2 },
+        "exposed_arm": { "type": "string", "minLength": 1 },
+        "control_arm": { "type": "string", "minLength": 1 },
+        "endpoint_term": { "type": "string", "minLength": 1 }
+      }
+    },
+    "supersedes_claim": { "type": ["string", "null"], "pattern": "^CL-[0-9]{4}$" },
+    "inherited_anomalies": { "type": "array", "items": { "type": "string" } },
     "text_span": { "type": "string", "minLength": 1 },
     "locator": {
       "type": "object",
@@ -36,9 +56,15 @@
         "result_hash": { "type": "string" }
       }
     },
+    "denominator_rule": { "type": "string" },
+    "denominator_family": { "type": "string" },
+    "unit_dimension": { "type": "string" },
+    "specificity_anchors": { "type": "array", "items": { "type": "string" } },
+    "ablation_baseline": { "type": "string" },
     "cross_checks": { "type": "array", "items": { "type": "string" } },
     "contradictions": { "type": "array", "items": { "type": "string" } },
     "expiry": { "type": ["string", "null"] },
+    "notes": { "type": "string" },
     "status": { "type": "string", "enum": ["hypothesis", "verified", "disputed", "retracted"] }
   },
   "allOf": [
@@ -52,6 +78,10 @@
     {
       "if": { "properties": { "source_type": { "const": "llm_generated" } }, "required": ["source_type"] },
       "then": { "properties": { "status": { "const": "hypothesis" } } }
+    },
+    {
+      "if": { "properties": { "schema_version": { "const": 2 } }, "required": ["schema_version"] },
+      "then": { "required": ["epistemic_role", "contrast_key", "inherited_anomalies"] }
     }
   ]
 }

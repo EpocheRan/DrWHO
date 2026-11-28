@@ -1,13 +1,33 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "drwho.commitment.v1",
-  "title": "DrWHO commitment card（问题债）",
+  "$id": "drwho.commitment.v2",
+  "title": "DrWHO commitment card（v1 存量兼容 + v6.3 覆盖账单）",
   "type": "object",
   "required": ["commitment_id", "campaign_id", "public_question", "hard_core", "falsifiers", "status", "created_at"],
   "properties": {
     "schema": { "type": "string" },
+    "schema_version": { "type": "integer", "minimum": 1 },
     "commitment_id": { "type": "string", "pattern": "^C-[0-9]{4}$" },
     "campaign_id": { "type": "string", "minLength": 1 },
+    "domain_id": { "type": "string", "pattern": "^[a-z][a-z0-9_]{2,31}$" },
+    "map_id": { "type": "string" },
+    "space_ref": { "type": "string", "pattern": "^SP-[0-9]{4}$" },
+    "jump_ref": { "type": "string", "pattern": "^JP-[0-9]{4}$" },
+    "study_mode": { "type": "string", "enum": ["prospective_blind_test", "retrospective_reanalysis"] },
+    "targeted_cells": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+    "targeted_datasets": { "type": "array", "items": { "type": "string", "minLength": 2 } },
+    "recon_ref": { "type": "string" },
+    "parked_high_value_cells": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["cell_id", "defer_reason"],
+        "properties": {
+          "cell_id": { "type": "string", "minLength": 2 },
+          "defer_reason": { "type": "string", "minLength": 6 }
+        }
+      }
+    },
     "phase": { "type": "integer", "minimum": 0 },
     "created_at": { "type": "string", "minLength": 10 },
     "goal_id": { "type": ["string", "null"] },
@@ -22,5 +42,13 @@
     "settled_by": { "type": ["string", "null"] },
     "settlement": { "type": "object" },
     "abandonment": { "type": "object" }
-  }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "schema_version": { "const": 2 } }, "required": ["schema_version"] },
+      "then": {
+        "required": ["domain_id", "space_ref", "jump_ref", "study_mode", "targeted_cells", "parked_high_value_cells"]
+      }
+    }
+  ]
 }

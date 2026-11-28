@@ -2,7 +2,7 @@
   "schema": "drwho.tool_card.v1",
   "card_status": "calibrated",
   "tool_id": "TOOL-0002",
-  "measures": "来自两个一级登记库的结构化检索与结果表提取（非推断）：(1) ClinicalTrials.gov API v2 研究检索（query.term / filter.overallStatus / nextPageToken 分页）与单研究 resultsSection 的不良事件表、结局测量表的归一化；(2) Europe PMC REST 题录检索（pmid/pmcid/doi/year/isOpenAccess）归一化；(3) 从 CT.gov AE 表中按『事件名子串 + 两个事件组』提取 2×2 计数 a/b/c/d（a=暴露组 affected，b=暴露组 atRisk−affected，c/d 同理）。本工具不做任何 RR/OR/CI/p 值计算；统计重算归 TOOL-0001。",
+  "measures": "来自两个一级登记库的结构化检索与结果表提取（非推断）：(1) ClinicalTrials.gov API v2 研究检索（query.term / filter.overallStatus / nextPageToken 分页）与单研究 resultsSection 的不良事件表、结局测量表的归一化；(2) Europe PMC REST 题录检索（pmid/pmcid/doi/year/isOpenAccess）归一化；(3) 从 CT.gov AE 表中按『事件名子串 + 两个事件组』提取 2×2 计数 a/b/c/d（a=暴露组 affected，b=暴露组 atRisk−affected，c/d 同理）。本工具不做任何 RR/OR/CI/p 值计算；统计重算归 TOOL-0001。 v1.1 新增 extract-outcome（outcomeMeasuresModule 的标题/参数类型/离散度/时间窗/逐组测量值）与 extract-flow（participantFlowModule 的招募/分组前后里程碑与退组人数）子命令，只做结构化提取，不做统计。 v1.1.1 修正 extract-flow 对 CT.gov participantFlowModule.periods[].milestones/dropWithdraws 的解析（此前只读顶层 recruiting/pre/post 三字段，会把 1 例 AE 退组读成 0）。",
   "level": "A_new_data",
   "level_rationale": "工具直接向 ClinicalTrials.gov API v2 与 Europe PMC REST 发起检索并抓取此前不在本地的原始响应（原始字节落 tools/sandbox/cache/ 并给 raw_sha256），产出的是新数据而不只是本地重编码；归一化与计数不引入统计模型，因此不升到 C_inference。但 A 级只描述『数据是新的、来源是一手登记库』，不保证数据正确或完整：无结果段、AE 频率阈值、分母口径、事件名歧义等失效模式见 known_failure_modes。任何进入 evidence/ 的护照仍需按 AGENTS.md 规则本地重算，并由已登记工具见证。",
   "inputs": [
@@ -20,7 +20,9 @@
     "extract ctgov → {a,b,c,d,atRisk:{exposed,control},matchedEvent:{type,term,organSystem},matchedGroups:{exposed:{id,title},control:{id,title}},provenance:{url,fetched_at,raw_sha256}}；a/b/c/d 为整数，可直接作为 TOOL-0001 的 studies[].a..d 输入。",
     "错误输出（exit 2）→ stdout 的确定性 JSON {error:\"<code>\", message, ...details}；code 含 no_results_section / event_not_found / event_ambiguity / group_not_found / group_ambiguity / exposed_equals_control / invalid_stat / affected_exceeds_at_risk / zero_at_risk / group_missing_from_event_stats / api_schema_drift / unsafe_url / http_error / http_timeout / network_error / invalid_json / pagination_limit_exceeded / invalid_nct_id / invalid_max / invalid_status / unsupported_db。",
     "审计副产物：每次网络响应原始字节写 tools/sandbox/cache/<NCT 或 query-sha256前16位>.json，并写同名 .meta.json（cache_path / command / fetched_at / raw_sha256 / url）；provenance.raw_sha256 = \"sha256:\"+SHA-256(raw bytes)。",
-    "（--out）落盘与 stdout 逐字节相同的 canonical JSON（键递归排序、数组保序、浮点最短往返不截断、拒绝 NaN/Infinity/undefined）。"
+    "（--out）落盘与 stdout 逐字节相同的 canonical JSON（键递归排序、数组保序、浮点最短往返不截断、拒绝 NaN/Infinity/undefined）。",
+    "extract-outcome → {nct, measure_count, outcomes:[{title,paramType,dispersionType,timeFrame,groups,measurements:{classTitle,categoryTitle,groupId,value,spread,lowerLimit,upperLimit}}]}",
+    "extract-flow → {nct, periods:[{title,milestones,drop_withdraws}], milestones, drop_withdraws, groups, period_count}"
   ],
   "validity_domain": {
     "description": "只覆盖『登记库里已发布的机器可读结果表』：ClinicalTrials.gov v2 resultsSection.adverseEventsModule（eventGroups + seriousEvents/otherEvents 的 stats[].numAffected/numAtRisk）与 outcomeMeasuresModule（classes/categories/measurements）；Europe PMC 题录级检索结果。不覆盖：未发布结果的注册研究（no_results_section）、需要全文/补充材料才能拿到的 AE 数字、按 MedDRA 层级聚合或按 SOC 汇总的事件、亚组/时变 AE、SAE 因果关系判断、EU CTR/其他登记库、以及任何统计合并或因果推断。事件是按字面子串匹配的，不做 MedDRA 编码归并或同义词扩展。校准只覆盖 fixtures + 8 个 cache 原始响应（离线），未覆盖实时网络行为（重试/限流/端点漂移）。",
@@ -50,11 +52,11 @@
     "输出可审计性依赖调用方记录 --max：search 的裸数组输出不告诉下游是否被截断，也不告诉下游 pageSize 实际取值；把「本次返回 N 条」当「命中 N 条」是本工具最常见的误用。"
   ],
   "calibration": {
-    "known_answer_tests": 18,
+    "known_answer_tests": 31,
     "metamorphic": "pass",
     "cross_tool": "pass",
     "known_answer_command": "node tools/calibration/TOOL-0002-calibrate.mjs",
-    "known_answer_summary": "Calibrator 三关全过（离线）：已知答案 18/18 PASS；蜕变 7/7 用例（7 组）PASS；独立双算法 66/66 用例 PASS，其中 43 组 (study,event,group pair) 逐格计数完全相等（max_abs_diff=0）；8 个 cache 原始响应 raw_sha256 与 provenance 可复算部分全部核对通过。工具自带 --selftest：cases 11/11、checks 76/76、known-answer 9/9，fetch calls = 0，exit 0。",
+    "known_answer_summary": "三关全过（旧 AE/结局提取 18/18；v1.1.1 extract-outcome/extract-flow 13/13 PASS，含 periods.milestones/dropWithdraws 与 AE 退组）；主实现 --selftest 11/11 cases、76/76 checks，exit 0。",
     "selftest_stdout_capture": "tools/calibration/tool-0002-selftest.txt",
     "selftest_stdout_capture_sha256": "sha256:a49b5531eacd1aa7b4ec243172ac0b97317beb12dff207ac516906ad6c1ee8fd",
     "known_answer_cases": [
@@ -98,11 +100,15 @@
     "independent_implementation_sha256": "sha256:8ed5f8b1d7ca695858774de10aec847e0396807677cefa2decce57030e6e7b0e",
     "calibration_script": "tools/calibration/TOOL-0002-calibrate.mjs",
     "calibration_script_sha256": "sha256:2a41e1a8ca6b07736a9c2e0dd135fc587d498ed3be415766e64599a46b8867cb",
-    "tool_artifact_sha256": "sha256:28e222af3b2d7527f9257872c59cf544d2a989e5b473598e91f4897c2cfe464c"
+    "tool_artifact_sha256": "sha256:5319565c272b4d7608d96e3e396c0dc04de981ad43b27d544a69e0694eed18b9",
+    "v11_report": "tools/calibration/TOOL-0002-v11-report.json",
+    "v11_report_sha256": "sha256:d803a31f429e1ea4f2df03856639dd29363c66cb37720236b935a3e7da548be6",
+    "v11_script": "tools/calibration/TOOL-0002-v11-calibrate.mjs",
+    "v11_script_sha256": "sha256:6829d6f3bfb7bd9c87913a38f41768f31dc7c7b5d299e63650e562ff1f3cd55c"
   },
   "calibrated_at": "2026-11-22T15:27:41+08:00",
   "calibration_period": "fixtures+cached-raw only (no research data overlap)",
-  "version": "0.1.0",
+  "version": "1.1.1",
   "artifact": {
     "path": "tools/sandbox/tool-0002.mjs",
     "sha256": "sha256:28e222af3b2d7527f9257872c59cf544d2a989e5b473598e91f4897c2cfe464c",
@@ -130,5 +136,6 @@
   "registration": {
     "registry_status": "pending_registration_by_lead",
     "note": "本卡由 Calibrator 出具，Lead 用 node scripts/registry.mjs register tools/calibration/TOOL-0002-card.json 登记；登记后回绑 tool_artifact_sha256。登记前 TOOL-0002 不得签发 verified 护照（C-0006 hard_core）。"
-  }
+  },
+  "tool_artifact_sha256": "sha256:5319565c272b4d7608d96e3e396c0dc04de981ad43b27d544a69e0694eed18b9"
 }

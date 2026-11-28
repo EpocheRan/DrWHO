@@ -61,7 +61,8 @@ copyTree('presets/drwho', 'preset', (rel, isDir) => isDir || !rel.includes('node
 /* kit：规则、契约、脚本、说明 */
 for (const f of ['AGENTS.md', '.gitignore', '.gitattributes', '.editorconfig']) copyFile(f, path.join('kit', f));
 copyTree('schemas', 'kit/schemas', (rel, isDir) => isDir || rel.endsWith('.json'));
-for (const f of ['lib.mjs', 'judge.mjs', 'historian.mjs', 'registry.mjs', 'test-judge.mjs', 'init-workspace.mjs']) {
+copyTree('domains', 'kit/domains', (rel, isDir) => isDir || rel.endsWith('.json'));
+for (const f of ['lib.mjs', 'judge.mjs', 'historian.mjs', 'registry.mjs', 'predictions.mjs', 'test-judge.mjs', 'init-workspace.mjs']) {
   copyFile(path.join('scripts', f), path.join('kit', 'scripts', f));
 }
 copyFile(path.join('team', 'conventions.md'), path.join('kit', 'team', 'conventions.md'));
@@ -70,6 +71,7 @@ copyTree('docs', 'kit/docs', (rel, isDir) => isDir || rel.endsWith('.html'));
 /* kit：核心工具与校准（跳过 cache） */
 copyTree('tools/sandbox', 'kit/tools/sandbox', (rel, isDir) => isDir || (!rel.split(path.sep).includes('cache')));
 copyTree('tools/calibration', 'kit/tools/calibration', (rel, isDir) => isDir || (!rel.split(path.sep).includes('cache')));
+copyTree('tools/cards', 'kit/tools/cards', (rel, isDir) => isDir || rel.endsWith('.json'));
 
 /* 一键入口 */
 fs.writeFileSync(path.join(DIST, 'bootstrap.cmd'), [
@@ -128,12 +130,13 @@ const readme = [
   '',
   '## 3. 在新工作区开工',
   '',
-  '在 DSH 打开该目录 → `create_goal` → 写 `ledger/commitments/C-xxxx.json` → `team_task_create` 派活。',
-  '实证 campaign 先交 `sources/scout/<campaign>-scout.json` 覆盖账本（judge 强制）。',
+  '在 DSH 打开该目录 → `create_goal` → 写 `ledger/commitments/C-xxxx.json`（含 `domain_id`）→ `team_task_create` 派活。',
+  '立项时先在 `team/board.json` 声明 `domain_id`（`domains/` 里四张内置透镜）与 `requires_scout`；',
+  '实证 campaign 必须交 `sources/scout/<campaign>-scout.json` 覆盖账本（judge 强制，源列表按透镜）。',
   '',
   '## 自检',
   '',
-  '`node scripts/judge.mjs`（应 PASS）、`node scripts/test-judge.mjs`（57/57）、`node scripts/registry.mjs list`（两把尺子）。',
+  '`node scripts/judge.mjs`（应 PASS）、`node scripts/test-judge.mjs`（must-fail 全抓）、`node scripts/registry.mjs list`（两把尺子）、`node scripts/predictions.mjs verify`。',
 ].join('\n') + '\n';
 fs.writeFileSync(path.join(DIST, 'README.md'), readme, 'utf8');
 files++;

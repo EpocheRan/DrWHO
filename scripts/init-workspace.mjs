@@ -105,7 +105,7 @@ if (schemaCount === 0) {
 }
 
 /* ---------- 2. 核心脚本 ---------- */
-const SCRIPT_FILES = ['lib.mjs', 'judge.mjs', 'historian.mjs', 'registry.mjs', 'test-judge.mjs', 'init-workspace.mjs'];
+const SCRIPT_FILES = ['lib.mjs', 'judge.mjs', 'historian.mjs', 'registry.mjs', 'predictions.mjs', 'test-judge.mjs', 'init-workspace.mjs'];
 for (const f of SCRIPT_FILES) {
   if (!copyFile(path.join('scripts', f))) {
     console.error(`refused: missing scripts/${f} in source`);
@@ -113,12 +113,20 @@ for (const f of SCRIPT_FILES) {
   }
 }
 
+/* ---------- 2b. 内置领域透镜（v6.2：学科方言不下沉到内核） ---------- */
+const lensCount = copyTree('domains', (rel, isDir) => isDir || rel.endsWith('.json'));
+if (lensCount === 0) {
+  console.error('refused: no domains/*.json found in source (v6.2 needs at least the four built-in lenses)');
+  process.exit(1);
+}
+
 /* ---------- 3. 目录树（空目录用 .gitkeep 保形） ---------- */
 const DIRS = [
-  'audit', 'docs', 'evidence', 'failures', 'history', 'hypotheses', 'judge', 'kills',
-  'ledger/commitments', 'ledger/debts',
-  'map/boundaries', 'map/bridges', 'map/cracks', 'map/external',
-  'probes', 'probes/phase0', 'sources', 'sources/raw', 'sources/scout',
+  'audit', 'docs', 'domains', 'evidence', 'failures', 'history', 'hypotheses', 'judge', 'judge/freeze-tickets', 'judge/prefreeze-reviews', 'kills',
+  'hypotheses/drafts', 'hypotheses/matrices',
+  'ledger/commitments', 'ledger/debts', 'ledger/jumps', 'ledger/predictions',
+  'map/boundaries', 'map/bridges', 'map/cracks', 'map/external', 'map/fingerprints', 'map/spaces',
+  'probes', 'probes/phase0', 'sources', 'sources/raw', 'sources/recon', 'sources/scout',
   'team/tasks', 'tools/calibration', 'tools/cards', 'tools/sandbox',
   'writing', 'writing/review',
 ];
@@ -144,21 +152,31 @@ writeJson('team/manifest.json', {
   schema: 'drwho.team_manifest.v1',
   project: 'DrWHO',
   runtime: 'DeepSeek Harness',
+  version: '1.3.0',
   roles: {
     Lead: ['ledger/', 'team/', 'writing/'],
-    Builder: ['scripts/', 'schemas/', 'presets/'],
-    MapKeeper: ['map/cracks/', 'map/bridges/', 'map/boundaries/'],
+    Builder: ['scripts/', 'schemas/', 'presets/', 'domains/'],
+    MapKeeper: ['map/cracks/', 'map/bridges/', 'map/boundaries/', 'map/fingerprints/', 'map/spaces/'],
     Abducer: ['hypotheses/'],
     Experimenter: ['probes/', 'sources/raw/', 'sources/scout/', 'sources/', 'evidence/'],
     Skeptic: ['kills/'],
     Reader: ['writing/review/'],
     Toolsmith: ['tools/sandbox/'],
     Calibrator: ['tools/calibration/'],
-    Scout: ['sources/scout/'],
+    Scout: ['sources/scout/', 'sources/recon/'],
+    PreFreezeAuditor: ['judge/prefreeze-reviews/'],
     Auditor: ['audit/'],
   },
-  scripts: ['Judge', 'Historian', 'Registry'],
-  independence: { skeptic_model: 'different-from-experimenter', skeptic_context: 'fresh-subagent', reader_not_author: true },
+  scripts: ['Judge', 'Historian', 'Registry', 'Predictions'],
+  independence: {
+    skeptic_model: 'different-from-experimenter',
+    skeptic_context: 'fresh-subagent',
+    reader_not_author: true,
+    enforce_heterogeneous_critic: true,
+  },
+  model_routing: {
+    rule: '同一战役内 Skeptic / Reader 的 model_route 不得等于 Abducer / Experimenter；单路由环境必须在 board 上声明 degraded_single_model。',
+  },
 });
 
 writeJson('team/board.json', {
@@ -192,16 +210,18 @@ let coreTools = [];
 if (withCoreTools) {
   copyTree('tools/sandbox', (rel) => {
     if (rel.split(path.sep).includes('cache')) return false;
-    return /(^tools[\\/]sandbox[\\/](tool-000[12]\.mjs|TOOL-000[12]-card-draft\.json|fixtures[\\/].*))$/.test(rel) ||
-      rel === path.join('tools', 'sandbox', 'tool-0001.mjs') ||
-      rel === path.join('tools', 'sandbox', 'tool-0002.mjs');
+    return /^tools[\\/]sandbox[\\/](tool-000[1-4]\.mjs|fixtures[\\/].*)$/.test(rel);
   });
   copyTree('tools/calibration', (rel) => !rel.split(path.sep).includes('cache'));
   const cards = [];
-  for (const id of ['TOOL-0001', 'TOOL-0002']) {
-    const cardPath = path.join(SOURCE, 'tools', 'calibration', `${id}-card.json`);
-    if (!fs.existsSync(cardPath)) {
-      console.error(`refused: --with-core-tools needs tools/calibration/${id}-card.json`);
+  for (const id of ['TOOL-0001', 'TOOL-0002', 'TOOL-0003', 'TOOL-0004']) {
+    const candidates = [
+      path.join(SOURCE, 'tools', 'cards', `${id}.json`),
+      path.join(SOURCE, 'tools', 'calibration', `${id}-card.json`),
+    ];
+    const cardPath = candidates.find((p) => fs.existsSync(p));
+    if (!cardPath) {
+      console.error(`refused: --with-core-tools needs a card for ${id} (tools/cards or tools/calibration)`);
       process.exit(1);
     }
     const card = JSON.parse(fs.readFileSync(cardPath, 'utf8'));
@@ -216,7 +236,7 @@ if (withCoreTools) {
 writeText('README.md', `# DrWHO workspace（自举生成）
 
 本目录由 \`scripts/init-workspace.mjs\` 生成：干净的处境底座，不含任何历史 campaign 工件。
-能力由 \`${withCoreTools ? '核心工具（TOOL-0001/0002）' : '空工具库（可后续登记）'}\` 起步。
+能力由 \`${withCoreTools ? '核心工具（TOOL-0001..0004）' : '空工具库（可后续登记）'}\` 起步。
 
 ## 验证
 

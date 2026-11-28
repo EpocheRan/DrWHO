@@ -1,0 +1,136 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "drwho.discrimination_matrix.v3",
+  "title": "DrWHO hypothesis discrimination matrix（v1–v2 存量兼容 + v6.4 显式臂序与分桶全覆盖）",
+  "type": "object",
+  "required": ["schema", "matrix_id", "campaign_id", "draft_count", "regimes", "rows", "matrix_hash"],
+  "properties": {
+    "schema": { "type": "string" },
+    "schema_version": { "type": "integer", "minimum": 1 },
+    "matrix_id": { "type": "string", "minLength": 4 },
+    "campaign_id": { "type": "string", "minLength": 2 },
+    "domain_id": { "type": "string" },
+    "draft_count": { "type": "integer", "minimum": 6 },
+    "draft_refs": { "type": "array", "items": { "type": "string", "pattern": "^HD-[0-9]{4}$" } },
+    "covered_draft_slots": {
+      "type": "array",
+      "minItems": 4,
+      "items": { "type": "string", "enum": ["mainstream", "counter_consensus", "unit_shift", "artifact_or_selection"] }
+    },
+    "operational_grouping_spec": {
+      "type": "object",
+      "required": ["zero_cell_rule", "negative_control_terms", "term_assignments"],
+      "properties": {
+        "zero_cell_rule": { "type": "string", "enum": ["include_by_arm_rate_sign", "exclude_zero_cells", "haldane_anscombe_0_5"] },
+        "negative_control_terms": { "type": "array", "minItems": 2, "items": { "type": "string", "minLength": 2 } },
+        "term_assignments": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "object",
+            "required": ["term", "assigned_group", "anatomical_or_structural_basis"],
+            "properties": {
+              "term": { "type": "string", "minLength": 2 },
+              "assigned_group": { "type": "string", "minLength": 2 },
+              "anatomical_or_structural_basis": { "type": "string", "minLength": 6 }
+            }
+          }
+        }
+      }
+    },
+    "datasets_grouping": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["dataset_id", "zero_cell_rule", "term_assignments", "negative_control_terms", "excluded_with_reason"],
+        "properties": {
+          "dataset_id": { "type": "string", "minLength": 2 },
+          "zero_cell_rule": { "type": "string", "enum": ["include_by_arm_rate_sign", "exclude_zero_cells", "haldane_anscombe_0_5"] },
+          "negative_control_terms": { "type": "array", "items": { "type": "string" } },
+          "term_assignments": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["term", "assigned_group", "anatomical_or_structural_basis"],
+              "properties": {
+                "term": { "type": "string", "minLength": 1 },
+                "assigned_group": { "type": "string", "minLength": 2 },
+                "anatomical_or_structural_basis": { "type": "string", "minLength": 6 }
+              }
+            }
+          },
+          "excluded_with_reason": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["term", "reason"],
+              "properties": {
+                "term": { "type": "string", "minLength": 1 },
+                "reason": { "type": "string", "minLength": 6 }
+              }
+            }
+          }
+        }
+      }
+    },
+    "regimes": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "required": ["regime_id", "description", "reachability"],
+        "properties": {
+          "regime_id": { "type": "string", "minLength": 2 },
+          "dataset_id": { "type": "string" },
+          "exposed_arm": { "type": "string" },
+          "comparator_arm": { "type": "string" },
+          "metric_kind": { "type": "string", "enum": ["binary_event_rate", "continuous_mean_change", "time_curve_auc"] },
+          "description": { "type": "string", "minLength": 4 },
+          "reachability": { "type": "string", "enum": ["exists_now", "collectable_in_campaign", "future_dated", "impossible"] }
+        }
+      }
+    },
+    "rows": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "required": ["hypothesis_id", "predictions"],
+        "properties": {
+          "hypothesis_id": { "type": "string", "pattern": "^H-[0-9]{4}$" },
+          "predictions": {
+            "type": "array",
+            "minItems": 2,
+            "items": { "type": "string", "enum": ["+", "-", "0", "non_monotone"] }
+          },
+          "cell_orders": {
+            "type": "array",
+            "minItems": 2,
+            "items": { "type": "string", "enum": ["exposed_gt_comparator", "exposed_lt_comparator", "indistinguishable", "non_monotone"] }
+          }
+        }
+      }
+    },
+    "prediction_semantics": { "type": "string" },
+    "funnel_note": { "type": "string" },
+    "convergence_note": { "type": "string" },
+    "matrix_hash": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "schema_version": { "const": 2 } }, "required": ["schema_version"] },
+      "then": { "required": ["operational_grouping_spec"] }
+    },
+    {
+      "if": { "properties": { "schema_version": { "const": 3 } }, "required": ["schema_version"] },
+      "then": {
+        "required": ["datasets_grouping"],
+        "properties": {
+          "rows": { "items": { "required": ["hypothesis_id", "predictions", "cell_orders"] } }
+        }
+      }
+    }
+  ]
+}

@@ -1,32 +1,127 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "drwho.hypothesis.v1",
-  "title": "DrWHO mechanism hypothesis",
+  "$id": "drwho.hypothesis.v3",
+  "title": "DrWHO mechanism hypothesis（v1/v2 存量兼容 + v3 双向镜像与定量判据）",
   "type": "object",
-  "required": [
-    "hypothesis_id", "type", "statement", "agent", "incentive",
-    "friction", "proxy", "horizon", "sign", "falsifiers", "falsifier_hash"
-  ],
+  "required": ["hypothesis_id", "statement", "falsifiers", "falsifier_hash"],
   "properties": {
+    "schema": { "type": "string" },
+    "schema_version": { "type": "integer", "minimum": 1 },
     "hypothesis_id": { "type": "string", "pattern": "^H-[0-9]{4}$" },
-    "type": { "type": "string", "enum": ["behavioral", "institutional", "data_artifact"] },
-    "statement": { "type": "string", "minLength": 1 },
+    "campaign_id": { "type": "string", "minLength": 2 },
+    "domain_id": { "type": "string", "pattern": "^[a-z][a-z0-9_]{2,31}$" },
+    "role_in_set": { "type": "string", "enum": ["contender", "synthesis", "null_or_artifact"] },
+    "testability": { "type": "string", "enum": ["testable", "deferred_dated", "untestable_boundary"] },
+    "statement": { "type": "string", "minLength": 10 },
     "agent": { "type": "string" },
     "incentive": { "type": "string" },
     "friction": { "type": "string" },
     "proxy": { "type": "string" },
     "horizon": { "type": "string" },
-    "sign": { "type": "string", "enum": ["+", "-", "?"] },
-    "falsifiers": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+    "sign": { "type": "string" },
+    "sign_referent": { "type": "string" },
+    "system_and_unit": { "type": "string", "minLength": 4 },
+    "generative_mechanism": { "type": "string", "minLength": 10 },
+    "boundary_and_modulator": {
+      "type": "object",
+      "required": ["modulator", "switching_condition"],
+      "properties": {
+        "modulator": { "type": "string", "minLength": 2 },
+        "switching_condition": { "type": "string", "minLength": 4 },
+        "boundary_partitions": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "observable_signature": { "type": "string", "minLength": 6 },
+    "domain_slots": { "type": "object" },
+    "matrix_predictions": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "required": ["regime_id", "expected_order", "plain_direction_sentence"],
+        "properties": {
+          "regime_id": { "type": "string", "minLength": 2 },
+          "expected_order": { "type": "string", "enum": ["exposed_gt_comparator", "exposed_lt_comparator", "indistinguishable", "non_monotone"] },
+          "plain_direction_sentence": { "type": "string", "minLength": 6 }
+        }
+      }
+    },
+    "supersedes": { "type": ["string", "null"], "pattern": "^H-[0-9]{4}$" },
+    "mutation_type": {
+      "type": ["string", "null"],
+      "enum": ["boundary_split", "latent_modulator", "unit_shift", "functional_form", null]
+    },
+    "retained_evidence_refs": { "type": "array", "items": { "type": "string", "pattern": "^CL-[0-9]{4}$" } },
+    "resolved_anomaly_refs": { "type": "array", "items": { "type": "string" } },
+    "novel_predictions": { "type": "array", "items": { "type": "string", "minLength": 10 } },
+    "bridge_ref": { "type": ["string", "null"], "pattern": "^BR-[0-9]{4}$" },
+    "falsifiers": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 5 } },
+    "falsifier_specs": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "predicate", "reachability", "evidence_mode"],
+        "properties": {
+          "id": { "type": "string", "minLength": 2 },
+          "predicate": { "type": "string", "minLength": 8 },
+          "reachability": {
+            "type": "string",
+            "enum": ["exists_now", "collectable_in_campaign", "future_dated", "impossible"]
+          },
+          "evidence_mode": {
+            "type": "string",
+            "enum": ["A_counterfactual_contrast", "B_dated_prediction", "C_invariant_or_identity"]
+          },
+          "prediction_ref": { "type": ["string", "null"], "pattern": "^PR-[0-9]{4}$" },
+          "decision_rule": {
+            "type": "object",
+            "required": ["metric", "operator", "threshold", "uncertainty_gate"],
+            "properties": {
+              "metric": { "type": "string", "minLength": 2 },
+              "baseline_or_null": { "type": "string" },
+              "operator": { "type": "string", "enum": [">", ">=", "<", "<=", "ci_excludes_null", "sign_opposite"] },
+              "threshold": { "type": "number" },
+              "uncertainty_gate": { "type": "string", "enum": ["ci95_excludes_threshold", "fisher_p_lt_0_05", "point_estimate_plus_sensitivity_all_same_sign"] }
+            }
+          }
+        }
+      }
+    },
     "falsifier_hash": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
     "prior": { "type": "number", "minimum": 0, "maximum": 1 },
     "posterior": { "type": "number", "minimum": 0, "maximum": 1 },
-    "support_refs": {
-      "type": "array",
-      "items": { "type": "string", "pattern": "^CL-[0-9]{4}$" },
-      "description": "只允许引用 evidence/ 中 status=verified 的护照，禁止引用 Statement"
+    "support_refs": { "type": "array", "items": { "type": "string", "pattern": "^CL-[0-9]{4}$" } },
+    "crack_refs": { "type": "array", "items": { "type": "string", "pattern": "^CR-[0-9]{4}$" } },
+    "boundary_ref": { "type": ["string", "null"], "pattern": "^B-[0-9]{4}$" },
+    "analogy_origin": { "type": ["string", "null"] },
+    "rationale": { "type": "string" }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "schema_version": { "const": 2 } }, "required": ["schema_version"] },
+      "then": {
+        "required": [
+          "campaign_id", "domain_id", "role_in_set", "testability",
+          "system_and_unit", "generative_mechanism", "boundary_and_modulator",
+          "observable_signature", "domain_slots", "falsifier_specs"
+        ]
+      }
     },
-    "crack_refs": { "type": "array", "items": { "type": "string" } },
-    "analogy_origin": { "type": ["string", "null"] }
-  }
+    {
+      "if": { "properties": { "schema_version": { "const": 3 } }, "required": ["schema_version"] },
+      "then": {
+        "required": [
+          "campaign_id", "domain_id", "role_in_set", "testability",
+          "system_and_unit", "generative_mechanism", "boundary_and_modulator",
+          "observable_signature", "domain_slots", "matrix_predictions", "falsifier_specs"
+        ],
+        "properties": {
+          "falsifier_specs": {
+            "items": { "required": ["id", "predicate", "reachability", "evidence_mode", "decision_rule"] }
+          }
+        }
+      }
+    }
+  ]
 }

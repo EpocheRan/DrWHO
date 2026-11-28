@@ -1,0 +1,123 @@
+{
+  "schema": "drwho.tool_card.v1",
+  "card_status": "calibrated",
+  "tool_id": "TOOL-0003",
+  "measures": "聚合标量的派生重算与稳健性（纯数值，不做任何因果识别、不做口径判断）：ratio(a,b)=a/b（b=0→null）；growth(prev,next)=next/prev−1（prev=0→null）；impliedGap(total,channels)=total−Σchannels 及其 share；littleQueueStock(λ,W)=λW；allPayDissipation(N,e)=N·e；expectedValue(p,prize,cost)=p·prize−cost；breakevenProbability(cost,prize)=cost/prize（EV=0 的临界 p*）；spearman（平均秩处理并列）与 kendallTau（τ-a）；mulberry32 + dirichlet(seed,α)（确定性归一化 Gamma）；compileIndex（编制化指数 num/den，A7 公式）与 thresholdAudit（正文 1/0.5 vs 代码 1.5/0.9 两套阈值）；weightPerturbation（Dirichlet 权重扰动下的 τ 分布 / top-K 稳定率 / 行对翻转率 / focusPairs 翻转率）。",
+  "level": "C_inference",
+  "level_rationale": "ratio/growth/impliedGap/littleQueueStock/allPayDissipation/expectedValue/breakevenProbability 只是算术，单独看属 B_reencoding；但同一文件还输出 spearman/kendallTau（秩相关）、weightPerturbation 的 τ 分布与 top-K 稳定率、以及按阈值分类的职业等级——这些输出在语义上是**推断**（「排序在多稳」「谁升值」「EV 临界点在哪里」），会被下游直接当成结论使用，因此按最高档位记 C_inference。下游不得把 C_inference 输出写成事实陈述：τ 的均值/分位只是「给定 Dirichlet 先验下排序的稳定性」，不是权重的后验，更不是因果效应。",
+  "inputs": [
+    "纯数值参数：ratio(a,b) / growth(prev,next) / impliedGap(total, channels[]) / littleQueueStock(arrivals, meanWait) / allPayDissipation(n, perCapitaEffort) / expectedValue(p, prize, cost) / breakevenProbability(cost, prize)。所有参数必须已锚定（来自 sources/ 或 brief 的公开聚合数），且**同单位**——本工具不做单位换算。",
+    "秩相关输入：spearman(xs[], ys[]) / kendallTau(xs[], ys[])，两个等长有限实数数组，n≥2（n<2 抛 RangeError）；并列允许，Spearman 用平均秩、Kendall 用 τ-a。",
+    "PRNG/Dirichlet：mulberry32(seed)（整数 seed，按 32 位无符号解释，负数回绕）；dirichlet(seed, alphas[])，alphas 全 > 0。",
+    "编制化指数：compileIndex(row, weights?)，row 为 {G,V,B,P,C,K,T}（**键名大写且大小写敏感**，缺省键按 0）；weights 缺省取 DEFAULT_WEIGHTS={B:3,P:2.5,K:2.5,T:2,V:1.5,C:2,G:3,offset:0.5}。",
+    "阈值审计：thresholdAudit(rows[], thresholdsA?, thresholdsB?)，thresholds 为 {up,down} 或 [up,down]，需 up>down。",
+    "权重扰动：weightPerturbation({rows, baseWeights?, draws?=10000, alphaScale?=1, seed?=20261122, topK?=10, focusPairs?=[]})；rows 每条需**唯一 id**（或 name），至少 2 行 den≠0。",
+    "CLI：node tools/sandbox/tool-0003.mjs --selftest；node tools/sandbox/tool-0003.mjs --in <input.json> [--out <result.json>]；输入为 [{op,args},...] 或 {items:[...]}。",
+    "运行环境：Node ≥18 ESM，零第三方依赖，无网络、无文件访问（CLI 只读 --in、只写 --out）。"
+  ],
+  "outputs": [
+    "标量或对象：ratio/growth → number|null；impliedGap → {total, absorbed, gap, gapShare}；littleQueueStock/allPayDissipation/expectedValue → number；breakevenProbability → number|null。",
+    "秩相关：spearman/kendallTau → number|null（常数序列 Spearman 为 null、Kendall 为 0）。",
+    "compileIndex → {num, den, index}（den=0 → index=null）。",
+    "thresholdAudit → {countA, countB, disagreementCount, categoriesA, categoriesB, thresholdsA, thresholdsB, rows[]}，rows 按 id 字典序排序。",
+    "weightPerturbation → {rows, excluded, draws, seed, alphaScale, topK, tauMean, tauP05, tauP50, tauMin, tauMax, topStability, pairFlipRate, pairFlipDrawRate, baseTopK, baseTopKSet, perRow[], focusPairs[]}；perRow 含 baseIndex/baseRank/topKRate/meanRank/meanAbsRankShift/rankP05/rankP95。",
+    "CLI --out：canonical JSON（键递归排序、非有限数写 null），schema=drwho.tool0003.result.v1，results[] 逐项含 {op, ok, value|error}。",
+    "--selftest：逐条 PASS/FAIL + 汇总，38/38 PASS 时 exit 0（本校准实测）。"
+  ],
+  "validity_domain": {
+    "description": "只做**聚合标量的派生重算**：调用者已经给出同单位、已锚定（来自 sources/ 或明确标注的公开数）的输入数字，本工具把它们重编码为比值、增速、缺口、存量、耗散、期望值与秩相关/排序稳定性。**不做因果识别**：任何输出都不是「X 导致 Y」的证据，τ/topStability/翻转率只描述「在给定公式与给定 Dirichlet 先验下排序有多稳」，expectedValue 只是 p·prize−cost 的算术、不含机会成本与风险偏好。**输入必须已锚定**：口径、单位、分母、定义漂移与可比性由上游（MapKeeper/Abducer/Experimenter）逐条核对；本工具只认调用者给的数字，无法发现 74→114 与 98→97 之间的口径切换，也无法发现「过审 vs 参考 vs 网报」的分母不同。**不适用范围**：需要统计推断（CI/p 值/显著性）、需要因果设计、需要单位换算、需要从原文抽取数字、需要判断权重公式是否「正确」的场景，都不在本工具域内。",
+    "universe": "P3 campaign 的 67 职业编制化表（A7/C7）、国考竞争比序列（C1/C2）、土地出让金与财政科目（C4）、队列存量与租金耗散（C5/C9）、个体期望值（C6）、阈值审计（A7 两套判据）。校准只覆盖合成行表与 brief §4 的公开聚合标量；不覆盖真实 67 行表（其权重本身无出处，属「权重公式不可识别」失效模式）。",
+    "period": "synthetic-only (no research data overlap)",
+    "min_coverage": 1
+  },
+  "known_failure_modes": [
+    "字段名大小写敏感 + 未知键静默当 0（最高危）：compileIndex 只认大写 G/V/B/P/C/K/T；写成小写 g/v/b/p 或拼错 offset 时，该列被当 0 而不报错，index 仍返回一个「看起来合法」的数。校准实测 compileIndex({g:1,v:1,b:1,p:1,c:1,k:1,t:1}) 返回 num=0、den=0.5、index=0。上游必须先做字段 schema 校验，不得靠工具兜底。",
+    "子集缩放会翻转排序（整向量缩放才不变）：index(row, s·w) 对整个权重向量同比例缩放不变、排名也不变；但只缩放**子集**（例如只把 B 权重 ×10、只把 offset ×0.01）会真实改变排序。校准 G2 组在 27 行合成表上实测：B×10 翻转大量行对顺序。这不是 bug，是公式的必然；不得把「子集缩放」当蜕变关系，也不得据此宣称「权重不重要」。",
+    "τ-a 与 τ-b 不可混用：本工具的 kendallTau 是 τ-a —— 并列（x 或 y 相等）的配对既不计同序也不计反序，但**占分母** n(n−1)/2。scipy 的 kendalltau 默认是 τ-b（分母扣除并列），因此有并列时本工具的值与 scipy 不同。引用 τ 时必须写明是 τ-a。全并列时本工具给 0（不是 null）。",
+    "Dirichlet 跨引擎不可字节复算：mulberry32 用 Math.imul 与位运算、跨引擎确定；但 Gamma 抽样依赖 Math.log/exp/cos/sqrt（引擎实现），Math.cos 在不同 V8/JSC/SpiderMonkey 上末位可能不同，于是 dirichlet/weightPerturbation 的浮点输出不能跨引擎做字节哈希比对。跨环境复算应比对数值（相对误差）与 summary，不要比对 canonical JSON 的文本哈希。",
+    "weightPerturbation 需要唯一 id：并列打破按 id 字典序，输出对行置换逐字节不变——但前提是每行有唯一且稳定的 id/name。若 rows 缺 id，rowId 退化为 `row-<下标>`，置换行数组就等于换身份，输出会变（校准 G3 已复现该反例）。重复 id 直接抛 TypeError（不静默合并）。",
+    "pairFlipRate 与 pairFlipDrawRate 语义不同（易互换）：pairFlipRate = 总翻转行对数 /(draws × C(n,2))，是「每次抽样中平均有多少比例的行对翻转」；pairFlipDrawRate = 至少翻转一对的抽样数 / draws，是「抽样中发生翻转的比例」。二者分母差 C(n,2) 倍。引用时必须连公式一起引用，否则会把「几乎每次抽样都翻转」误读成「只有很小比例翻转」或反之。",
+    "边界严格性（null / 0 / 抛错三者不可混）：ratio(x,0)=null、growth(0,x)=null、breakevenProbability(x,0)=null、compileIndex den=0→index=null；growth(x,0)=−1 是合法值不是 null；kendallTau 全并列=0 不是 null；spearman 常数序列=null；n<2 抛 RangeError。下游不得把 null 当 0（会伪造「缺口为 0」）或当 Infinity。",
+    "--in 部分失败仍落盘：CLI 在任一 op 失败时整体 exit 1，但仍会把含 `{op, ok:false, error}` 的完整结果写到 --out。只看退出码会丢掉全部结果，只看 out 文件会把失败项当成功；必须逐项读 results[].ok。",
+    "CLI 错误行回显路径：--in 读取失败时 stdout 的 error 行原样回显调用者传入的路径（绝对路径也会原样出现）。把 stdout 落盘成工件会把本机路径带进去（与 D-0001 意图冲突）；调用应使用工作区相对路径，落盘前过滤。",
+    "自检文件编码 UTF-16 风险：--selftest stdout 含中文与 ·/−/→ 等字符。用 Windows PowerShell 5.1 的 `>` 重定向或默认 UTF-16 写入捕获，会得到 UTF-16LE+BOM 文件，按 UTF-8 读取/哈希的复算全部失败（本次捕获为 UTF-8 无 BOM、LF，属正确做法）。复算必须显式写 UTF-8 无 BOM。",
+    "浮点逐位相等不可作为跨实现判据：Spearman 在含并列时，本实现（两遍中心化累加）与独立实现（整数精确公式）可能差 1 ulp（校准实测 max|Δ|≈1.1e-16）。「精确相等」应理解为数学等值 ≤1e-12；只有整数计数（Kendall 的 C/D、num/den 的可精确表示值）才应逐位比对。",
+    "期望值模型的外部选项未观测：expectedValue 与 breakevenProbability 只是 p·prize−cost 与 cost/prize 的算术，不含机会成本、风险偏好、非货币稳定性、备考失败的时间价值；把 EV<0 读成「考生不理性」是跨出工具域的推断。",
+    "权重公式不可识别：compileIndex 的默认权重（3/2.5/2.5/2/1.5/2/3/0.5）没有任何出处与校准，offset=0.5 是消零常数不是模型项（G=V=C=0 时把 num/0 变成 num/0.5，B=P=K=T=1 时恰好给 20）。weightPerturbation 的 alphaScale 是建模选择不是数据；扰动结果只描述「给定先验下排序的稳定性」，不能反过来当权重的后验。",
+    "单位不一致与量级：工具不做单位换算，所有输入必须同单位。把「万人」与「人」混输会让 ratio/growth/impliedGap 全部错位却不报错；把「亿元」与「元」混输会让 allPayDissipation 差 1e8 倍。",
+    "定义漂移 / 分母切换不被检测：ratio/growth 只认调用者给的两个数。2027 国考的 97:1 是「过审/招录」，2026 的 74:1 是「参考/招录」，同一图里换口径工具无法察觉；它只能忠实算出你喂给它的那个比值。",
+    "小 n 秩相关不稳定：n<2 返回 null/抛错；n 很小时 τ 与 Spearman 的分辨率很低（n=3 时 τ 只能取 −1、−1/3、1/3、1），且没有 CI。不得据小 n 的 τ=1 宣称「排序稳定」。",
+    "阈值审计只复算不裁决：thresholdAudit 同时给出正文阈值 (>1 升值 / 0.5~1 稳定 / <0.5 压缩) 与代码阈值 (>=1.5 升值 / <=0.9 压缩) 下的分类与不一致行数，但**不判断哪套阈值对**。两套阈值会给出不同的「升值职业数」，这是 A7 的定义裂缝，不是本工具的 bug。"
+  ],
+  "calibration": {
+    "known_answer_tests": 20,
+    "metamorphic": "pass",
+    "cross_tool": "pass",
+    "known_answer_command": "node tools/calibration/TOOL-0003-calibrate.mjs",
+    "known_answer_summary": "Calibrator 三关（合成数据，无研究数据重叠）：已知答案 20/20 PASS；蜕变 7/7 组 PASS（29 项检查）；独立比对 80/80 PASS，max_rel_error=1.110e-16，Kendall 精确相等 8/8。主实现自带 --selftest：38/38 PASS，exit 0。",
+    "known_answer_cases": [
+      "KA-01: ratio(345, 3.57)：2027 国考 过审 345 万 / 招录 3.57 万 = 11500/119 = 96.638655…",
+      "KA-02: ratio(283.1, 3.81)：2026 国考 参考 283.1 万 / 招录 3.81 万 = 74.304461…",
+      "KA-03: ratio(341.6, 3.97)：2025 国考 过审 341.6 万 / 招录 3.97 万 = 86.045340…",
+      "KA-04: growth(87051, 41518) = (41518−87051)/87051 = −45533/87051 = −0.523061194…（坑：不是 −0.5227，也不是 +1.096705）",
+      "KA-05: growth(34436, 9778)：2021H1→2026H1 土地出让金 = (9778−34436)/34436 = −0.716052…",
+      "KA-06: growth(3.81, 3.57) = (3.57−3.81)/3.81 = −0.24/3.81 = −8/127 = −0.062992…",
+      "KA-07: ratio(97, 98) = 0.989795…（2027 对 2026 官方竞争比之比；<1 即四年来首次下降）",
+      "KA-08: impliedGap(1270, [120,80,45,20])：absorbed=Σ=265、gap=1270−265=1005、share=1005/1270=201/254=0.791338…",
+      "KA-09: littleQueueStock(474, 1.5) = L=λW = 474×1.5 = 711（万人·年）",
+      "KA-10: allPayDissipation(3.43e6, 6000) = 3.43e6×6000 = 2.058e10 元（全付拍卖耗散 D=N·e）",
+      "KA-11: expectedValue(0.25, 800000, 50000) = 0.25×800000−50000 = 150000",
+      "KA-12: expectedValue(1/97, 900000, 18000) = 900000/97−18000 = −8721.649484…（p=1/97 取自官方竞争比）",
+      "KA-13: breakevenProbability(20000, 500000) = cost/prize = 0.04（EV=0 的临界成功率）",
+      "KA-14: breakevenProbability(9000, 1) = 9000",
+      "KA-15: kendallTau([1..5],[2,1,4,5,3])：10 对中 C=7、D=3 → τ-a = 4/10 = 0.4",
+      "KA-16: kendallTau([2,2,1,3],[1,2,3,4])：一对 x 并列（不计 C/D 但占分母）→ C=3、D=2 → τ-a = 1/6",
+      "KA-17: spearman([1,2,3,4],[2,1,4,3])：Σd²=4 → 1−6·4/(4·15) = 0.6",
+      "KA-18: spearman([2,2,1,3],[1,2,3,4])：平均秩 rx=[2.5,2.5,1,4] → 1.5/√22.5 = 1/√10 = 0.31622776601683794",
+      "KA-19: compileIndex({G:2,V:2,B:3,P:1,C:1,K:2,T:1})：num=3·3+2.5·1+2.5·2+2·1=18.5；den=3·2+1.5·2+2·1+0.5=11.5 → 37/23=1.608695…",
+      "KA-20: compileIndex(G=V=C=0, B=P=K=T=1)：num=3+2.5+2.5+2=10、den=0+0+0+0.5=0.5 → 20（消零常数兜底，最大值）"
+    ],
+    "metamorphic_cases": [
+      "G1: index(row, s·w) = index(row, w) 且排名不变（s>0 对整个权重向量同比例缩放）",
+      "G2: 只缩放权重子集时排名**必然可能**翻转——这是已知失效模式，必须被观测到（若观测不到说明替身表太退化）",
+      "G3: 行置换不改变逐行 index、排名、thresholdAudit 与 weightPerturbation 的输出（输出按 id 字典序打破并列）",
+      "G4: 严格单调递增变换保持排名；无并列时 spearman/kendall=+1、严格单调递减时=−1；有并列时 τ-a 不变但 <1",
+      "G5: 并列取平均秩；秩和恒等；自身相关=1；保并列的严格单调重标注不改变 Spearman",
+      "G6: 同一引擎 + 同一 seed 下，dirichlet / weightPerturbation / mulberry32 逐字节确定（跨引擎另说）",
+      "G7: 阈值越严格「升值」计数越少；分类互斥且穷尽；等号落在 stable 区间"
+    ],
+    "cross_tool_summary": "60 组 seeded 随机（splitmix32 seed=0x5EED2026，每个函数域 6 组）+ 10 组边界（0 分母、并列、单元素、全相等、den=0、prize=0）+ 10 组确定性算子（mulberry32/dirichlet/thresholdAudit/weightPerturbation）；max_rel_error=1.110e-16，max_abs_error=1.110e-16，数值样本 815 个（其中精确相等 813 个）。",
+    "calibration_report": "tools/calibration/TOOL-0003-report.json",
+    "calibration_report_sha256": "sha256:77266dde8cc4f2bff84e1cf178095dfe7194a5649da713553dc10f55266691a8",
+    "independent_implementation": "tools/calibration/TOOL-0003-independent.mjs",
+    "independent_implementation_sha256": "sha256:0f8088aed0ff6d8a03ee539cd3de21dca5bf9b409b4f7c51624e28f6a4536061",
+    "tool_artifact_sha256": "sha256:a95e936c75f1e2ebc76f6c573896a867636799c135ec35a072baae1bb3b6bb77",
+    "selftest_stdout_capture": "tools/calibration/tool-0003-selftest.txt",
+    "selftest_stdout_capture_sha256": "sha256:9b54da5fa059f82d7350c5661f254e124b5619c770712ab13e7351ee3583b839"
+  },
+  "calibrated_at": "2026-11-22T23:48:14+08:00",
+  "calibration_period": "校准期：2026-11-22/23（合成数据 + brief §4 公开聚合标量）；与 research data 无重叠（未读取 sources/、evidence/、probes/）。 validity_domain.period=synthetic-only 指输入性质；本字段是校准发生的时间窗，二者不相等是刻意的。",
+  "version": "0.1.0",
+  "artifact": {
+    "path": "tools/sandbox/tool-0003.mjs",
+    "sha256": "sha256:a95e936c75f1e2ebc76f6c573896a867636799c135ec35a072baae1bb3b6bb77",
+    "selftest": "38/38 PASS",
+    "selftest_exit_code": 0,
+    "language": "node ESM (>=18), zero third-party dependency, no network",
+    "file_bytes": 44683,
+    "determinism_check": "同一输入在同一 Node/V8 构建下逐字节确定（dirichlet/weightPerturbation 同 seed 两次 canonical JSON 相等，校准 G6/D 组实测）；跨引擎只保证数值一致（Gamma 抽样依赖 Math.log/exp/cos）。"
+  },
+  "provenance": {
+    "builder": "Toolsmith",
+    "builder_detail": "DSH subagent Toolsmith（写作用域 tools/sandbox/；T-0049）",
+    "verifier": "Calibrator",
+    "verifier_detail": "DSH subagent Calibrator（写作用域 tools/calibration/；T-0050）；三关：已知答案（手算精确有理数）/ 蜕变（7 组）/ 独立双算法（不 import 主实现）。模型同质化降级 D-0002 依然成立：本验证的独立性来自全新上下文 + 独立重写的代码，不来自不同模型。",
+    "rule": "本卡不改建造者代码；若发现主实现 bug，只写报告并回报 Lead。",
+    "calibration_report": "tools/calibration/TOOL-0003-report.json",
+    "calibration_report_sha256": "sha256:77266dde8cc4f2bff84e1cf178095dfe7194a5649da713553dc10f55266691a8"
+  },
+  "registration": {
+    "registry_status": "pending_registration_by_lead",
+    "note": "本卡由 Calibrator 出具，Lead 用 node scripts/registry.mjs register tools/calibration/TOOL-0003-card.json 登记；登记后回绑 tool_artifact_sha256。Calibrator 不得运行 register（会写 tools/cards/，越出 tools/calibration/ 写作用域）。"
+  }
+}

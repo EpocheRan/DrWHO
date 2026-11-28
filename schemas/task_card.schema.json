@@ -10,13 +10,14 @@
     "summary": { "type": "string" },
     "notes": { "type": "string" },
     "result": { "type": "object" },
+    "campaign_id": { "type": "string" },
     "type": {
       "type": "string",
       "enum": ["noise-test", "map", "abduce", "experiment", "tool", "redteam", "eval", "write", "audit"]
     },
     "owner_role": {
       "type": "string",
-      "enum": ["Lead", "Builder", "MapKeeper", "Abducer", "Experimenter", "Skeptic", "Reader", "Toolsmith", "Calibrator", "Scout", "Auditor"]
+      "enum": ["Lead", "Builder", "MapKeeper", "Abducer", "Experimenter", "Skeptic", "Reader", "Toolsmith", "Calibrator", "Scout", "PreFreezeAuditor", "Auditor"]
     },
     "state": { "type": "string", "enum": ["pending", "in_progress", "blocked", "done"] },
     "input_artifacts": {
@@ -42,6 +43,16 @@
     },
     "blocked_by": { "type": "array", "items": { "type": "string" } },
     "write_scopes": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+    "model_route": {
+      "type": "object",
+      "required": ["provider", "model"],
+      "properties": {
+        "provider": { "type": "string", "minLength": 1 },
+        "model": { "type": "string", "minLength": 1 },
+        "reasoning_effort": { "type": ["string", "null"] },
+        "context": { "type": "string", "enum": ["fresh-subagent", "subagent_fork", "root-session", "script"] }
+      }
+    },
     "budget": {
       "type": "object",
       "properties": {

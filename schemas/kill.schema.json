@@ -1,46 +1,65 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "drwho.kill.v1",
-  "title": "DrWHO red-team kill attempt（红队击杀报告）",
+  "$id": "drwho.kill.v5",
+  "title": "DrWHO red-team kill attempt（v1–v5 兼容；v5 = 源内模块漏挖审计 + 回读校验）",
   "type": "object",
   "required": ["kill_id", "target", "verdict", "findings"],
   "properties": {
     "schema": { "type": "string" },
     "schema_version": { "type": "integer", "minimum": 1 },
     "kill_id": { "type": "string", "pattern": "^K-[0-9]{4}$" },
+    "campaign_id": { "type": "string" },
+    "domain_id": { "type": "string" },
     "target": { "type": "string", "minLength": 1 },
     "verdict": { "type": "string", "enum": ["kill", "survive"] },
     "findings": { "type": "array", "items": { "type": "object" } },
     "attacks": { "type": "array", "items": { "type": "object" } },
-    "kill_rate": { "type": "object" },
+    "kill_rate": {
+      "type": "object",
+      "properties": {
+        "hypotheses_killed": { "type": "integer", "minimum": 0 },
+        "testable_hypotheses_total": { "type": "integer", "minimum": 0 },
+        "testable_hypothesis_ids": { "type": "array", "items": { "type": "string" } },
+        "excluded_untestable_ids": { "type": "array", "items": { "type": "string" } },
+        "rate": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
     "recomputed": { "type": "object" },
+    "recompute_result_path": { "type": "string" },
     "hypothesis_verdicts": { "type": "object" },
     "open_questions": { "type": "array", "items": { "type": "string" } },
     "script_hash": { "type": "string" },
     "result_hash": { "type": "string" },
-    "checks": {
-      "type": "object",
-      "required": ["artifact", "placebo", "icm", "direction"],
-      "description": "蓝图 08 章第 6 步的四道必检项；schema_version >= 3 时另需 omission",
-      "properties": {
-        "artifact": { "type": "object" },
-        "placebo": { "type": "object" },
-        "icm": { "type": "object" },
-        "direction": { "type": "object" },
-        "omission": { "type": "object" }
-      }
-    }
+    "checks": { "type": "object" },
+    "model_route": { "type": "object" }
   },
   "allOf": [
     {
       "if": { "properties": { "schema_version": { "const": 2 } }, "required": ["schema_version"] },
-      "then": { "required": ["checks"] }
+      "then": {
+        "required": ["checks"],
+        "properties": { "checks": { "required": ["artifact", "placebo", "icm", "direction"] } }
+      }
     },
     {
       "if": { "properties": { "schema_version": { "const": 3 } }, "required": ["schema_version"] },
       "then": {
         "required": ["checks"],
-        "properties": { "checks": { "required": ["omission"] } }
+        "properties": { "checks": { "required": ["artifact", "placebo", "icm", "direction", "omission"] } }
+      }
+    },
+    {
+      "if": { "properties": { "schema_version": { "const": 4 } }, "required": ["schema_version"] },
+      "then": {
+        "required": ["domain_id", "checks", "kill_rate"],
+        "properties": { "checks": { "required": ["artifact", "omission"] } }
+      }
+    },
+    {
+      "if": { "properties": { "schema_version": { "const": 5 } }, "required": ["schema_version"] },
+      "then": {
+        "required": ["domain_id", "checks", "kill_rate", "recomputed"],
+        "properties": { "checks": { "required": ["artifact", "omission", "intra_source_completeness"] } }
       }
     }
   ]

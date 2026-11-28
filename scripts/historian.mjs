@@ -23,7 +23,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {
-  ROOT, sha256, canonical, rel, readText, inside,
+  ROOT, sha256, canonical, rel, readText, inside, readJsonSafe, validate,
 } from './lib.mjs';
 
 const [command, type, payloadArg] = process.argv.slice(2);
@@ -182,12 +182,183 @@ function verify() {
   process.exit(errors === 0 ? 0 : 1);
 }
 
+/**
+ * freeze-campaign <campaign_id>（v6.3）：
+ * 在 Experimenter 提取任何结局计数之前，一次性锁定本轮的承诺卡、跳跃池、
+ * 判别矩阵（含 operational_grouping_spec 分组字典）与全部入围假说，
+ * 签发 judge/freeze-tickets/<campaign_id>.json 并写入链上 campaign-freeze 事件。
+ *
+ * 票据本身只记录「路径 + 字节哈希」；链上事件提供 freeze_seq / freeze_at。
+ * 票据作为 payload 被 v2 事件签名锚定，之后任何改动都会使 payload_hash 失配。
+ */
+function freezeCampaign() {
+  const campId = type;
+  if (!campId) {
+    console.error('usage: node scripts/historian.mjs freeze-campaign <campaign_id>');
+    process.exit(2);
+  }
+  const boardPath = path.join(ROOT, 'team', 'board.json');
+  const board = JSON.parse(readText(boardPath));
+  if (board.campaign_id !== campId) {
+    console.error(`refused: team/board.json campaign_id (${board.campaign_id}) != ${campId}`);
+    process.exit(2);
+  }
+  const findForCampaign = (dir, pred) => {
+    const hits = [];
+    if (!fs.existsSync(dir)) return hits;
+    for (const e of fs.readdirSync(dir)) {
+      const p = path.join(dir, e);
+      if (!fs.statSync(p).isFile() || !e.endsWith('.json')) continue;
+      let j = null;
+      try { j = JSON.parse(readText(p)); } catch { continue; }
+      if (pred(j)) hits.push({ path: rel(p), hash: sha256(readText(p)), doc: j });
+    }
+    return hits;
+  };
+  const commitments = findForCampaign(path.join(ROOT, 'ledger', 'commitments'), (d) => d.campaign_id === campId);
+  const jumps = findForCampaign(path.join(ROOT, 'ledger', 'jumps'), (d) => d.campaign_id === campId);
+  const matrices = findForCampaign(path.join(ROOT, 'hypotheses', 'matrices'), (d) => d.campaign_id === campId);
+  const hyps = findForCampaign(path.join(ROOT, 'hypotheses'), (d) => d.campaign_id === campId && /^H-[0-9]{4}$/.test(String(d.hypothesis_id || '')));
+
+  if (commitments.length !== 1 || jumps.length !== 1 || matrices.length !== 1 || hyps.length < 2) {
+    console.error(`refused: freeze-campaign requires exactly 1 commitment (${commitments.length}), 1 jump portfolio (${jumps.length}), 1 matrix (${matrices.length}), and >=2 hypotheses (${hyps.length}) for ${campId}`);
+    process.exit(2);
+  }
+  if (commitments[0].doc.schema_version !== 2) {
+    console.error('refused: the bound commitment is not schema_version 2 — freeze-campaign is a v6.3 gate');
+    process.exit(2);
+  }
+  const matrixDoc = matrices[0].doc;
+  if (!matrixDoc.operational_grouping_spec) {
+    console.error('refused: the bound discrimination matrix has no operational_grouping_spec — grouping must be frozen before outcome extraction');
+    process.exit(2);
+  }
+  const spaceRef = commitments[0].doc.space_ref;
+  const jumpRef = commitments[0].doc.jump_ref;
+  if (!spaceRef || !fs.existsSync(path.join(ROOT, 'map', 'spaces', `${spaceRef}.json`))) {
+    console.error(`refused: commitment.space_ref ${spaceRef} has no map/spaces/${spaceRef}.json`);
+    process.exit(2);
+  }
+  if (!jumpRef || jumps[0].doc.jump_id !== jumpRef) {
+    console.error(`refused: commitment.jump_ref ${jumpRef} != jump portfolio id ${jumps[0].doc.jump_id}`);
+    process.exit(2);
+  }
+
+  const isV64 = Number(matrixDoc.schema_version) >= 3;
+  let pfBinding = null;
+  let reconBinding = null;
+  if (isV64) {
+    const commit = commitments[0].doc;
+    const pfPath = path.join(ROOT, 'judge', 'prefreeze-reviews', `PF-${campId}.json`);
+    const pf = readJsonSafe(pfPath);
+    if (!pf) {
+      console.error(`refused: missing_or_failed_prefreeze_review — v6.4 freeze requires judge/prefreeze-reviews/PF-${campId}.json with verdict ready_to_freeze (V64-06)`);
+      process.exit(2);
+    }
+    const pfSchema = readJsonSafe(path.join(ROOT, 'schemas', 'prefreeze_review.schema.json'));
+    const pfErrors = [];
+    if (pfSchema) validate(pfSchema, pf, rel(pfPath), pfErrors);
+    if (pf.campaign_id !== campId) pfErrors.push(`campaign_id ${pf.campaign_id} != ${campId}`);
+    if (pf.verdict !== 'ready_to_freeze') pfErrors.push(`verdict=${pf.verdict} (need ready_to_freeze)`);
+    for (const [name, state] of Object.entries(pf.checks || {})) if (state !== 'pass') pfErrors.push(`checks.${name}=${state}`);
+    if (pfErrors.length) {
+      console.error(`refused: missing_or_failed_prefreeze_review:\\n  - ${pfErrors.join('\\n  - ')}`);
+      process.exit(2);
+    }
+    const reconFiles = [];
+    const reconDir = path.join(ROOT, 'sources', 'recon');
+    if (fs.existsSync(reconDir)) {
+      for (const e of fs.readdirSync(reconDir)) {
+        if (!/-recon\.json$/.test(e)) continue;
+        const p = path.join(reconDir, e);
+        const doc = readJsonSafe(p);
+        if (doc && doc.campaign_id === campId) reconFiles.push({ path: p, doc, hash: sha256(readText(p)) });
+      }
+    }
+    if (reconFiles.length !== 1) {
+      console.error(`refused: v6.4 freeze requires exactly 1 recon snapshot for ${campId} (got ${reconFiles.length})`);
+      process.exit(2);
+    }
+    const recon = reconFiles[0];
+    const hashes = {
+      recon_sha256: recon.hash,
+      commitment_sha256: commitments[0].hash,
+      matrix_sha256: matrices[0].hash,
+    };
+    for (const [field, actual] of Object.entries(hashes)) {
+      if (pf.checked_hashes[field] !== actual) pfErrors.push(`checked_hashes.${field} != ${actual}`);
+    }
+    for (const h of hyps) {
+      if (!pf.checked_hashes.hypotheses_sha256 || pf.checked_hashes.hypotheses_sha256[h.doc.hypothesis_id] !== h.hash) {
+        pfErrors.push(`checked_hashes.hypotheses_sha256.${h.doc.hypothesis_id} mismatch`);
+      }
+    }
+    if (pfErrors.length) {
+      console.error(`refused: missing_or_failed_prefreeze_review: checked hashes do not match current artifacts — re-run the PreFreezeAuditor:\\n  - ${pfErrors.join('\\n  - ')}`);
+      process.exit(2);
+    }
+    // v6.4 编译锁：数据集集合、臂名、H↔DM 方向。
+    const existsNow = new Set((Array.isArray(matrixDoc.regimes) ? matrixDoc.regimes : [])
+      .filter((r) => r && r.reachability === 'exists_now' && typeof r.dataset_id === 'string').map((r) => r.dataset_id));
+    const targeted = new Set(Array.isArray(commit.targeted_datasets) ? commit.targeted_datasets : []);
+    if (targeted.size === 0) { console.error('refused: v6.4 commitment is missing targeted_datasets (V64-03)'); process.exit(2); }
+    for (const ds of existsNow) if (!targeted.has(ds)) { console.error(`refused: untargeted_dataset_in_matrix ${ds} (V64-03)`); process.exit(2); }
+    for (const ds of targeted) if (!existsNow.has(ds)) { console.error(`refused: targeted_dataset_not_in_matrix ${ds} (V64-03)`); process.exit(2); }
+    const recs = Array.isArray(recon.doc.records) ? recon.doc.records : [];
+    const byId = new Map(recs.map((r) => [r.dataset_id, r]));
+    for (const reg of Array.isArray(matrixDoc.regimes) ? matrixDoc.regimes : []) {
+      const rec = byId.get(reg.dataset_id);
+      if (!rec) continue;
+      const labels = Array.isArray(rec.arm_or_series_labels) ? rec.arm_or_series_labels : [];
+      for (const arm of [reg.exposed_arm, reg.comparator_arm]) {
+        if (arm && !labels.includes(arm)) { console.error(`refused: arm_label_not_in_recon "${arm}" for ${reg.dataset_id} (V64-02)`); process.exit(2); }
+      }
+    }
+    for (const row of Array.isArray(matrixDoc.rows) ? matrixDoc.rows : []) {
+      const h = hyps.find((x) => x.doc.hypothesis_id === row.hypothesis_id);
+      if (!h) { console.error(`refused: matrix row ${row.hypothesis_id} has no frozen hypothesis`); process.exit(2); }
+      const preds = new Map((Array.isArray(h.doc.matrix_predictions) ? h.doc.matrix_predictions : []).map((p) => [p.regime_id, p.expected_order]));
+      for (let i = 0; i < (matrixDoc.regimes || []).length; i++) {
+        const rid = matrixDoc.regimes[i].regime_id;
+        if (preds.get(rid) !== (row.cell_orders || [])[i]) {
+          console.error(`refused: contract_direction_conflict: ${row.hypothesis_id}/${rid} H=${preds.get(rid)} DM=${(row.cell_orders || [])[i]} (V64-01)`);
+          process.exit(2);
+        }
+      }
+    }
+    pfBinding = { path: rel(pfPath), sha256: sha256(readText(pfPath)) };
+    reconBinding = { path: rel(recon.path), sha256: recon.hash };
+  }
+
+  const ticketPath = path.join(ROOT, 'judge', 'freeze-tickets', `${campId}.json`);
+  fs.mkdirSync(path.dirname(ticketPath), { recursive: true });
+  const preTicket = {
+    schema: 'drwho.freeze_ticket.v1',
+    ticket_id: `FT-${campId}`,
+    campaign_id: campId,
+    freeze_policy: isV64 ? 'v6.4' : 'v6.3',
+    issued_by: 'historian.mjs freeze-campaign',
+    ticket_note: '票据只记录路径与字节哈希；链上 campaign-freeze 事件提供 freeze_seq / freeze_at。v6.4 票据额外绑定锁前契约盲审（PF）与全模态探路快照（recon）。',
+    commitment: { path: commitments[0].path, sha256: commitments[0].hash },
+    jump_portfolio: { path: jumps[0].path, sha256: jumps[0].hash },
+    discrimination_matrix: { path: matrices[0].path, sha256: matrices[0].hash },
+    ...(isV64 ? { prefreeze_review: pfBinding, recon_snapshot: reconBinding } : {}),
+    hypotheses: hyps.map((h) => ({ id: h.doc.hypothesis_id, path: h.path, sha256: h.hash })).sort((a, b) => a.id.localeCompare(b.id)),
+  };
+  fs.writeFileSync(ticketPath, JSON.stringify(preTicket, null, 2) + '\n', 'utf8');
+  const ev = appendEvent('campaign-freeze', ticketPath);
+  console.log(`campaign frozen: ${campId} -> ticket=judge/freeze-tickets/${campId}.json`);
+  console.log(`  freeze_seq=${ev.seq} freeze_at=${ev.at}`);
+  console.log(`  bound: ${commitments[0].path}, ${jumps[0].path}, ${matrices[0].path}, ${hyps.length} hypotheses`);
+}
+
 if (command === 'append') append();
 else if (command === 'fail') fail();
 else if (command === 'dryrun') dryrun();
+else if (command === 'freeze-campaign') freezeCampaign();
 else if (command === 'seal') seal();
 else if (command === 'verify') verify();
 else {
-  console.error('usage: node scripts/historian.mjs append <type> <payload.json> | fail <payload.json> | dryrun <probes/P0-XXXX-dryrun.json> | seal | verify');
+  console.error('usage: node scripts/historian.mjs append <type> <payload.json> | fail <payload.json> | dryrun <probes/P0-XXXX-dryrun.json> | freeze-campaign <campaign_id> | seal | verify');
   process.exit(2);
 }
