@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "drwho.construction_space.v1",
+  "title": "DrWHO Domain Construction Space（领域构造空间 / 覆盖防蒸发母表）",
+  "type": "object",
+  "required": ["schema", "space_id", "domain_id", "topic", "axes", "cells", "updated_at"],
+  "properties": {
+    "schema": { "const": "drwho.construction_space.v1" },
+    "space_id": { "type": "string", "pattern": "^SP-[0-9]{4}$" },
+    "domain_id": { "type": "string", "pattern": "^[a-z][a-z0-9_]{2,31}$" },
+    "topic": { "type": "string", "minLength": 4 },
+    "updated_at": { "type": "string", "minLength": 10 },
+    "notes": { "type": "string" },
+    "axes": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "type": "object",
+        "required": ["axis_id", "name", "orthogonality_rationale", "levels"],
+        "properties": {
+          "axis_id": { "type": "string", "minLength": 2 },
+          "name": { "type": "string", "minLength": 2 },
+          "orthogonality_rationale": { "type": "string", "minLength": 8 },
+          "levels": { "type": "array", "minItems": 2, "items": { "type": "string", "minLength": 1 } }
+        }
+      }
+    },
+    "cells": {
+      "type": "array",
+      "minItems": 6,
+      "items": {
+        "type": "object",
+        "required": ["cell_id", "coordinates", "status", "high_value", "summary"],
+        "properties": {
+          "cell_id": { "type": "string", "minLength": 2 },
+          "coordinates": { "type": "object" },
+          "status": {
+            "type": "string",
+            "enum": ["verified", "contested_crack", "blocked_boundary", "unexplored_blank"]
+          },
+          "high_value": { "type": "boolean" },
+          "decision_stake": { "type": "string" },
+          "summary": { "type": "string", "minLength": 6 },
+          "artifact_refs": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    }
+  }
+}

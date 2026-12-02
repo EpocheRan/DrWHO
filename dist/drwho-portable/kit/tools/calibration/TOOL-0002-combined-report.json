@@ -1,0 +1,40 @@
+{
+  "schema": "drwho.tool_calibration.v1",
+  "tool_id": "TOOL-0002",
+  "version": "1.1.1",
+  "generated_at": "2026-11-28T11:15:04.725Z",
+  "synthetic_only": true,
+  "method": "offline fixtures + cached raw responses; base suite and v1.1 addendum aggregated without network",
+  "sources": [
+    {
+      "path": "tools/calibration/TOOL-0002-report.json",
+      "sha256": "sha256:1b6182029bdbe223429f6c4283448fd6837d1a872fe79663d3ca66e673d4819c",
+      "known_answer_pass": 18
+    },
+    {
+      "path": "tools/calibration/TOOL-0002-v11-report.json",
+      "sha256": "sha256:dd00bdd2461749d8e1cad21a858221981112a8e4774297b9f1732049d88f1703",
+      "known_answer_pass": 13
+    }
+  ],
+  "gates": {
+    "known_answer": {
+      "total": 31,
+      "pass": 31
+    },
+    "metamorphic": {
+      "total": 7,
+      "pass": 7
+    },
+    "cross_tool": {
+      "total": 66,
+      "pass": 66
+    }
+  },
+  "summary": {
+    "total": 104,
+    "pass": 104,
+    "all_pass": true
+  },
+  "verdict": "pass"
+}

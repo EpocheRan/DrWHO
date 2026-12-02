@@ -15,7 +15,9 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { loadReleaseManifest, verifyReleaseManifest } from './core/workspace.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SOURCE = path.resolve(HERE, '..');
@@ -93,36 +95,30 @@ const copyTree = (rel, filter = () => true) => {
   return count;
 };
 
-/* ---------- 1. 规则与契约 ---------- */
-if (!copyFile('AGENTS.md')) {
-  console.error('refused: source AGENTS.md not found; run this script from a complete DrWHO kit');
+/* ---------- 1. 单一 release manifest：规则、契约、引擎与工具 ---------- */
+let releaseManifest;
+try {
+  releaseManifest = loadReleaseManifest(SOURCE);
+  const problems = verifyReleaseManifest(SOURCE, releaseManifest);
+  if (problems.length > 0) throw new Error(problems.join('\n  - '));
+} catch (error) {
+  console.error(`refused: source release manifest is not usable:\n  - ${error.message}`);
   process.exit(1);
 }
-const schemaCount = copyTree('schemas', (rel, isDir) => isDir || rel.endsWith('.json'));
-if (schemaCount === 0) {
-  console.error('refused: no schemas/*.json found in source');
-  process.exit(1);
-}
-
-/* ---------- 2. 核心脚本 ---------- */
-const SCRIPT_FILES = ['lib.mjs', 'judge.mjs', 'historian.mjs', 'registry.mjs', 'predictions.mjs', 'test-judge.mjs', 'init-workspace.mjs', 'tool-card-verify.mjs'];
-for (const f of SCRIPT_FILES) {
-  if (!copyFile(path.join('scripts', f))) {
-    console.error(`refused: missing scripts/${f} in source`);
+for (const entry of releaseManifest.files) {
+  if (!copyFile(entry.path)) {
+    console.error(`refused: release manifest lists missing source file ${entry.path}`);
     process.exit(1);
   }
 }
-
-/* ---------- 2b. 内置领域透镜（v6.2：学科方言不下沉到内核） ---------- */
-const lensCount = copyTree('domains', (rel, isDir) => isDir || rel.endsWith('.json'));
-if (lensCount === 0) {
-  console.error('refused: no domains/*.json found in source (v6.2 needs at least the four built-in lenses)');
+if (!copyFile('release/manifest.json')) {
+  console.error('refused: source release/manifest.json missing');
   process.exit(1);
 }
 
 /* ---------- 3. 目录树（空目录用 .gitkeep 保形） ---------- */
 const DIRS = [
-  'audit', 'docs', 'domains', 'evidence', 'failures', 'history', 'hypotheses', 'inferences', 'judge', 'judge/freeze-tickets', 'judge/prefreeze-reviews', 'kills',
+  'audit', 'campaign', 'docs', 'domains', 'evidence', 'failures', 'history', 'hypotheses', 'inferences', 'judge', 'judge/freeze-tickets', 'judge/prefreeze-reviews', 'kills',
   'hypotheses/drafts', 'hypotheses/matrices',
   'ledger/commitments', 'ledger/debts', 'ledger/jumps', 'ledger/predictions',
   'map/boundaries', 'map/bridges', 'map/cracks', 'map/external', 'map/fingerprints', 'map/spaces',
@@ -136,15 +132,12 @@ for (const d of DIRS) {
   if (fs.readdirSync(p).length === 0) writeText(path.join(d, '.gitkeep'), '');
 }
 
-/* ---------- 4. 仓库卫生文件 ---------- */
-if (!copyFile('.gitignore')) {
-  writeText('.gitignore', 'node_modules/\njudge/report.json\njudge/report.*.json\njudge/negative-tests.json\n*.log\n!kills/**/*.log\n*.tmp\n*.bak\nThumbs.db\n.DS_Store\n');
-}
-if (!copyFile('.gitattributes')) {
-  writeText('.gitattributes', '# 历史链按文件字节哈希，禁止换行归一化\n* -text\n');
-}
-if (!copyTree('docs', (rel, isDir) => isDir || rel.endsWith('.html'))) {
-  ensureDir('docs');
+/* ---------- 4. 仓库卫生文件由 release manifest 复制；此处只兜底检查 ---------- */
+for (const rel of ['.gitignore', '.gitattributes']) {
+  if (!fs.existsSync(path.join(TARGET, rel))) {
+    console.error(`refused: release manifest did not install ${rel}`);
+    process.exit(1);
+  }
 }
 
 /* ---------- 5. 团队与账本初始态 ---------- */
@@ -181,7 +174,7 @@ writeJson('team/manifest.json', {
 });
 
 writeJson('team/board.json', {
-  schema: 'drwho.board.v1',
+  schema: 'drwho.board.v2',
   campaign_id: 'idle',
   goal_id: 'goal-idle',
   tasks: [],
@@ -192,45 +185,44 @@ writeJson('team/board.json', {
   closed_debts: [],
   next_task: null,
   requires_scout: false,
+  declared: {
+    campaign_id: 'idle',
+    goal_id: 'goal-idle',
+    policy: null,
+    domain_id: null,
+    sponsor_approvals: [],
+  },
+  derived: {
+    source: 'ledger/debts + team/tasks + history settlements',
+    generated_by: 'scripts/board.mjs reconcile',
+  },
 });
-copyFile(path.join('team', 'conventions.md'));
-
-writeJson('tools/registry.json', { schema: 'drwho.tool_registry.v1', tools: [] });
-
-/* ---------- 6. 创世历史链 ---------- */
+/* ---------- 6. 创世历史链与工作区身份 ---------- */
+const workspaceId = 'ws-' + crypto.randomUUID();
 writeText('history/events.jsonl', '');
+writeJson('history/WORKSPACE.json', {
+  schema: 'drwho.workspace_identity.v1',
+  workspace_id: workspaceId,
+  engine_commit: releaseManifest.engine_commit,
+  engine_version: releaseManifest.engine_version,
+  created_at: new Date().toISOString(),
+});
 writeJson('history/HEAD.json', {
-  schema: 'drwho_history_head.v1',
+  schema: 'drwho.history_head.v1',
+  workspace_id: workspaceId,
   count: 0,
   head_hash: 'GENESIS',
   at: new Date().toISOString(),
 });
 
-/* ---------- 7. 可选：核心工具（已过三关） ---------- */
+/* ---------- 7. 核心工具注册由 manifest 中已复制的 registry 决定 ---------- */
 let coreTools = [];
+const sourceRegistry = JSON.parse(fs.readFileSync(path.join(SOURCE, 'tools', 'registry.json'), 'utf8'));
 if (withCoreTools) {
-  copyTree('tools/sandbox', (rel) => {
-    if (rel.split(path.sep).includes('cache')) return false;
-    return /^tools[\\/]sandbox[\\/](tool-000[1-4]\.mjs|fixtures[\\/].*)$/.test(rel);
-  });
-  copyTree('tools/calibration', (rel) => !rel.split(path.sep).includes('cache'));
-  const cards = [];
-  for (const id of ['TOOL-0001', 'TOOL-0002', 'TOOL-0003', 'TOOL-0004']) {
-    const candidates = [
-      path.join(SOURCE, 'tools', 'cards', `${id}.json`),
-      path.join(SOURCE, 'tools', 'calibration', `${id}-card.json`),
-    ];
-    const cardPath = candidates.find((p) => fs.existsSync(p));
-    if (!cardPath) {
-      console.error(`refused: --with-core-tools needs a card for ${id} (tools/cards or tools/calibration)`);
-      process.exit(1);
-    }
-    const card = JSON.parse(fs.readFileSync(cardPath, 'utf8'));
-    writeJson(path.join('tools', 'cards', `${id}.json`), card);
-    cards.push(id);
-  }
-  writeJson('tools/registry.json', { schema: 'drwho.tool_registry.v1', tools: cards });
-  coreTools = cards;
+  coreTools = Array.isArray(sourceRegistry.tools) ? sourceRegistry.tools : [];
+  writeJson('tools/registry.json', { schema: 'drwho.tool_registry.v1', tools: coreTools });
+} else {
+  writeJson('tools/registry.json', { schema: 'drwho.tool_registry.v1', tools: [] });
 }
 
 /* ---------- 8. 使用说明 ---------- */

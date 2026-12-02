@@ -1,0 +1,46 @@
+{
+  "schema": "drwho.domain_lens.v1",
+  "domain_id": "clinical_rct",
+  "name": "临床试验与流行病学证据透镜",
+  "description": "把 v6.1 内核里硬编码的临床试验库与 2×2 稀疏判据收归到本透镜：一级源是登记库与 PubMed 系，卫生门是稀疏降权，红队必检安慰剂/盲法与暴露匹配。因果天花板 L3（随机化干预）。",
+  "causal_ceiling": "L3_intervention",
+  "required_hypothesis_slots": [
+    "exposure_and_route",
+    "comparator_and_blinding",
+    "biological_pathway",
+    "endpoint_window"
+  ],
+  "scout_policy": {
+    "min_libraries": 2,
+    "required_libraries": ["clinicaltrials.gov", "europepmc"],
+    "library_aliases": {
+      "europepmc": ["pubmed", "pmc", "pubmed/pmc"],
+      "clinicaltrials.gov": ["clinicaltrials.gov"]
+    },
+    "require_snowballing": true
+  },
+  "evidence_hygiene": {
+    "mode": "clinical_2x2",
+    "min_arm_n": 20,
+    "max_ci_ratio": 10
+  },
+  "required_kill_checks": ["placebo_and_blinding", "exposure_matching", "intra_source_completeness"],
+  "rule_pack": [
+    {
+      "id": "clinical.sparse_2x2",
+      "version": 1,
+      "params": { "min_arm_n": 20, "max_ci_ratio": 10 }
+    },
+    { "id": "clinical.recon_full_modal", "version": 1, "params": {} },
+    { "id": "clinical.prefreeze_checks", "version": 1, "params": {} },
+    {
+      "id": "clinical.source_term_coverage",
+      "version": 1,
+      "params": {
+        "organ_terms": ["gastro", "respir", "oropharyn"],
+        "max_terms_without_filter": 40
+      }
+    },
+    { "id": "clinical.intra_source_completeness", "version": 1, "params": {} }
+  ]
+}

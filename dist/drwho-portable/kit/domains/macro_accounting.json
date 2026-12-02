@@ -1,0 +1,32 @@
+{
+  "schema": "drwho.domain_lens.v1",
+  "domain_id": "macro_accounting",
+  "name": "宏观经济、财政与劳动力会计透镜",
+  "description": "关闭 D-0013：统计域不存在临床试验库，一级源是官方统计公报与部委发布；卫生门是三条恒等式纪律——分母同口径、存量流量不混写、有反事实基准。因果天花板 L2（准实验/恒等式）。",
+  "causal_ceiling": "L2_quasi_experiment",
+  "required_hypothesis_slots": [
+    "accounting_identity",
+    "stock_vs_flow_unit",
+    "denominator_rule",
+    "counterfactual_world"
+  ],
+  "scout_policy": {
+    "min_libraries": 2,
+    "required_libraries": ["stats.gov.cn", "official_ministry_release"],
+    "library_aliases": {
+      "official_ministry_release": ["mof.gov.cn", "pbc.gov.cn", "moe.gov.cn", "gov.cn", "nbs.gov.cn"]
+    },
+    "require_snowballing": false
+  },
+  "evidence_hygiene": {
+    "mode": "accounting_identity",
+    "forbid_mixed_denominator": true,
+    "require_unit_dimension": true
+  },
+  "required_kill_checks": [
+    "denominator_consistency",
+    "stock_flow_closure",
+    "counterfactual_baseline"
+  ],
+  "rule_pack": []
+}

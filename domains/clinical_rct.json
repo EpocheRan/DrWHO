@@ -24,5 +24,23 @@
     "min_arm_n": 20,
     "max_ci_ratio": 10
   },
-  "required_kill_checks": ["placebo_and_blinding", "exposure_matching", "intra_source_completeness"]
+  "required_kill_checks": ["placebo_and_blinding", "exposure_matching", "intra_source_completeness"],
+  "rule_pack": [
+    {
+      "id": "clinical.sparse_2x2",
+      "version": 1,
+      "params": { "min_arm_n": 20, "max_ci_ratio": 10 }
+    },
+    { "id": "clinical.recon_full_modal", "version": 1, "params": {} },
+    { "id": "clinical.prefreeze_checks", "version": 1, "params": {} },
+    {
+      "id": "clinical.source_term_coverage",
+      "version": 1,
+      "params": {
+        "organ_terms": ["gastro", "respir", "oropharyn"],
+        "max_terms_without_filter": 40
+      }
+    },
+    { "id": "clinical.intra_source_completeness", "version": 1, "params": {} }
+  ]
 }

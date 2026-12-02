@@ -1,0 +1,27 @@
+{
+  "schema": "drwho.domain_lens.v1",
+  "domain_id": "mechanistic_system",
+  "name": "工程系统与动力学机制透镜",
+  "description": "适配软件架构、大模型训练动力学、物理/生化反应网络等强机制领域：用状态量、限速步、反馈拓扑与尺度律替代「激励/摩擦」这套博弈方言。因果天花板 L3（可受控实验或基准压测）。",
+  "causal_ceiling": "L3_intervention",
+  "required_hypothesis_slots": [
+    "state_variables",
+    "rate_limiting_bottleneck",
+    "feedback_topology",
+    "scaling_or_invariant"
+  ],
+  "scout_policy": {
+    "min_libraries": 1,
+    "required_libraries": ["primary_telemetry_or_benchmark"],
+    "library_aliases": {
+      "primary_telemetry_or_benchmark": ["benchmark_harness", "primary_telemetry", "arxiv", "ieee", "primary_repo"]
+    },
+    "require_snowballing": false
+  },
+  "evidence_hygiene": {
+    "mode": "intervention_curve",
+    "require_ablation_baseline": true
+  },
+  "required_kill_checks": ["ablation_and_control", "regime_invariance"],
+  "rule_pack": []
+}

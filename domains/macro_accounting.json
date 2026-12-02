@@ -27,5 +27,6 @@
     "denominator_consistency",
     "stock_flow_closure",
     "counterfactual_baseline"
-  ]
+  ],
+  "rule_pack": []
 }

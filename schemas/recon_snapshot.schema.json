@@ -62,23 +62,5 @@
         }
       }
     }
-  },
-  "allOf": [
-    {
-      "if": { "properties": { "schema_version": { "const": 2 } }, "required": ["schema_version"] },
-      "then": {
-        "properties": {
-          "records": {
-            "items": {
-              "required": [
-                "dataset_id", "total_enrollment_or_rows", "arm_or_series_labels",
-                "available_covariate_headers", "adverse_event_terms_present",
-                "outcome_measures_headers", "participant_flow_headers"
-              ]
-            }
-          }
-        }
-      }
-    }
-  ]
+  }
 }

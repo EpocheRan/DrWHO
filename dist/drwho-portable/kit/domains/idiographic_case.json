@@ -1,0 +1,28 @@
+{
+  "schema": "drwho.domain_lens.v1",
+  "domain_id": "idiographic_case",
+  "name": "个体生命决策与深层动力个案透镜",
+  "description": "正规化承接 P15/P16 类人生决策、组织诊断与深层人格课题：自陈材料永远只能停在 hypothesis，假说必须绑定高特异度锚点与强制二选一行为观测，防止巴纳姆套话冒充深刻洞见。因果天花板 L1（个体内跨情境/跨期对照）。",
+  "causal_ceiling": "L1_observational",
+  "required_hypothesis_slots": [
+    "core_tension",
+    "trigger_vs_safe_context",
+    "defensive_or_decision_rule",
+    "anti_barnum_anchors"
+  ],
+  "scout_policy": {
+    "min_libraries": 1,
+    "required_libraries": ["structured_intake_and_behavior_log"],
+    "library_aliases": {
+      "structured_intake_and_behavior_log": ["first_person_intake_archive", "external_market_or_behavioral_log"]
+    },
+    "require_snowballing": false
+  },
+  "evidence_hygiene": {
+    "mode": "case_specificity",
+    "min_specificity_anchors": 3,
+    "self_report_max_status": "hypothesis"
+  },
+  "required_kill_checks": ["barnum_substitutability", "retrospective_storytelling"],
+  "rule_pack": []
+}

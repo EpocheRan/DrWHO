@@ -13,14 +13,25 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import {
   ROOT, readJson, readJsonSafe, readText, sha256, canonical, walk, rel,
-  requireFields, isSha256, validate, inside,
+  requireFields, isSha256, validate, validateSchemaDefinition, inside,
 } from './lib.mjs';
+import { verifyToolCardSubstantive } from './tool-card-verify.mjs';
+import { resolvePolicy } from './contracts/policy.mjs';
+import { WorkspaceContext, verifyReleaseManifest } from './core/workspace.mjs';
+import { buildJudgeReport, writeReport } from './core/report.mjs';
+import { validateLensRulePack, handlerFor } from './lenses/registry.mjs';
+import { detectResultProtocol, validateV2Envelope } from './tools/protocol.mjs';
+import { validateToolBinding, findEntry, entryMatchesCard } from './tools/registry-v2.mjs';
+import { validateGovernance, checkBoardProjection } from './campaign/governance.mjs';
+import { semanticDigest } from './tools/calibration.mjs';
 
 const args = process.argv.slice(2);
 const taskFilter = valueOf('--task');
 const rootArg = valueOf('--root');
+const reportArg = valueOf('--report');
 const WS = rootArg ? path.resolve(rootArg) : ROOT;
 
 function valueOf(flag) {
@@ -30,11 +41,48 @@ function valueOf(flag) {
 
 const errors = [];
 const warnings = [];
-const counts = { evidence: 0, tools: 0, hypotheses: 0, tasks: 0, history: 0, sources: 0, probes: 0, commitments: 0, debts: 0, kills: 0, cracks: 0, reviews: 0, inferences: 0 };
+// Declared early: early artifact loops check policy versions before the full
+// policy resolver runs after the history chain has been parsed.
+let policyEntry = null;
+const counts = { evidence: 0, tools: 0, hypotheses: 0, tasks: 0, history: 0, sources: 0, probes: 0, commitments: 0, debts: 0, kills: 0, cracks: 0, reviews: 0, inferences: 0, domains: 0, drafts: 0, matrices: 0, fingerprints: 0, bridges: 0, predictions: 0, spaces: 0, recon: 0, jumps: 0, tickets: 0, prefreeze: 0 };
+
+let workspaceCtx = null;
+try {
+  workspaceCtx = WorkspaceContext.load({ engineRoot: ROOT, workspaceRoot: WS, mode: 'audit', reportPath: reportArg ? path.resolve(reportArg) : null });
+  for (const problem of verifyReleaseManifest(ROOT, workspaceCtx.release)) {
+    errors.push(`release/manifest.json: release_manifest_mismatch: ${problem}`);
+  }
+} catch (error) {
+  errors.push(`release/manifest.json: release_manifest_mismatch: ${error.code || 'load_failed'}: ${error.message}`);
+}
 const errorsAt = (where, list) => list.forEach((m) => errors.push(`${where}: ${m}`));
 
 const manifest = readJsonSafe(path.join(WS, 'team', 'manifest.json')) || { roles: {} };
 const roleScopes = manifest.roles || {};
+
+const schemaManifestPath = path.join(WS, 'schemas', 'manifest.json');
+const schemaManifest = readJsonSafe(schemaManifestPath);
+const schemaManifestFiles = new Map();
+if (!schemaManifest) {
+  errors.push('schemas/manifest.json: schema_missing_or_tampered — required schema manifest is missing or invalid');
+} else {
+  for (const entry of Array.isArray(schemaManifest.required) ? schemaManifest.required : []) {
+    if (!entry || typeof entry.file !== 'string' || !isSha256(entry.bytes_sha256)) {
+      errors.push('schemas/manifest.json: malformed required-schema entry');
+      continue;
+    }
+    schemaManifestFiles.set(entry.file, entry.bytes_sha256);
+    const abs = path.join(WS, 'schemas', entry.file);
+    if (!fs.existsSync(abs)) {
+      errors.push(`schemas/${entry.file}: schema_missing_or_tampered — required file is missing`);
+      continue;
+    }
+    const actualBytes = 'sha256:' + crypto.createHash('sha256').update(fs.readFileSync(abs)).digest('hex');
+    if (actualBytes !== entry.bytes_sha256) {
+      errors.push(`schemas/${entry.file}: schema_missing_or_tampered — bytes hash ${actualBytes} != manifest ${entry.bytes_sha256}`);
+    }
+  }
+}
 
 const schemas = {
   evidence: readJsonSafe(path.join(WS, 'schemas', 'evidence_passport.schema.json')),
@@ -47,13 +95,268 @@ const schemas = {
   crack: readJsonSafe(path.join(WS, 'schemas', 'crack.schema.json')),
   review: readJsonSafe(path.join(WS, 'schemas', 'review.schema.json')),
   inference: readJsonSafe(path.join(WS, 'schemas', 'inference.schema.json')),
+  domainLens: readJsonSafe(path.join(WS, 'schemas', 'domain_lens.schema.json')),
+  matrix: readJsonSafe(path.join(WS, 'schemas', 'discrimination_matrix.schema.json')),
+  bridge: readJsonSafe(path.join(WS, 'schemas', 'bridge.schema.json')),
+  prediction: readJsonSafe(path.join(WS, 'schemas', 'prediction.schema.json')),
+  constructionSpace: readJsonSafe(path.join(WS, 'schemas', 'construction_space.schema.json')),
+  reconSnapshot: readJsonSafe(path.join(WS, 'schemas', 'recon_snapshot.schema.json')),
+  clinicalReconV2: readJsonSafe(path.join(WS, 'schemas', 'clinical_recon_v2.schema.json')),
+  jumpPortfolio: readJsonSafe(path.join(WS, 'schemas', 'jump_portfolio.schema.json')),
+  freezeTicket: readJsonSafe(path.join(WS, 'schemas', 'freeze_ticket.schema.json')),
+  prefreezeReview: readJsonSafe(path.join(WS, 'schemas', 'prefreeze_review.schema.json')),
+  campaignGovernance: readJsonSafe(path.join(WS, 'schemas', 'campaign_governance.schema.json')),
+};
+const SCHEMA_FILES = {
+  evidence: 'evidence_passport.schema.json',
+  hypothesis: 'hypothesis.schema.json',
+  tool: 'tool_card.schema.json',
+  task: 'task_card.schema.json',
+  commitment: 'commitment.schema.json',
+  debt: 'debt.schema.json',
+  kill: 'kill.schema.json',
+  crack: 'crack.schema.json',
+  review: 'review.schema.json',
+  inference: 'inference.schema.json',
+  domainLens: 'domain_lens.schema.json',
+  matrix: 'discrimination_matrix.schema.json',
+  bridge: 'bridge.schema.json',
+  prediction: 'prediction.schema.json',
+  constructionSpace: 'construction_space.schema.json',
+  reconSnapshot: 'recon_snapshot.schema.json',
+  clinicalReconV2: 'clinical_recon_v2.schema.json',
+  jumpPortfolio: 'jump_portfolio.schema.json',
+  freezeTicket: 'freeze_ticket.schema.json',
+  prefreezeReview: 'prefreeze_review.schema.json',
+  campaignGovernance: 'campaign_governance.schema.json',
 };
 for (const [name, schema] of Object.entries(schemas)) {
-  if (!schema) warnings.push(`schemas: ${name} schema is missing; falling back to field checks only`);
+  const file = SCHEMA_FILES[name];
+  if (!schema) {
+    errors.push(`schemas/${file || name}: schema_missing_or_tampered — schema is missing or invalid JSON`);
+    continue;
+  }
+  if (!schemaManifestFiles.has(file)) {
+    errors.push(`schemas/${file}: schema_missing_or_tampered — schema is not declared in schemas/manifest.json`);
+  }
+  validateSchemaDefinition(schema, `schemas/${file}`, errors);
+}
+for (const file of schemaManifestFiles.keys()) {
+  if (!Object.values(SCHEMA_FILES).includes(file)) {
+    errors.push(`schemas/manifest.json: declares unknown required schema ${file}`);
+  }
 }
 
 const registry = readJsonSafe(path.join(WS, 'tools', 'registry.json'));
 const registeredTools = new Set(registry && Array.isArray(registry.tools) ? registry.tools : []);
+
+/* ---------- board (parsed early: domain lens dispatch needs it) ---------- */
+const board = readJsonSafe(path.join(WS, 'team', 'board.json'));
+
+/* ---------- domain lenses（v6.2 改造一：声明式领域透镜） ----------
+ * 内核只保留「所有科学都成立的认识论骨架」；学科方言（必填槽位、一级侦察源、
+ * 证据卫生门、红队必检项）全部下沉到 domains/<domain_id>.json。
+ * 未声明 board.domain_id 的历史战役回退到 legacy_v61：行为与 v6.1 完全一致。
+ */
+const lensIndex = new Map();
+const DRAFT_SLOTS = ['mainstream', 'counter_consensus', 'unit_shift', 'artifact_or_selection'];
+// v6.4.1：只有这个已经冻结、且两套字典逐项等价的 P22 矩阵可以保留旧字典；
+// 新 v3 矩阵一律单轨，禁止同一语义在 legacy 与 dataset 两本字典里同时存在。
+const LEGACY_V3_DUAL_DICT_MATRIX_IDS = new Set(['DM-P22-nicotine-oral-swallowing-closure']);
+
+function groupingCore(spec) {
+  if (!spec || typeof spec !== 'object') return null;
+  const assignments = (Array.isArray(spec.term_assignments) ? spec.term_assignments : [])
+    .filter((x) => x && x.term)
+    .map((x) => [String(x.term).toLowerCase(), String(x.assigned_group || '')])
+    .sort((a, b) => a[0].localeCompare(b[0]));
+  const negatives = (Array.isArray(spec.negative_control_terms) ? spec.negative_control_terms : [])
+    .map((x) => String(x).toLowerCase()).sort();
+  return { zero_cell_rule: String(spec.zero_cell_rule || ''), assignments, negatives };
+}
+
+function groupingTerms(dm) {
+  if (Number(dm.schema_version) >= 3) {
+    const terms = new Set();
+    for (const bucket of Array.isArray(dm.datasets_grouping) ? dm.datasets_grouping : []) {
+      for (const a of Array.isArray(bucket.term_assignments) ? bucket.term_assignments : []) {
+        if (a && a.term) terms.add(String(a.term).toLowerCase());
+      }
+      for (const t of Array.isArray(bucket.negative_control_terms) ? bucket.negative_control_terms : []) {
+        terms.add(String(t).toLowerCase());
+      }
+      // excluded_with_reason is deliberately NOT part of the inference dictionary.
+    }
+    return terms;
+  }
+  const spec = dm.operational_grouping_spec || {};
+  return new Set([
+    ...(Array.isArray(spec.term_assignments) ? spec.term_assignments : []).map((a) => String(a && a.term).toLowerCase()),
+    ...(Array.isArray(spec.negative_control_terms) ? spec.negative_control_terms : []).map((t) => String(t).toLowerCase()),
+  ]);
+}
+
+function negativeControlCount(dm) {
+  if (Number(dm.schema_version) >= 3) {
+    const terms = new Set();
+    for (const bucket of Array.isArray(dm.datasets_grouping) ? dm.datasets_grouping : []) {
+      for (const t of Array.isArray(bucket.negative_control_terms) ? bucket.negative_control_terms : []) {
+        terms.add(String(t).toLowerCase());
+      }
+    }
+    return terms.size;
+  }
+  const spec = dm.operational_grouping_spec;
+  return spec && Array.isArray(spec.negative_control_terms) ? spec.negative_control_terms.length : 0;
+}
+for (const file of walk(path.join(ROOT, 'domains'), (p) => /^[a-z][a-z0-9_]*\.json$/.test(path.basename(p)))) {
+  counts.domains++;
+  const where = rel(file, WS);
+  const doc = readJsonSafe(file);
+  if (!doc) { errors.push(`${where}: invalid JSON`); continue; }
+  if (schemas.domainLens) validate(schemas.domainLens, doc, where, errors);
+  requireFields(doc, ['schema', 'domain_id', 'name', 'causal_ceiling', 'required_hypothesis_slots', 'scout_policy', 'evidence_hygiene', 'required_kill_checks'], where, errors);
+  validateLensRulePack(doc, where, errors);
+  if (doc.domain_id) {
+    if (path.basename(file, '.json') !== doc.domain_id) errors.push(`${where}: file name must be ${doc.domain_id}.json`);
+    if (lensIndex.has(doc.domain_id)) errors.push(`${where}: duplicate domain_id ${doc.domain_id}`);
+    lensIndex.set(doc.domain_id, doc);
+  }
+}
+const boardLens = board && board.domain_id ? lensIndex.get(board.domain_id) : null;
+if (board && board.domain_id && !boardLens) {
+  errors.push(`team/board.json: domain_id "${board.domain_id}" has no domains/${board.domain_id}.json (a campaign may not run under an undeclared lens)`);
+}
+
+/* ---------- v6.3：构造空间 / 表头探路 / 先验跳跃池（解析与闸门 2、3） ----------
+ * 这三类工件是「问题发现内环」的产物，必须在任何结局提取之前就位：
+ *   - map/spaces/SP-*.json        正交构造空间（覆盖防蒸发母表）
+ *   - sources/recon/*-recon.json  零结局表头探路（禁止逐臂计数与效应量）
+ *   - ledger/jumps/JP-*.json      ＞=6 个候选、四算子覆盖、JumpScore 可复算
+ * 闸门 1/4/5/6 需要承诺卡/矩阵/护照索引，放在文末统一执行。
+ */
+const spaceIndex = new Map();
+for (const file of walk(path.join(WS, 'map', 'spaces'), (p) => /^SP-[0-9]{4}\.json$/.test(path.basename(p)))) {
+  counts.spaces++;
+  const where = rel(file, WS);
+  const doc = readJsonSafe(file);
+  if (!doc) { errors.push(`${where}: invalid JSON`); continue; }
+  if (schemas.constructionSpace) validate(schemas.constructionSpace, doc, where, errors);
+  requireFields(doc, ['schema', 'space_id', 'domain_id', 'topic', 'axes', 'cells', 'updated_at'], where, errors);
+  if (doc.space_id && path.basename(file, '.json') !== doc.space_id) errors.push(`${where}: file name must be ${doc.space_id}.json`);
+  if (Array.isArray(doc.axes) && doc.axes.length < 3) errors.push(`${where}: axes has fewer than 3 orthogonal axes — a construction space needs at least 3`);
+  const ids = new Set();
+  for (const cell of Array.isArray(doc.cells) ? doc.cells : []) {
+    if (cell && cell.cell_id) {
+      if (ids.has(cell.cell_id)) errors.push(`${where}: duplicate cell_id ${cell.cell_id}`);
+      ids.add(cell.cell_id);
+    }
+  }
+  if (doc.space_id) spaceIndex.set(doc.space_id, { doc, where, ids });
+}
+
+const RECON_LEAK_KEYS = /"(numAffected|affected|rr|or|rd|hr|p_value|ci95)"\s*:/i;
+const RECON_RATIO_VS = /\b\d{1,6}\s*\/\s*\d{1,6}\b(?=[^"{}]{0,40}?\bvs\b)/i;
+const RECON_EFFECT_STAT = /\b(RR|OR|RD|HR|p)\s*=\s*[-+]?\d/i;
+const RECON_DIRECTION_WORDS = /\b(higher\s+than|lower\s+than|more\s+common\s+than)\b/i;
+const reconDocs = [];
+for (const file of walk(path.join(WS, 'sources', 'recon'), (p) => /-recon\.json$/.test(path.basename(p)))) {
+  counts.recon++;
+  const where = rel(file, WS);
+  const doc = readJsonSafe(file);
+  if (!doc) { errors.push(`${where}: invalid JSON`); continue; }
+  requireAcceptedVersion('recon_snapshot', doc, where);
+  if (schemas.reconSnapshot) validate(schemas.reconSnapshot, doc, where, errors);
+  const reconDomain = doc.domain_id || (doc.campaign_id === (board && board.campaign_id) ? board.domain_id : null);
+  if (Number(doc.schema_version) >= 2 && reconDomain === 'clinical_rct' && schemas.clinicalReconV2) {
+    validate(schemas.clinicalReconV2, doc, where, errors);
+  }
+  requireFields(doc, ['schema', 'recon_id', 'campaign_id', 'inspected_at', 'records', 'outcome_counts_inspected'], where, errors);
+  if (doc.outcome_counts_inspected !== false) {
+    errors.push(`${where}: outcome_counts_inspected must be false — the recon layer may only read headers`);
+  }
+  // 闸门 2：零结局泄漏。只看结构签名，不看「是否恰好出现某个数字」。
+  const raw = readText(file);
+  const leakHits = [];
+  if (RECON_LEAK_KEYS.test(raw)) leakHits.push('outcome-count key');
+  if (RECON_RATIO_VS.test(raw)) leakHits.push('a/b vs c/d pattern');
+  if (RECON_EFFECT_STAT.test(raw)) leakHits.push('effect statistic');
+  if (RECON_DIRECTION_WORDS.test(raw)) leakHits.push('cross-arm direction phrase');
+  if (leakHits.length > 0) {
+    errors.push(`${where}: recon_label_leak: ${leakHits.join(' + ')} — outcome counts, effect estimates and cross-arm directions are forbidden in sources/recon/ (v6.3)`);
+  }
+  reconDocs.push({ doc, where, file });
+}
+
+/* ---------- v6.4：锁前契约盲审单（PF-*） ---------- */
+const prefreezeDocs = [];
+for (const file of walk(path.join(WS, 'judge', 'prefreeze-reviews'), (p) => /^PF-.+\.json$/.test(path.basename(p)))) {
+  counts.prefreeze++;
+  const where = rel(file, WS);
+  const doc = readJsonSafe(file);
+  if (!doc) { errors.push(`${where}: invalid JSON`); continue; }
+  if (schemas.prefreezeReview) validate(schemas.prefreezeReview, doc, where, errors);
+  requireFields(doc, ['schema', 'review_id', 'campaign_id', 'reviewer_role', 'checked_hashes', 'checks', 'verdict', 'reviewed_at'], where, errors);
+  if (doc.review_id && path.basename(file, '.json') !== doc.review_id) errors.push(`${where}: file name must be ${doc.review_id}.json`);
+  if (doc.verdict === 'ready_to_freeze') {
+    for (const [name, verdict] of Object.entries(doc.checks || {})) {
+      if (verdict !== 'pass') errors.push(`${where}: verdict is ready_to_freeze but checks.${name} is ${verdict}`);
+    }
+  }
+  prefreezeDocs.push({ doc, where, file });
+}
+
+const jumpDocs = [];
+for (const file of walk(path.join(WS, 'ledger', 'jumps'), (p) => /^JP-[0-9]{4}\.json$/.test(path.basename(p)))) {
+  counts.jumps++;
+  const where = rel(file, WS);
+  const doc = readJsonSafe(file);
+  if (!doc) { errors.push(`${where}: invalid JSON`); continue; }
+  if (schemas.jumpPortfolio) validate(schemas.jumpPortfolio, doc, where, errors);
+  requireFields(doc, ['schema', 'jump_id', 'campaign_id', 'space_ref', 'recon_ref', 'covered_operators', 'candidates', 'selected_question_id'], where, errors);
+  if (doc.jump_id && path.basename(file, '.json') !== doc.jump_id) errors.push(`${where}: file name must be ${doc.jump_id}.json`);
+  const candidates = Array.isArray(doc.candidates) ? doc.candidates : [];
+  if (candidates.length < 6) errors.push(`${where}: ${candidates.length} candidate question(s) — v6.3 requires at least 6`);
+  const ops = new Set((Array.isArray(doc.covered_operators) ? doc.covered_operators : []).map(String));
+  for (const required of ['J1_crack_refraction', 'J2_boundary_bypass', 'J3_bridge_projection', 'J4_voi_challenger']) {
+    if (!ops.has(required)) errors.push(`${where}: covered_operators is missing ${required} (four prior-jump operators are mandatory)`);
+  }
+  const seen = new Set();
+  for (const cand of candidates) {
+    if (!cand || typeof cand !== 'object') continue;
+    const id = String(cand.question_id || '?');
+    if (seen.has(id)) errors.push(`${where}: duplicate question_id ${id}`);
+    seen.add(id);
+    const nums = ['V_voi', 'S_leverage', 'P_prior', 'F_recon', 'C_compute'];
+    if (nums.every((k) => typeof cand[k] === 'number' && Number.isFinite(cand[k]))) {
+      const expected = Number((cand.V_voi * cand.S_leverage * cand.P_prior * (cand.F_recon / cand.C_compute)).toFixed(6));
+      const declared = cand.expected_jump_score;
+      if (typeof declared !== 'number' || Math.abs(declared - expected) > 1e-5) {
+        errors.push(`${where}: expected_jump_score mismatch for ${id}: declared ${declared}, recomputed ${expected}`);
+      }
+    } else {
+      errors.push(`${where}: candidate ${id} is missing a numeric score factor (${nums.join('/')})`);
+    }
+  }
+  const selected = candidates.find((c) => c && String(c.question_id) === String(doc.selected_question_id));
+  if (!selected) {
+    errors.push(`${where}: selected_question_id ${doc.selected_question_id} is not among the candidates`);
+  } else {
+    if (selected.F_recon === 0) {
+      errors.push(`${where}: selected_question_id has F_recon=0 — reconnaissance already proved the data wall; do not burn compute on it (v6.3)`);
+    }
+    if (selected.disposition && selected.disposition !== 'selected_primary') {
+      errors.push(`${where}: selected_question_id ${selected.question_id} has disposition ${selected.disposition}, not selected_primary`);
+    }
+    const best = candidates
+      .filter((c) => c && c.F_recon !== 0 && typeof c.expected_jump_score === 'number')
+      .reduce((m, c) => Math.max(m, c.expected_jump_score), -Infinity);
+    if (typeof selected.expected_jump_score === 'number' && selected.expected_jump_score < best - 1e-9) {
+      errors.push(`${where}: selected_question_id ${selected.question_id} is not the highest-scoring non-pruned jump (${selected.expected_jump_score} < ${best})`);
+    }
+  }
+  jumpDocs.push({ doc, where });
+}
 
 /* ---------- 实质校验辅助（D-0001 / D-0010） ---------- */
 function findAbsolutePaths(value, at = '$', out = []) {
@@ -88,17 +391,56 @@ historyLines.forEach((line, i) => {
   try { historyEvents.push(JSON.parse(line)); } catch { historyEvents.push(null); }
 });
 
+/* ---------- campaign policy resolution（PR-03A） ----------
+ * Legacy eligibility is engine-side only. A workspace that writes
+ * campaign_policy: "legacy-p1" does not gain any authority.
+ */
+policyEntry = null;
+try {
+  policyEntry = resolvePolicy({ engineRoot: WS, board, historyEvents });
+} catch (error) {
+  errors.push(`team/board.json: ${error.code || 'policy_resolution_failed'}: ${error.message}`);
+  policyEntry = {
+    policy: { policy_id: 'unresolved', legacy: false, independence_required: false, allow_settlement: false, assurance_level: 'unknown' },
+    source: 'unresolved',
+    legacy_scope: null,
+  };
+}
+if (policyEntry && policyEntry.policy && policyEntry.policy.legacy === true) {
+  warnings.push(`policy: ${policyEntry.policy.policy_id} is a legacy audit policy; independence is degraded and settlement is not authorized by this report`);
+}
+function requireAcceptedVersion(kind, doc, where) {
+  if (!policyEntry || !policyEntry.policy || policyEntry.source === 'unresolved') return;
+  const accepted = policyEntry.policy.accepted_versions && policyEntry.policy.accepted_versions[kind];
+  if (!Array.isArray(accepted)) {
+    errors.push(`${where}: policy ${policyEntry.policy.policy_id} declares no accepted_versions for ${kind}`);
+    return;
+  }
+  const version = doc && doc.schema_version !== undefined ? Number(doc.schema_version) : null;
+  if (!accepted.includes(version)) {
+    errors.push(`${where}: unsupported_artifact_version — ${kind} version ${version === null ? 'unversioned' : version} is not accepted by policy ${policyEntry.policy.policy_id}`);
+  }
+}
+let frozenAllowedTools = null;
+if (board && board.campaign_id) {
+  const activeTicket = readJsonSafe(path.join(WS, 'judge', 'freeze-tickets', `${board.campaign_id}.json`));
+  if (activeTicket && Array.isArray(activeTicket.allowed_tools)) frozenAllowedTools = activeTicket.allowed_tools;
+}
+
 /* ---------- evidence passports ---------- */
 const evidenceIndex = new Map();
+const evidenceToolUses = [];
 let verifiedCount = 0;
 let verifiedSparseCount = 0;
 let evidenceWithResult = 0;
+const denominatorFamilies = new Map();
 // 只把 evidence/CL-XXXX.json 当护照；重算脚本与其结果文件可以是任意名字，不被误判。
 for (const file of walk(path.join(WS, 'evidence'), (p) => /^CL-[0-9]{4}\.json$/.test(path.basename(p)))) {
   counts.evidence++;
   const where = rel(file, WS);
   const doc = readJsonSafe(file);
   if (!doc) { errors.push(`${where}: invalid JSON`); continue; }
+  requireAcceptedVersion('evidence_passport', doc, where);
   if (schemas.evidence) validate(schemas.evidence, doc, where, errors);
 
   requireFields(doc, ['claim_id', 'text_span', 'locator', 'source_type', 'reliability', 'credibility', 'status'], where, errors);
@@ -166,6 +508,33 @@ for (const file of walk(path.join(WS, 'evidence'), (p) => /^CL-[0-9]{4}\.json$/.
     } else if (doc.recompute) {
       errors.push(`${where}: recompute.result_path is required for verified evidence (D-0001)`);
     }
+    if (doc.tool_id && doc.recompute && typeof doc.recompute.result_path === 'string') {
+      evidenceToolUses.push({ where, toolId: doc.tool_id, resultPath: doc.recompute.result_path, doc });
+    }
+    const bindingRequired = policyEntry && policyEntry.policy && policyEntry.policy.independence_required === true;
+    if (bindingRequired) {
+      if (doc.passport_protocol !== 'drwho.evidence.tool-bindings.v1') {
+        errors.push(`${where}: passport_protocol_missing — full campaigns require drwho.evidence.tool-bindings.v1`);
+      }
+      if (!Array.isArray(doc.tool_bindings) || doc.tool_bindings.length === 0) {
+        errors.push(`${where}: tool_bindings_missing — full campaigns may not fall back to legacy tool identity`);
+      } else {
+        const roles = new Set();
+        for (const binding of doc.tool_bindings) {
+          for (const problem of validateToolBinding(ROOT, binding)) errors.push(`${where}: tool_binding_invalid: ${problem}`);
+          if (binding && binding.role) roles.add(binding.role);
+          if (frozenAllowedTools && !frozenAllowedTools.some((a) => a && a.tool_id === binding.tool_id
+            && String(a.version) === String(binding.tool_version)
+            && a.card_sha256 === binding.card_sha256
+            && String(a.registry_epoch) === String(binding.registry_epoch))) {
+            errors.push(`${where}: tool_epoch_outside_freeze_allowed_set — ${binding.tool_id}@${binding.tool_version} is not in the frozen allowed_tools`);
+          }
+        }
+        if (!roles.has('inference') && !roles.has('verification')) {
+          errors.push(`${where}: tool_bindings_need_verifier — extraction alone may not sign verified evidence`);
+        }
+      }
+    }
   }
 
   // source_type × Admiralty 分级一致性（D-0001）
@@ -180,33 +549,65 @@ for (const file of walk(path.join(WS, 'evidence'), (p) => /^CL-[0-9]{4}\.json$/.
     errors.push(`${where}: contains a local absolute path at ${hit.at} (${hit.sample}) (D-0001)`);
   }
 
-  // 稀疏/重度混杂降权（C-0006）：单臂 n<20 或 RR CI 上下限比值 >10 的护照必须显式标 sparse_underpowered。
+  // 证据卫生门（v6.2 改造一）：按护照声明的 domain_id 分发到对应透镜。
+  // 未声明 domain_id 的存量护照 = legacy_v61，行为与 v6.1 的临床 2×2 完全一致。
   if (doc.status === 'verified') {
     verifiedCount++;
-    let expectedSparse = null;
-    if (doc.recompute && typeof doc.recompute.result_path === 'string') {
-      const resultFile = readInside(WS, doc.recompute.result_path);
-      if (resultFile) {
-        const res = readJsonSafe(resultFile.abs);
-        const inputStudy = res && res.input && Array.isArray(res.input.studies) ? res.input.studies[0] : null;
-        const rrCi = res && res.results && Array.isArray(res.results.studies) && res.results.studies[0]
-          ? res.results.studies[0].rr && res.results.studies[0].rr.ci95 : null;
-        if (inputStudy && ['a', 'b', 'c', 'd'].every((k) => Number.isInteger(inputStudy[k]))) {
-          evidenceWithResult++;
-          const n1 = inputStudy.a + inputStudy.b;
-          const n2 = inputStudy.c + inputStudy.d;
-          const ratio = Array.isArray(rrCi) && rrCi[0] > 0 ? rrCi[1] / rrCi[0] : null;
-          expectedSparse = Math.min(n1, n2) < 20 || (ratio !== null && ratio > 10);
+    const passportLens = doc.domain_id ? lensIndex.get(doc.domain_id) : null;
+    if (doc.domain_id && !passportLens) {
+      errors.push(`${where}: domain_id "${doc.domain_id}" has no domains/${doc.domain_id}.json`);
+    }
+    const hygiene = passportLens && passportLens.evidence_hygiene ? passportLens.evidence_hygiene : null;
+    const mode = hygiene ? hygiene.mode : 'legacy_v61';
+    if (mode === 'clinical_2x2' || mode === 'legacy_v61') {
+      const minArmN = hygiene && typeof hygiene.min_arm_n === 'number' ? hygiene.min_arm_n : 20;
+      const maxCiRatio = hygiene && typeof hygiene.max_ci_ratio === 'number' ? hygiene.max_ci_ratio : 10;
+      const handler = handlerFor('clinical.sparse_2x2');
+      let result = null;
+      if (doc.recompute && typeof doc.recompute.result_path === 'string') {
+        const resultFile = readInside(WS, doc.recompute.result_path);
+        if (resultFile) result = readJsonSafe(resultFile.abs);
+      }
+      const findingsOut = handler ? handler.run({
+        result, passport: doc, params: { min_arm_n: minArmN, max_ci_ratio: maxCiRatio },
+      }) : [];
+      const metadata = findingsOut.metadata || {};
+      if (metadata.applicable) {
+        evidenceWithResult++;
+        if (metadata.expectedSparse === true) verifiedSparseCount++;
+        for (const f of findingsOut) errors.push(`${where}: ${f.message}`);
+      } else if (doc.sparse_underpowered !== undefined && typeof doc.sparse_underpowered !== 'boolean') {
+        errors.push(`${where}: sparse_underpowered must be boolean when present`);
+      }
+    } else if (mode === 'accounting_identity') {
+      if (typeof doc.denominator_rule !== 'string' || doc.denominator_rule.length < 4) {
+        errors.push(`${where}: accounting_identity passports must declare denominator_rule (numerator/denominator caliber) (domain_lens)`);
+      }
+      if (hygiene.require_unit_dimension === true &&
+          (typeof doc.unit_dimension !== 'string' || doc.unit_dimension.length === 0)) {
+        errors.push(`${where}: accounting_identity passports must declare unit_dimension (stock vs flow, e.g. person-year) (domain_lens)`);
+      }
+      if (hygiene.forbid_mixed_denominator !== false && typeof doc.denominator_family === 'string') {
+        const prev = denominatorFamilies.get(doc.denominator_family);
+        if (prev && prev.rule !== doc.denominator_rule) {
+          errors.push(`${where}: denominator_family "${doc.denominator_family}" is used with two different denominator_rule definitions (${prev.where} vs ${where}) — a cross-year series must lock one caliber (domain_lens)`);
+        } else if (!prev) {
+          denominatorFamilies.set(doc.denominator_family, { where, rule: doc.denominator_rule });
         }
       }
-    }
-    if (expectedSparse !== null) {
-      if (doc.sparse_underpowered !== expectedSparse) {
-        errors.push(`${where}: sparse_underpowered must be ${expectedSparse} (single arm n<20 or RR CI upper/lower >10) — got ${doc.sparse_underpowered} (C-0006)`);
+    } else if (mode === 'intervention_curve') {
+      if (hygiene.require_ablation_baseline === true &&
+          (typeof doc.ablation_baseline !== 'string' || doc.ablation_baseline.length < 2)) {
+        errors.push(`${where}: intervention_curve passports must declare ablation_baseline (the do(X)=off reference) (domain_lens)`);
       }
-      if (expectedSparse === true) verifiedSparseCount++;
-    } else if (doc.sparse_underpowered !== undefined && typeof doc.sparse_underpowered !== 'boolean') {
-      errors.push(`${where}: sparse_underpowered must be boolean when present`);
+    } else if (mode === 'case_specificity') {
+      const minAnchors = typeof hygiene.min_specificity_anchors === 'number' ? hygiene.min_specificity_anchors : 3;
+      if (!Array.isArray(doc.specificity_anchors) || doc.specificity_anchors.length < minAnchors) {
+        errors.push(`${where}: case_specificity passports need at least ${minAnchors} specificity_anchors (anti-Barnum) (domain_lens)`);
+      }
+      if (hygiene.self_report_max_status === 'hypothesis' && doc.self_report === true) {
+        errors.push(`${where}: self-report material must stay status="hypothesis" under case_specificity (domain_lens)`);
+      }
     }
   }
   // 矛盾必须进裂缝，不许取平均。
@@ -219,6 +620,9 @@ for (const file of walk(path.join(WS, 'evidence'), (p) => /^CL-[0-9]{4}\.json$/.
 
 /* ---------- tool cards ---------- */
 const toolIds = new Set();
+const toolCardIndex = new Map();
+const calibrationContracts = readJsonSafe(path.join(WS, 'tools', 'calibration', 'contracts.json')) || { contracts: [] };
+const contractByTool = new Map((Array.isArray(calibrationContracts.contracts) ? calibrationContracts.contracts : []).map((c) => [c.tool_id, c]));
 for (const file of walk(path.join(WS, 'tools', 'cards'), (p) => p.endsWith('.json'))) {
   counts.tools++;
   const where = rel(file, WS);
@@ -229,6 +633,7 @@ for (const file of walk(path.join(WS, 'tools', 'cards'), (p) => p.endsWith('.jso
   if (doc.tool_id) {
     if (!/^TOOL-[0-9]{4}$/.test(doc.tool_id)) errors.push(`${where}: tool_id must match ^TOOL-[0-9]{4}$`);
     toolIds.add(doc.tool_id);
+    toolCardIndex.set(doc.tool_id, doc);
   }
   if (!['A_new_data', 'B_reencoding', 'C_inference', 'D_verification'].includes(doc.level)) {
     errors.push(`${where}: level must be one of A_new_data/B_reencoding/C_inference/D_verification`);
@@ -251,6 +656,26 @@ for (const file of walk(path.join(WS, 'tools', 'cards'), (p) => p.endsWith('.jso
       String(doc.calibration_period) === String(doc.validity_domain.period)) {
     warnings.push(`${where}: calibration_period equals validity_domain.period (calibration data may overlap research data)`);
   }
+  if (doc.tool_id && registeredTools.has(doc.tool_id)) {
+    for (const issue of verifyToolCardSubstantive(doc, WS, { requireRegistered: true })) {
+      errors.push(`${where}: ${issue}`);
+    }
+    if (policyEntry && policyEntry.policy && policyEntry.policy.independence_required === true) {
+      const contract = contractByTool.get(doc.tool_id);
+      if (!contract) errors.push(`${where}: calibration_contract_missing — full campaigns require a semantic calibration contract`);
+      else {
+        if (contract.report !== doc.provenance?.calibration_report) errors.push(`${where}: calibration_contract_mismatch: report path`);
+        if (contract.report_bytes_sha256 !== doc.provenance?.calibration_report_sha256) errors.push(`${where}: calibration_contract_mismatch: report bytes`);
+        const reportAbs = path.join(WS, contract.report);
+        if (!fs.existsSync(reportAbs)) errors.push(`${where}: calibration_contract_mismatch: report missing ${contract.report}`);
+        else {
+          const report = readJsonSafe(reportAbs);
+          if (!report) errors.push(`${where}: calibration_contract_mismatch: report invalid JSON`);
+          else if (semanticDigest(report) !== contract.report_semantic_digest) errors.push(`${where}: calibration_contract_mismatch: semantic digest`);
+        }
+      }
+    }
+  }
 }
 
 if (registry && Array.isArray(registry.tools)) {
@@ -260,20 +685,84 @@ if (registry && Array.isArray(registry.tools)) {
   }
 }
 
-/* ---------- hypotheses ---------- */
-for (const file of walk(path.join(WS, 'hypotheses'), (p) => p.endsWith('.json'))) {
+/* ---------- v6.4.1 · 护照 ↔ 工具有效域实质交叉校验 ---------- */
+for (const use of evidenceToolUses) {
+  const card = toolCardIndex.get(use.toolId);
+  if (!card) {
+    errors.push(`${use.where}: tool ${use.toolId} has no card; result mode cannot be checked (V641-TOOL-DOMAIN)`);
+    continue;
+  }
+  if (card.validity_domain?.can_verify_passport !== true) {
+    errors.push(`${use.where}: tool ${use.toolId} is a pure extractor (can_verify_passport=false) and cannot alone sign verified evidence (V641-TOOL-DOMAIN)`);
+    continue;
+  }
+  const resultFile = readInside(WS, use.resultPath);
+  if (!resultFile) continue;
+  const resultJson = readJsonSafe(resultFile.abs);
+  const protocol = detectResultProtocol(resultJson);
+  if (resultJson && resultJson.tool_id && resultJson.tool_id !== use.toolId) {
+    errors.push(`${use.where}: result_tool_id_mismatch — result says ${resultJson.tool_id}, passport says ${use.toolId}`);
+  }
+  const bindingRequired = policyEntry && policyEntry.policy && policyEntry.policy.independence_required === true;
+  if (protocol.error) {
+    if (bindingRequired) errors.push(`${use.where}: ${protocol.error} — new campaigns require an identifiable v2 result protocol or registered legacy adapter`);
+    else warnings.push(`${use.where}: legacy_result_mode_unknown — ${protocol.error}`);
+    continue;
+  }
+  const allowed = Array.isArray(card.validity_domain?.allowed_result_modes) ? card.validity_domain.allowed_result_modes : [];
+  if (!allowed.includes(protocol.mode)) {
+    errors.push(`${use.where}: tool_validity_domain_mismatch — result structure "${protocol.mode}" is outside ${use.toolId} allowed_result_modes [${allowed.join(', ')}] (V641-TOOL-DOMAIN)`);
+  }
+  if (bindingRequired && protocol.legacy) {
+    errors.push(`${use.where}: result_protocol_legacy_for_new_campaign — wrap the v1 result through a registered legacy-result-adapter`);
+  }
+  if (protocol.protocol === 'v2') {
+    for (const problem of validateV2Envelope(resultJson, { tool_id: use.toolId, result_mode: protocol.mode })) {
+      errors.push(`${use.where}: v2_result_envelope_invalid: ${problem}`);
+    }
+    const bindings = Array.isArray(use.doc.tool_bindings) ? use.doc.tool_bindings : [];
+    const matching = bindings.find((b) => b && b.tool_id === use.toolId);
+    if (bindingRequired && matching) {
+      if (matching.result_mode !== resultJson.result_mode) errors.push(`${use.where}: binding_result_mode_mismatch`);
+      if (matching.result_schema !== resultJson.result_schema) errors.push(`${use.where}: binding_result_schema_mismatch`);
+    }
+  }
+}
+
+/* ---------- hypotheses（v6.2：正式假说与草稿池物理隔离） ---------- */
+const hypothesisIndex = new Map();
+for (const file of walk(path.join(WS, 'hypotheses'), (p) => /^H-[0-9]{4}\.json$/.test(path.basename(p)))) {
   counts.hypotheses++;
   const where = rel(file, WS);
   const doc = readJsonSafe(file);
   if (!doc) { errors.push(`${where}: invalid JSON`); continue; }
+  requireAcceptedVersion('hypothesis', doc, where);
+  const isV2 = doc.schema_version === 2 || doc.schema_version === 3; // v6.2/v6.4 的结构化假说
   if (schemas.hypothesis) validate(schemas.hypothesis, doc, where, errors);
-  requireFields(doc, ['hypothesis_id', 'type', 'statement', 'falsifiers', 'falsifier_hash'], where, errors);
-  if (!['behavioral', 'institutional', 'data_artifact'].includes(doc.type)) {
-    errors.push(`${where}: type must be behavioral/institutional/data_artifact`);
+  requireFields(doc, ['hypothesis_id', 'statement', 'falsifiers', 'falsifier_hash'], where, errors);
+  if (doc.hypothesis_id) hypothesisIndex.set(doc.hypothesis_id, { doc, where });
+
+  if (!isV2) {
+    // v1 存量（H-0001..H-0024）继续按博弈七字段校验，不改写、不重签。
+    // 这里保持与 schema 校验相同的措辞，避免负测因错误文案变化而误判「换了个原因」。
+    for (const field of ['type', 'agent', 'incentive', 'friction', 'proxy', 'horizon', 'sign']) {
+      if (doc[field] === undefined || doc[field] === null) errors.push(`${where}: $.${field} is missing required "${field}"`);
+    }
+    if (!['behavioral', 'institutional', 'data_artifact'].includes(doc.type)) {
+      errors.push(`${where}: type must be behavioral/institutional/data_artifact`);
+    }
   }
   if (!Array.isArray(doc.falsifiers) || doc.falsifiers.length === 0) errors.push(`${where}: falsifiers must not be empty`);
   if (!isSha256(doc.falsifier_hash)) {
     errors.push(`${where}: falsifier_hash must be sha256:<64 hex>`);
+  } else if (isV2) {
+    // v2 的冻结对象是结构化证伪规格（含阈值与可达性），不是散文。
+    if (Array.isArray(doc.falsifier_specs)) {
+      const expected = sha256(canonical(doc.falsifier_specs));
+      if (doc.falsifier_hash !== expected) {
+        errors.push(`${where}: falsifier_hash does not match the falsifier_specs (thresholds or reachability changed after freezing?)`);
+      }
+    }
   } else if (Array.isArray(doc.falsifiers)) {
     // 证伪条件在跑之前就 hash，事后改动必须被抓住（防 HARKing）。
     const expected = sha256(canonical(doc.falsifiers));
@@ -286,9 +775,354 @@ for (const file of walk(path.join(WS, 'hypotheses'), (p) => p.endsWith('.json'))
       const ev = evidenceIndex.get(ref);
       if (!ev) errors.push(`${where}: support_ref "${ref}" has no evidence passport`);
       else if (ev.status !== 'verified') errors.push(`${where}: support_ref "${ref}" is not verified`);
+      // v6.2：若护照自己声明了透镜，则必须与假说的透镜一致（防止跨域证据混用）。
+      // 未声明 domain_id 的存量护照（legacy_v61）继续可被引用，不做追溯改写。
+      else if (isV2 && doc.domain_id && ev.domain_id && ev.domain_id !== doc.domain_id) {
+        errors.push(`${where}: support_ref "${ref}" belongs to lens "${ev.domain_id}", not "${doc.domain_id}" — cross-domain evidence mixing is forbidden (domain_lens)`);
+      }
     }
   }
   if (doc.statement_refs) errors.push(`${where}: statement_refs is forbidden — only verified evidence may support a hypothesis`);
+
+  if (isV2) {
+    // Statement 纯度锁：假说陈述严禁内嵌事后点估计/显著性，数值只准出现在 evidence/ 与 falsifier 阈值里。
+    if (/\b(RR|OR|HR|p)\s*=\s*[0-9]/i.test(doc.statement) || /95%\s*CI/i.test(doc.statement)) {
+      errors.push(`${where}: statement leaks posterior point estimates/CI — keep numeric results in evidence/ or falsifier thresholds`);
+    }
+    // 领域透镜专属槽位（V62-09）。
+    if (doc.domain_id) {
+      const lens = lensIndex.get(doc.domain_id);
+      if (!lens) {
+        errors.push(`${where}: domain_id "${doc.domain_id}" has no domains/${doc.domain_id}.json`);
+      } else {
+        for (const slot of lens.required_hypothesis_slots || []) {
+          if (!doc.domain_slots || typeof doc.domain_slots[slot] !== 'string' || doc.domain_slots[slot].length < 2) {
+            errors.push(`${where}: missing required domain slot "${slot}" for lens ${doc.domain_id} (domain_lens)`);
+          }
+        }
+      }
+    }
+    // 裂缝引用必须真实存在（不许拿不存在的裂缝当解释力）。
+    for (const cr of doc.crack_refs || []) {
+      if (typeof cr === 'string' && !fs.existsSync(path.join(WS, 'map', 'cracks', `${cr}.json`))) {
+        errors.push(`${where}: crack_ref "${cr}" has no map/cracks/${cr}.json`);
+      }
+    }
+    // 证伪器可达性分级（v6.2 改造五）：future_dated 必须入账，全 impossible 必须降级为边界卡。
+    const specs = Array.isArray(doc.falsifier_specs) ? doc.falsifier_specs : [];
+    if (specs.length > 0 && specs.every((s) => s && s.reachability === 'impossible')) {
+      if (doc.testability !== 'untestable_boundary') {
+        errors.push(`${where}: all falsifiers impossible — must mark untestable_boundary and bind map/boundaries/B-XXXX.json (v6.2)`);
+      }
+    }
+    if (doc.testability === 'untestable_boundary') {
+      if (!doc.boundary_ref) {
+        errors.push(`${where}: testability "untestable_boundary" requires boundary_ref`);
+      } else if (!fs.existsSync(path.join(WS, 'map', 'boundaries', `${doc.boundary_ref}.json`))) {
+        errors.push(`${where}: boundary_ref ${doc.boundary_ref} has no map/boundaries/${doc.boundary_ref}.json`);
+      }
+    }
+    for (const spec of specs) {
+      if (!spec || typeof spec !== 'object') continue;
+      if (spec.reachability !== 'future_dated') continue;
+      if (!spec.prediction_ref) {
+        errors.push(`${where}: future_dated falsifier must bind ledger/predictions/PR-XXXX.json (falsifier ${spec.id || '?'}) (v6.2)`);
+      } else if (!fs.existsSync(path.join(WS, 'ledger', 'predictions', `${spec.prediction_ref}.json`))) {
+        errors.push(`${where}: future_dated falsifier must bind ledger/predictions/PR-XXXX.json — ${spec.prediction_ref} does not exist (falsifier ${spec.id || '?'}) (v6.2)`);
+      }
+    }
+  }
+}
+
+/* ---------- Lakatosian supersedes（v6.2 改造三）：进步性问题转换，不许特设打补丁 ---------- */
+for (const [id, { doc, where }] of hypothesisIndex.entries()) {
+  if (!doc.supersedes) continue;
+  const parent = hypothesisIndex.get(doc.supersedes);
+  if (!parent) {
+    errors.push(`${where}: supersedes "${doc.supersedes}" does not exist — a generation chain may not invent ancestors`);
+    continue;
+  }
+  // 无环
+  {
+    const seen = new Set([id]);
+    let cursor = parent.doc;
+    while (cursor && cursor.supersedes) {
+      if (seen.has(cursor.supersedes)) {
+        errors.push(`${where}: supersedes chain contains a cycle through ${cursor.supersedes}`);
+        break;
+      }
+      seen.add(cursor.supersedes);
+      cursor = (hypothesisIndex.get(cursor.supersedes) || {}).doc;
+    }
+  }
+  // 父节点必须已受挫：至少一条真实的反常（CR-* 裂缝或 K-* 击杀）。
+  const anomalies = Array.isArray(doc.resolved_anomaly_refs) ? doc.resolved_anomaly_refs : [];
+  const realAnomalies = anomalies.filter((a) => /^CR-[0-9]{4}$|^K-[0-9]{4}$/.test(String(a)));
+  if (realAnomalies.length === 0) {
+    errors.push(`${where}: supersedes requires resolved_anomaly_refs naming at least one real CR-* or K-* (what did the parent fail on?)`);
+  }
+  for (const a of realAnomalies) {
+    const sub = String(a).startsWith('K-') ? 'kills' : 'map/cracks';
+    if (!fs.existsSync(path.join(WS, sub, `${a}.json`))) errors.push(`${where}: resolved anomaly ${a} does not exist`);
+  }
+  // 解释力不退化：父假说的 support_refs 必须被保留，或由 boundary_partitions 显式分区说明。
+  const parentSupport = Array.isArray(parent.doc.support_refs) ? parent.doc.support_refs : [];
+  const retained = new Set([...(doc.retained_evidence_refs || []), ...(doc.support_refs || [])]);
+  const partitions = doc.boundary_and_modulator && Array.isArray(doc.boundary_and_modulator.boundary_partitions)
+    ? doc.boundary_and_modulator.boundary_partitions : [];
+  const missing = parentSupport.filter((r) => !retained.has(r));
+  if (missing.length > 0 && partitions.length === 0) {
+    errors.push(`${where}: retained_evidence_refs missing parent support (${missing.join(', ')}) and boundary_and_modulator.boundary_partitions is empty — silently dropping the parent's evidence is a degenerating shift`);
+  }
+  if (missing.length > 0 && partitions.length > 0) {
+    const partitionText = partitions.join(' ');
+    const unexplained = missing.filter((r) => !partitionText.includes(r));
+    if (unexplained.length > 0) {
+      errors.push(`${where}: retained_evidence_refs missing parent support (${unexplained.join(', ')}) not named by any boundary partition`);
+    }
+  }
+  if (!doc.mutation_type) {
+    errors.push(`${where}: supersedes requires mutation_type (boundary_split / latent_modulator / unit_shift / functional_form)`);
+  }
+  // 超额新预言（防事后圆谎核心）：至少 1 条父假说没有的新预测，且带上可达证伪器。
+  const parentText = JSON.stringify({
+    falsifiers: parent.doc.falsifiers || [],
+    specs: parent.doc.falsifier_specs || [],
+    novel: parent.doc.novel_predictions || [],
+    statement: parent.doc.statement || '',
+  });
+  const novels = (Array.isArray(doc.novel_predictions) ? doc.novel_predictions : [])
+    .filter((x) => typeof x === 'string' && x.length >= 10 && !parentText.includes(x));
+  const reachableNew = (Array.isArray(doc.falsifier_specs) ? doc.falsifier_specs : [])
+    .some((s) => s && ['exists_now', 'collectable_in_campaign'].includes(s.reachability));
+  if (novels.length === 0 || !reachableNew) {
+    errors.push(`${where}: degenerating_ad_hoc_patch — supersedes must carry at least one novel_predictions entry absent from the parent and one exists_now/collectable_in_campaign falsifier`);
+  }
+}
+
+/* ---------- 两相溯因（v6.2 改造二）：草稿池配额与判别矩阵 ---------- */
+const draftsByCampaign = new Map();
+for (const file of walk(path.join(WS, 'hypotheses', 'drafts'), (p) => /^HD-[0-9]{4}\.json$/.test(path.basename(p)))) {
+  counts.drafts++;
+  const where = rel(file, WS);
+  const doc = readJsonSafe(file);
+  if (!doc) { errors.push(`${where}: invalid JSON`); continue; }
+  const draftShape = {
+    type: 'object',
+    required: ['draft_id', 'campaign_id', 'draft_slot', 'statement', 'mechanism'],
+    properties: {
+      draft_id: { type: 'string', pattern: '^HD-[0-9]{4}$' },
+      campaign_id: { type: 'string', minLength: 2 },
+      draft_slot: { type: 'string', enum: DRAFT_SLOTS },
+      statement: { type: 'string', minLength: 10 },
+      mechanism: { type: 'string', minLength: 10 },
+    },
+  };
+  validate(draftShape, doc, where, errors);
+  if (doc.draft_id && path.basename(file, '.json') !== doc.draft_id) errors.push(`${where}: file name must be ${doc.draft_id}.json`);
+  const parts = where.split('/');
+  if (doc.campaign_id && parts.length === 4 && parts[2] !== doc.campaign_id) {
+    errors.push(`${where}: drafts must live in hypotheses/drafts/<campaign_id>/`);
+  }
+  if (doc.campaign_id) {
+    if (!draftsByCampaign.has(doc.campaign_id)) draftsByCampaign.set(doc.campaign_id, []);
+    draftsByCampaign.get(doc.campaign_id).push({ doc, where });
+  }
+}
+
+const dmDocs = [];
+for (const file of walk(path.join(WS, 'hypotheses', 'matrices'), (p) => /^DM-.+\.json$/.test(path.basename(p)))) {
+  counts.matrices++;
+  const where = rel(file, WS);
+  const dm = readJsonSafe(file);
+  if (!dm) { errors.push(`${where}: invalid JSON`); continue; }
+  requireAcceptedVersion('discrimination_matrix', dm, where);
+  if (schemas.matrix) validate(schemas.matrix, dm, where, errors);
+  dmDocs.push({ doc: dm, where, file });
+  requireFields(dm, ['schema', 'matrix_id', 'campaign_id', 'draft_count', 'regimes', 'rows', 'matrix_hash'], where, errors);
+  if (Number(dm.schema_version) >= 3) {
+    const hasLegacy = dm.operational_grouping_spec !== undefined && dm.operational_grouping_spec !== null;
+    const hasV3 = Array.isArray(dm.datasets_grouping) && dm.datasets_grouping.length > 0;
+    if (!hasV3) {
+      errors.push(`${where}: v6.4 matrix must carry datasets_grouping; the legacy operational_grouping_spec is not a substitute (V641-DUAL-DICT)`);
+    }
+    if (hasLegacy && !LEGACY_V3_DUAL_DICT_MATRIX_IDS.has(dm.matrix_id)) {
+      errors.push(`${where}: dual_grouping_dictionary — schema_version>=3 must use datasets_grouping only; operational_grouping_spec is restricted to the frozen P22 allowlist (V641-DUAL-DICT)`);
+    }
+    if (hasLegacy && LEGACY_V3_DUAL_DICT_MATRIX_IDS.has(dm.matrix_id) && hasV3) {
+      const legacyCore = groupingCore(dm.operational_grouping_spec);
+      const activeCore = dm.datasets_grouping.length === 1 ? groupingCore(dm.datasets_grouping[0]) : null;
+      if (!activeCore || canonical(legacyCore) !== canonical(activeCore)) {
+        errors.push(`${where}: legacy/v3 grouping dictionaries disagree — the P22 compatibility copy may not hide a second definition (V641-DUAL-DICT)`);
+      }
+    }
+  }
+  if (isSha256(dm.matrix_hash)) {
+    const { matrix_hash: declaredHash, ...body } = dm;
+    if (sha256(canonical(body)) !== declaredHash) {
+      errors.push(`${where}: matrix_hash does not match the matrix body (freeze the matrix before looking at the data)`);
+    }
+  }
+  const regimes = Array.isArray(dm.regimes) ? dm.regimes : [];
+  const rows = Array.isArray(dm.rows) ? dm.rows : [];
+
+  // 发散配额：草稿池必须真有 ≥6 条且覆盖四类认知槽（不许自报一个 draft_count）。
+  const pool = draftsByCampaign.get(dm.campaign_id) || [];
+  if (typeof dm.draft_count === 'number' && dm.draft_count !== pool.length) {
+    errors.push(`${where}: draft_count ${dm.draft_count} != ${pool.length} files in hypotheses/drafts/${dm.campaign_id}/ (heterogeneous divergence quota)`);
+  }
+  const actualSlots = new Set(pool.map((p) => p.doc && p.doc.draft_slot).filter(Boolean));
+  for (const slot of DRAFT_SLOTS) {
+    if (!actualSlots.has(slot)) {
+      errors.push(`${where}: draft pool must cover the "${slot}" slot (≥1 draft) — four cognitive slots are mandatory (v6.2)`);
+    }
+  }
+  for (const ref of Array.isArray(dm.draft_refs) ? dm.draft_refs : []) {
+    if (!fs.existsSync(path.join(WS, 'hypotheses', 'drafts', dm.campaign_id, `${ref}.json`))) {
+      errors.push(`${where}: draft_ref ${ref} has no hypotheses/drafts/${dm.campaign_id}/${ref}.json`);
+    }
+  }
+
+  // 行向量互异（V62-02）
+  const vectors = [];
+  for (const row of rows) {
+    if (!row || typeof row !== 'object' || !Array.isArray(row.predictions)) continue;
+    if (row.predictions.length !== regimes.length) {
+      errors.push(`${where}: row ${row.hypothesis_id} has ${row.predictions.length} predictions but there are ${regimes.length} regimes`);
+    }
+    const h = hypothesisIndex.get(row.hypothesis_id);
+    if (!h) errors.push(`${where}: row hypothesis ${row.hypothesis_id} has no hypotheses/${row.hypothesis_id}.json — only frozen hypotheses may enter a matrix`);
+    else if (h.doc.campaign_id && dm.campaign_id && h.doc.campaign_id !== dm.campaign_id) {
+      errors.push(`${where}: row ${row.hypothesis_id} belongs to campaign ${h.doc.campaign_id}, not ${dm.campaign_id}`);
+    }
+    vectors.push({ id: row.hypothesis_id, preds: row.predictions.map(String) });
+  }
+  for (let i = 0; i < vectors.length; i++) {
+    for (let j = i + 1; j < vectors.length; j++) {
+      if (vectors[i].preds.join('|') === vectors[j].preds.join('|')) {
+        errors.push(`${where}: identical prediction vector between ${vectors[i].id} and ${vectors[j].id} — two stories predicting the same signs cannot be competing hypotheses (row uniqueness)`);
+      }
+    }
+  }
+  // C-1 对立判别硬锁（V62-03）：至少一对在可达情景上互斥（+ vs − 或 ± vs 0）。
+  const reachableIdx = regimes.map((r, i) => (r && ['exists_now', 'collectable_in_campaign'].includes(r.reachability) ? i : -1)).filter((i) => i >= 0);
+  let sharp = false;
+  for (let i = 0; i < vectors.length && !sharp; i++) {
+    for (let j = i + 1; j < vectors.length && !sharp; j++) {
+      for (const k of reachableIdx) {
+        const a = vectors[i].preds[k];
+        const b = vectors[j].preds[k];
+        const opposite = (a === '+' && b === '-') || (a === '-' && b === '+');
+        const versusZero = ((a === '+' || a === '-') && b === '0') || ((b === '+' || b === '-') && a === '0');
+        if (opposite || versusZero) { sharp = true; break; }
+      }
+    }
+  }
+  if (!sharp) {
+    errors.push(`${where}: discrimination matrix lacks pairwise sharp contrast on a reachable regime (C-1) — the probe set cannot falsify either side`);
+  }
+}
+
+// 草稿越权引用拦截（V62-01）：未晋升的 HD-* 不得进入结算、推导、击杀或报告。
+for (const dir of ['inferences', 'kills', 'writing']) {
+  for (const file of walk(path.join(WS, dir), (p) => p.endsWith('.json'))) {
+    const raw = readText(file);
+    if (/\bHD-[0-9]{4}\b/.test(raw)) {
+      errors.push(`${rel(file, WS)}: references unpromoted draft hypothesis HD-* — promote via the discrimination matrix first`);
+    }
+  }
+}
+
+/* ---------- 去名词化指纹与跨界桥梁（v6.2 改造四） ---------- */
+const fingerprintFiles = walk(path.join(WS, 'map', 'fingerprints'), (p) => /^FP-[0-9]{4}\.json$/.test(path.basename(p)));
+const forbiddenTerms = [...new Set([
+  ...(Array.isArray(board && board.forbidden_fingerprint_terms) ? board.forbidden_fingerprint_terms : []),
+  ...(boardLens && Array.isArray(boardLens.forbidden_fingerprint_terms) ? boardLens.forbidden_fingerprint_terms : []),
+].map((t) => String(t)).filter(Boolean))];
+if (fingerprintFiles.length > 0 && forbiddenTerms.length === 0) {
+  errors.push('team/board.json: forbidden_fingerprint_terms is required once map/fingerprints/ is populated — a structural fingerprint must declare which domain nouns it erased');
+}
+for (const file of fingerprintFiles) {
+  counts.fingerprints++;
+  const where = rel(file, WS);
+  const doc = readJsonSafe(file);
+  if (!doc) { errors.push(`${where}: invalid JSON`); continue; }
+  requireFields(doc, ['schema', 'fingerprint_id', 'source_cracks', 'forbidden_terms_checked', 'relational_signature'], where, errors);
+  if (doc.schema !== 'drwho.fingerprint.v1') errors.push(`${where}: schema must be drwho.fingerprint.v1`);
+  if (doc.fingerprint_id && path.basename(file, '.json') !== doc.fingerprint_id) errors.push(`${where}: file name must be ${doc.fingerprint_id}.json`);
+  if (!Array.isArray(doc.forbidden_terms_checked) || doc.forbidden_terms_checked.length === 0) {
+    errors.push(`${where}: forbidden_terms_checked must record which business nouns were erased`);
+  }
+  if (!doc.relational_signature || typeof doc.relational_signature !== 'object' || Array.isArray(doc.relational_signature) || Object.keys(doc.relational_signature).length === 0) {
+    errors.push(`${where}: relational_signature must be a non-empty structural signature object`);
+  }
+  for (const cr of Array.isArray(doc.source_cracks) ? doc.source_cracks : []) {
+    if (!fs.existsSync(path.join(WS, 'map', 'cracks', `${cr}.json`))) errors.push(`${where}: source_crack ${cr} has no map/cracks/${cr}.json`);
+  }
+  // 禁词扫描只覆盖语义载荷（relational_signature 等），不覆盖 forbidden_terms_checked 自身。
+  const scanned = JSON.stringify({
+    relational_signature: doc.relational_signature || {},
+    structural_claims: doc.structural_claims || {},
+    blind_recall_prompt: doc.blind_recall_prompt || '',
+  }).toLowerCase();
+  for (const term of forbiddenTerms) {
+    if (scanned.includes(term.toLowerCase())) {
+      errors.push(`${where}: domain noun leaked into structural fingerprint ("${term}") — erase the business vocabulary before the blind recall`);
+    }
+  }
+}
+
+for (const file of walk(path.join(WS, 'map', 'bridges'), (p) => /^BR-[0-9]{4}\.json$/.test(path.basename(p)))) {
+  counts.bridges++;
+  const where = rel(file, WS);
+  const doc = readJsonSafe(file);
+  if (!doc) { errors.push(`${where}: invalid JSON`); continue; }
+  if (schemas.bridge) validate(schemas.bridge, doc, where, errors);
+  requireFields(doc, ['schema', 'bridge_id', 'fingerprint_ref', 'crack_refs', 'source_domain', 'archetype_name', 'isomorphic_relations', 'anti_isomorphisms', 'imported_prediction'], where, errors);
+  if (doc.schema !== 'drwho.bridge.v1') errors.push(`${where}: schema must be drwho.bridge.v1`);
+  if (doc.bridge_id && path.basename(file, '.json') !== doc.bridge_id) errors.push(`${where}: file name must be ${doc.bridge_id}.json`);
+  if (doc.fingerprint_ref && !fs.existsSync(path.join(WS, 'map', 'fingerprints', `${doc.fingerprint_ref}.json`))) {
+    errors.push(`${where}: fingerprint_ref ${doc.fingerprint_ref} has no map/fingerprints/${doc.fingerprint_ref}.json — a bridge must start from an erased-noun fingerprint`);
+  }
+  for (const cr of Array.isArray(doc.crack_refs) ? doc.crack_refs : []) {
+    if (!fs.existsSync(path.join(WS, 'map', 'cracks', `${cr}.json`))) errors.push(`${where}: crack_ref ${cr} has no map/cracks/${cr}.json`);
+  }
+  if (!Array.isArray(doc.isomorphic_relations) || doc.isomorphic_relations.length < 3) {
+    errors.push(`${where}: isomorphic_relations requires at least 3 structural mappings (an archetype needs ≥3 shared relations)`);
+  }
+  if (!Array.isArray(doc.anti_isomorphisms) || doc.anti_isomorphisms.length < 2) {
+    errors.push(`${where}: anti_isomorphisms requires at least 2 failure domains — a metaphor without its failure domain is not a bridge`);
+  }
+  if (typeof doc.imported_prediction !== 'string' || doc.imported_prediction.length < 12) {
+    errors.push(`${where}: imported_prediction must export one testable prediction back into the home domain`);
+  }
+}
+
+/* ---------- prediction ledger（v6.2 改造五）：到期预言必须入账 ---------- */
+for (const file of walk(path.join(WS, 'ledger', 'predictions'), (p) => /^PR-[0-9]{4}\.json$/.test(path.basename(p)))) {
+  counts.predictions++;
+  const where = rel(file, WS);
+  const doc = readJsonSafe(file);
+  if (!doc) { errors.push(`${where}: invalid JSON`); continue; }
+  if (schemas.prediction) validate(schemas.prediction, doc, where, errors);
+  requireFields(doc, ['schema', 'prediction_id', 'family_id', 'campaign_id', 'hypothesis_id', 'due_date', 'metric_definition', 'authoritative_source', 'refute_condition', 'status'], where, errors);
+  if (doc.prediction_id && path.basename(file, '.json') !== doc.prediction_id) errors.push(`${where}: file name must be ${doc.prediction_id}.json`);
+  if (doc.due_date && !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(doc.due_date)) errors.push(`${where}: due_date must be an ISO date (YYYY-MM-DD)`);
+  const owner = doc.hypothesis_id ? hypothesisIndex.get(doc.hypothesis_id) : null;
+  if (doc.hypothesis_id && !owner) errors.push(`${where}: hypothesis_id ${doc.hypothesis_id} has no hypotheses/${doc.hypothesis_id}.json`);
+  if (owner) {
+    const bound = (Array.isArray(owner.doc.falsifier_specs) ? owner.doc.falsifier_specs : [])
+      .some((s) => s && s.prediction_ref === doc.prediction_id);
+    if (!bound) errors.push(`${where}: prediction ${doc.prediction_id} is not bound by any falsifier_spec of ${doc.hypothesis_id} (orphan ledger entry)`);
+  }
+  if (['hit', 'miss_falsified'].includes(doc.status)) {
+    if (!doc.settlement_evidence_ref) errors.push(`${where}: a settled prediction needs settlement_evidence_ref (${doc.status})`);
+    else {
+      const ev = evidenceIndex.get(doc.settlement_evidence_ref);
+      if (!ev) errors.push(`${where}: settlement_evidence_ref ${doc.settlement_evidence_ref} has no evidence passport`);
+      else if (ev.status !== 'verified') errors.push(`${where}: settlement_evidence_ref ${doc.settlement_evidence_ref} is not verified`);
+    }
+  }
 }
 
 /* ---------- task cards + write scopes ---------- */
@@ -346,7 +1180,13 @@ for (const { file, doc } of taskDocs) {
     if (!inside(WS, abs)) { errors.push(`${where}: input artifact ${a.path} is outside the workspace`); continue; }
     if (!fs.existsSync(abs)) { errors.push(`${where}: input artifact ${a.path} does not exist`); continue; }
     if (a.hash !== null && a.hash !== undefined && a.hash !== '') {
-      if (sha256(readText(abs)) !== a.hash) errors.push(`${where}: input artifact ${a.path} hash does not match its content`);
+      if (sha256(readText(abs)) !== a.hash) {
+        const legacyAllowed = policyEntry && policyEntry.legacy_scope
+          && Array.isArray(policyEntry.legacy_scope.allowed_findings)
+          && policyEntry.legacy_scope.allowed_findings.includes('legacy_task_artifact_drift');
+        if (legacyAllowed) warnings.push(`${where}: legacy_task_artifact_drift — input artifact ${a.path} changed after this historical task was closed; not rewritten`);
+        else errors.push(`${where}: input artifact ${a.path} hash does not match its content`);
+      }
     }
   }
   for (const dep of doc.blocked_by || []) {
@@ -399,11 +1239,14 @@ if (!fs.existsSync(historyFile)) {
 }
 
 /* ---------- ledger: commitments / debts ---------- */
+const commitmentDocs = [];
 for (const file of walk(path.join(WS, 'ledger', 'commitments'), (p) => p.endsWith('.json'))) {
   counts.commitments++;
   const where = rel(file, WS);
   const doc = readJsonSafe(file);
   if (!doc) { errors.push(`${where}: invalid JSON`); continue; }
+  commitmentDocs.push({ doc, where });
+  requireAcceptedVersion('commitment', doc, where);
   if (schemas.commitment) validate(schemas.commitment, doc, where, errors);
   if (doc.status === 'settled' && !doc.settled_by) {
     errors.push(`${where}: settled commitment needs settled_by (外部结算) — 自开自结不算结算`);
@@ -426,11 +1269,13 @@ for (const file of walk(path.join(WS, 'ledger', 'debts'), (p) => p.endsWith('.js
 
 /* ---------- sources ---------- */
 // 只把 src-*.json 当作「来源记录」；sources/scout/ 下的检索原始输出与 scout 账本不是来源记录。
+const sourceDocs = [];
 for (const file of walk(path.join(WS, 'sources'), (p) => /(^|[\\/])src-[A-Za-z0-9-]+\.json$/.test(p))) {
   counts.sources++;
   const where = rel(file, WS);
   const doc = readJsonSafe(file);
   if (!doc) { errors.push(`${where}: invalid JSON`); continue; }
+  sourceDocs.push({ doc, where });
   requireFields(doc, ['url', 'fetched_at', 'source_status'], where, errors);
   if (!['fetched', 'blocked', 'snippet'].includes(doc.source_status)) {
     errors.push(`${where}: source_status must be fetched/blocked/snippet`);
@@ -1082,33 +1927,122 @@ for (const file of walk(path.join(WS, 'probes'), (p) => p.endsWith('-result.json
 }
 
 /* ---------- kills / cracks / reviews / inferences ---------- */
+const killDocs = [];
 for (const file of walk(path.join(WS, 'kills'), (p) => /^K-[0-9]{4}\.json$/.test(path.basename(p)))) {
   counts.kills++;
   const where = rel(file, WS);
   const doc = readJsonSafe(file);
   if (!doc) { errors.push(`${where}: invalid JSON`); continue; }
+  killDocs.push({ doc, where, file });
+  requireAcceptedVersion('kill', doc, where);
   if (schemas.kill) validate(schemas.kill, doc, where, errors);
   requireFields(doc, ['kill_id', 'target', 'verdict', 'findings'], where, errors);
   if (!['kill', 'survive'].includes(doc.verdict)) errors.push(`${where}: verdict must be kill/survive`);
   if (!doc.checks) {
     warnings.push(`${where}: legacy kill card without the four checks (artifact/placebo/ICM/direction); new cards must set schema_version 2`);
-  } else if (doc.schema_version >= 3) {
-    // 第 5 道检查：omission 漏检审计（C-0006）
-    const omission = doc.checks.omission;
-    if (!omission || typeof omission !== 'object') {
-      errors.push(`${where}: schema_version >= 3 requires checks.omission (blind-search omission audit) (C-0006)`);
-    } else if (!['pass', 'fail', 'blocked'].includes(String(omission.verdict))) {
-      errors.push(`${where}: checks.omission.verdict must be pass/fail/blocked (C-0006)`);
+  } else {
+    if (doc.schema_version >= 3) {
+      // 第 5 道检查：omission 漏检审计（C-0006）
+      const omission = doc.checks.omission;
+      if (!omission || typeof omission !== 'object') {
+        errors.push(`${where}: schema_version >= 3 requires checks.omission (blind-search omission audit) (C-0006)`);
+      } else if (!['pass', 'fail', 'blocked'].includes(String(omission.verdict))) {
+        errors.push(`${where}: checks.omission.verdict must be pass/fail/blocked (C-0006)`);
+      }
+    }
+    if (doc.schema_version >= 4) {
+      // v6.2 改造五：2+N 透镜检查 + 真实可测分母（不再用全部假说稀释击杀率）。
+      if (!doc.domain_id) {
+        errors.push(`${where}: schema_version 4 requires domain_id (the 2+N checks are lens-specific)`);
+      }
+      const killLens = doc.domain_id ? lensIndex.get(doc.domain_id) : null;
+      if (doc.domain_id && !killLens) errors.push(`${where}: domain_id "${doc.domain_id}" has no domains/${doc.domain_id}.json`);
+      const requiredChecks = ['artifact', 'omission', ...((killLens && killLens.required_kill_checks) || [])]
+        .filter((name) => name !== 'intra_source_completeness' || Number(doc.schema_version) >= 5);
+      for (const name of requiredChecks) {
+        if (!doc.checks[name] || typeof doc.checks[name] !== 'object') {
+          errors.push(`${where}: schema_version 4 requires checks.${name} (2+N lens dispatch${killLens ? ` for ${doc.domain_id}` : ''})`);
+        } else if (doc.checks[name].verdict !== undefined &&
+                   !['pass', 'fail', 'blocked', 'weaken'].includes(String(doc.checks[name].verdict))) {
+          errors.push(`${where}: checks.${name}.verdict must be pass/fail/blocked/weaken`);
+        }
+      }
+      const kr = doc.kill_rate || {};
+      const total = kr.testable_hypotheses_total;
+      const killed = kr.hypotheses_killed;
+      if (!Number.isInteger(total) || total < 1) {
+        errors.push(`${where}: kill_rate.testable_hypotheses_total must be a positive integer (the denominator must be declared)`);
+      } else {
+        if (!Number.isInteger(killed) || killed < 0 || killed > total) {
+          errors.push(`${where}: kill_rate.hypotheses_killed must be an integer between 0 and ${total}`);
+        }
+        if (typeof kr.rate === 'number' && typeof killed === 'number' && Math.abs(kr.rate - killed / total) > 1e-9) {
+          errors.push(`${where}: kill_rate.rate ${kr.rate} != hypotheses_killed/testable_hypotheses_total (${killed}/${total})`);
+        }
+        if (Array.isArray(kr.testable_hypothesis_ids)) {
+          if (kr.testable_hypothesis_ids.length !== total) {
+            errors.push(`${where}: testable_hypothesis_ids has ${kr.testable_hypothesis_ids.length} entries but testable_hypotheses_total is ${total}`);
+          }
+          for (const id of kr.testable_hypothesis_ids) {
+            const h = hypothesisIndex.get(id);
+            if (!h) errors.push(`${where}: kill-rate denominator names ${id} which has no hypothesis card`);
+            else if (h.doc.schema_version === 2 && h.doc.testability === 'untestable_boundary') {
+              errors.push(`${where}: kill-rate denominator includes ${id} which is marked untestable_boundary`);
+            }
+          }
+        }
+        for (const id of Array.isArray(kr.excluded_untestable_ids) ? kr.excluded_untestable_ids : []) {
+          const h = hypothesisIndex.get(id);
+          if (!h) errors.push(`${where}: excluded untestable ${id} has no hypothesis card`);
+          else if (h.doc.testability !== 'untestable_boundary') {
+            errors.push(`${where}: ${id} is excluded from the denominator but is not marked untestable_boundary`);
+          }
+        }
+      }
     }
   }
 }
 
+const crackDocs = [];
 for (const file of walk(path.join(WS, 'map', 'cracks'), (p) => p.endsWith('.json'))) {
   counts.cracks++;
   const where = rel(file, WS);
   const doc = readJsonSafe(file);
   if (!doc) { errors.push(`${where}: invalid JSON`); continue; }
   if (schemas.crack) validate(schemas.crack, doc, where, errors);
+  crackDocs.push({ doc, where });
+  if (doc.status === 'bridged') {
+    if (!doc.bridge_ref) {
+      errors.push(`${where}: a bridged crack must name bridge_ref (no bridge, no closure)`);
+    } else if (!fs.existsSync(path.join(WS, 'map', 'bridges', `${doc.bridge_ref}.json`))) {
+      errors.push(`${where}: bridge_ref ${doc.bridge_ref} has no map/bridges/${doc.bridge_ref}.json`);
+    } else {
+      const br = readJsonSafe(path.join(WS, 'map', 'bridges', `${doc.bridge_ref}.json`));
+      if (!br || !Array.isArray(br.crack_refs) || !br.crack_refs.includes(doc.crack_id)) {
+        errors.push(`${where}: bridge ${doc.bridge_ref} does not list ${doc.crack_id} in crack_refs — closure must be mutual`);
+      }
+    }
+  }
+}
+
+/* ---------- 裂缝积压逼合龙（v6.2 改造三 · 4.2） ----------
+ * 消灭「32 条裂缝全躺着 open」的惰性均衡：只要本轮还有 schema_version 2 假说，
+ * 且工作区存在 ≥2 条 open 裂缝，本轮假说集就必须有一条 role_in_set=synthesis，
+ * 它同时关联 ≥2 条裂缝，并在 boundary_and_modulator 里给出符号切换条件。
+ */
+if (board) {
+  const openCracks = crackDocs.filter((c) => c.doc && c.doc.status === 'open');
+  const sessionHyps = [...hypothesisIndex.values()].filter((h) => (h.doc.schema_version === 2 || h.doc.schema_version === 3) && h.doc.campaign_id === board.campaign_id);
+  if (sessionHyps.length > 0 && openCracks.length >= 2) {
+    const syntheses = sessionHyps.filter((h) => h.doc.role_in_set === 'synthesis').filter((h) => {
+      const refs = new Set(Array.isArray(h.doc.crack_refs) ? h.doc.crack_refs : []);
+      const bm = h.doc.boundary_and_modulator || {};
+      return refs.size >= 2 && typeof bm.switching_condition === 'string' && bm.switching_condition.length >= 4;
+    });
+    if (syntheses.length === 0) {
+      errors.push(`team/board.json: campaign ${board.campaign_id} has ${openCracks.length} open cracks but no synthesis hypothesis — at least one role_in_set="synthesis" hypothesis must bind ≥2 cracks and give a switching_condition (v6.2 crack backlog gate)`);
+    }
+  }
 }
 
 for (const file of walk(path.join(WS, 'writing', 'review'), (p) => p.endsWith('.json'))) {
@@ -1120,11 +2054,13 @@ for (const file of walk(path.join(WS, 'writing', 'review'), (p) => p.endsWith('.
   if (doc.reader_is_author === true) errors.push(`${where}: reader must not be the author`);
 }
 
+const inferenceDocs = [];
 for (const file of walk(path.join(WS, 'inferences'), (p) => p.endsWith('.json'))) {
   counts.inferences++;
   const where = rel(file, WS);
   const doc = readJsonSafe(file);
   if (!doc) { errors.push(`${where}: invalid JSON`); continue; }
+  inferenceDocs.push({ doc, where, file });
   if (schemas.inference) validate(schemas.inference, doc, where, errors);
   if (Array.isArray(doc.premises) && doc.derivation_hash) {
     const expected = sha256(canonical({ premises: doc.premises, conclusion: doc.conclusion }));
@@ -1134,8 +2070,7 @@ for (const file of walk(path.join(WS, 'inferences'), (p) => p.endsWith('.json'))
   }
 }
 
-/* ---------- board ---------- */
-const board = readJsonSafe(path.join(WS, 'team', 'board.json'));
+/* ---------- board（v6.2：domain_id 必填于新战役；历史 idle/P16 允许缺省） ---------- */
 if (!board) {
   errors.push('team/board.json: missing or invalid JSON');
 } else {
@@ -1143,6 +2078,67 @@ if (!board) {
   if (!board.goal_id) errors.push('team/board.json: goal_id must not be null — 一轮 campaign = 一个 goal');
   for (const id of board.tasks || []) {
     if (!taskIds.has(id)) errors.push(`team/board.json: task "${id}" has no card in team/tasks/`);
+  }
+  const sessionHypotheses = [...hypothesisIndex.values()].filter((h) => (h.doc.schema_version === 2 || h.doc.schema_version === 3) && h.doc.campaign_id === board.campaign_id);
+  if (!board.domain_id && sessionHypotheses.length > 0) {
+    warnings.push('team/board.json: board has no domain_id while schema_version 2 hypotheses exist — the active lens cannot be dispatched for this campaign');
+  }
+  // 承诺卡必须与本轮透镜一致（v6.2 改造一）。
+  if (board.domain_id) {
+    const active = commitmentDocs.filter((c) => c.doc.campaign_id === board.campaign_id);
+    for (const c of active) {
+      if (c.doc.domain_id !== board.domain_id) {
+        errors.push(`${c.where}: commitment must declare domain_id "${board.domain_id}" to match team/board.json (domain_lens)`);
+      }
+    }
+  }
+}
+
+/* ---------- campaign governance + board projection（full policies only） ---------- */
+if (board && policyEntry && policyEntry.policy && policyEntry.policy.independence_required === true) {
+  const governance = validateGovernance(WS, ROOT, board, errors);
+  checkBoardProjection(WS, board, errors);
+  if (governance && schemas.campaignGovernance) validate(schemas.campaignGovernance, governance, 'campaign/governance.json', errors);
+}
+
+/* ---------- 异构双模型编队（v6.2 改造六 / D-0002） ----------
+ * manifest.independence.enforce_heterogeneous_critic 打开后：
+ *  - 同一战役的 Skeptic / Reader 任务必须记录 model_route，且 provider+model 不得
+ *    与 Abducer / Experimenter 相同（V62-12）；
+ *  - 若环境暂时只有一条路由，board 必须显式声明 degraded_single_model=true 并
+ *    关联一张未结债务卡（严禁静默同模型互审）。
+ */
+if (board && manifest.independence && manifest.independence.enforce_heterogeneous_critic === true
+    && policyEntry && policyEntry.policy && policyEntry.policy.independence_required === true) {
+  const campaignTasks = taskDocs.filter((t) => (board.tasks || []).includes(t.doc.task_id));
+  if (board.degraded_single_model === true) {
+    const ref = board.degraded_single_model_ref;
+    if (!ref) {
+      errors.push('team/board.json: degraded_single_model requires degraded_single_model_ref pointing at an open debt card (D-0002)');
+    } else {
+      const debt = readJsonSafe(path.join(WS, 'ledger', 'debts', `${ref}.json`));
+      if (!debt) errors.push(`team/board.json: degraded_single_model_ref ${ref} has no ledger/debts/${ref}.json`);
+      else if (debt.status !== 'open') errors.push(`team/board.json: degraded_single_model_ref ${ref} is ${debt.status}, not an open debt — model homogeneity must stay visible`);
+    }
+  } else {
+    const builders = campaignTasks.filter((t) => ['Abducer', 'Experimenter'].includes(t.doc.owner_role));
+    const critics = campaignTasks.filter((t) => ['Skeptic', 'Reader'].includes(t.doc.owner_role));
+    for (const c of critics) {
+      const where = rel(c.file, WS);
+      const route = c.doc.model_route;
+      if (!route || typeof route !== 'object' || !route.provider || !route.model) {
+        errors.push(`${where}: heterogeneous critic violation — ${c.doc.owner_role} task ${c.doc.task_id} must record model_route.provider+model`);
+        continue;
+      }
+      const clash = builders.find((b) => b.doc.model_route &&
+        b.doc.model_route.provider === route.provider && b.doc.model_route.model === route.model);
+      if (clash) {
+        errors.push(`${where}: heterogeneous critic violation — ${c.doc.owner_role} ${c.doc.task_id} shares model_route ${route.provider}/${route.model} with ${clash.doc.owner_role} ${clash.doc.task_id} (D-0002)`);
+      }
+    }
+    for (const b of builders) {
+      if (!b.doc.model_route) warnings.push(`${rel(b.file, WS)}: builder task has no model_route — heterogeneous review cannot be verified`);
+    }
   }
 }
 
@@ -1159,22 +2155,58 @@ if (board && board.requires_scout === true) {
       errors.push(`${where}: campaign_id ${scout.campaign_id} != board campaign ${board.campaign_id}`);
     }
     const libs = Array.isArray(scout.libraries) ? scout.libraries : [];
-    if (libs.length < 2) errors.push(`${where}: at least 2 independent primary libraries are required (C-0006)`);
     const libIds = libs.map((l) => String(l && l.id || '').toLowerCase());
-    if (!libIds.includes('clinicaltrials.gov')) errors.push(`${where}: libraries must include clinicaltrials.gov (structured trial API) (C-0006)`);
-    if (!libIds.some((id) => ['pubmed', 'pmc', 'europepmc', 'pubmed/pmc'].includes(id))) {
-      errors.push(`${where}: libraries must include pubmed/pmc/europepmc (C-0006)`);
+    if (boardLens) {
+      // v6.2 改造一：侦察源改由透镜声明，彻底消除 D-0013 的临床硬编码。
+      const policy = boardLens.scout_policy || {};
+      const minLibs = typeof policy.min_libraries === 'number' ? policy.min_libraries : 2;
+      if (libs.length < minLibs) {
+        errors.push(`${where}: lens ${boardLens.domain_id} requires at least ${minLibs} independent primary libraries (domain_lens)`);
+      }
+      const aliases = policy.library_aliases && typeof policy.library_aliases === 'object' ? policy.library_aliases : {};
+      for (const requiredLibrary of policy.required_libraries || []) {
+        const req = String(requiredLibrary).toLowerCase();
+        const alt = Array.isArray(aliases[requiredLibrary]) ? aliases[requiredLibrary].map((a) => String(a).toLowerCase()) : [];
+        const present = libIds.some((id) => id.includes(req) || alt.some((a) => id.includes(a)));
+        if (!present) {
+          errors.push(`${where}: lens ${boardLens.domain_id} requires primary library "${requiredLibrary}"${alt.length ? ` (aliases: ${alt.join('/')})` : ''} (domain_lens)`);
+        }
+      }
+    } else {
+      if (libs.length < 2) errors.push(`${where}: at least 2 independent primary libraries are required (C-0006)`);
+      if (!libIds.includes('clinicaltrials.gov')) errors.push(`${where}: libraries must include clinicaltrials.gov (structured trial API) (C-0006)`);
+      if (!libIds.some((id) => ['pubmed', 'pmc', 'europepmc', 'pubmed/pmc'].includes(id))) {
+        errors.push(`${where}: libraries must include pubmed/pmc/europepmc (C-0006)`);
+      }
     }
     for (const lib of libs) {
       if (!lib || typeof lib.id !== 'string') errors.push(`${where}: each library needs an id`);
       else if (!Array.isArray(lib.queries) || lib.queries.length === 0) errors.push(`${where}: library ${lib.id} must record its queries`);
     }
     const synonyms = Array.isArray(scout.exposure_synonyms) ? scout.exposure_synonyms.join(' ').toLowerCase() : '';
-    for (const term of ['patch', 'gum', 'lozenge', 'sublingual', 'pouch', 'snus']) {
+    // 默认六词是 C-0006 给尼古丁 campaign 的防漏检下限；新暴露域（如饮料-结石、国考）在 board 上
+    // 声明 required_exposure_terms 后按自己的谱系校验，无需伪造尼古丁同义词。
+    // 透镜模式：board 声明 → 透镜声明 → 通用下限（≥3 个同义词）。
+    const boardTerms = Array.isArray(board.required_exposure_terms) ? board.required_exposure_terms : [];
+    const lensTerms = boardLens && boardLens.scout_policy && Array.isArray(boardLens.scout_policy.required_exposure_terms)
+      ? boardLens.scout_policy.required_exposure_terms : [];
+    const requiredTerms = boardTerms.length > 0
+      ? boardTerms
+      : (boardLens ? lensTerms : ['patch', 'gum', 'lozenge', 'sublingual', 'pouch', 'snus']);
+    for (const raw of requiredTerms) {
+      const term = String(raw).toLowerCase();
       if (!synonyms.includes(term)) errors.push(`${where}: exposure synonym spectrum must include "${term}" (C-0006)`);
     }
+    if (boardLens && requiredTerms.length === 0 && (Array.isArray(scout.exposure_synonyms) ? scout.exposure_synonyms.length : 0) < 3) {
+      errors.push(`${where}: lens ${boardLens.domain_id} requires at least 3 exposure synonyms (pin the spectrum with board.required_exposure_terms) (domain_lens)`);
+    }
     const snow = Array.isArray(scout.snowballing) ? scout.snowballing : [];
-    if (snow.length === 0) errors.push(`${where}: snowballing record is required — a review/HTA (e.g. src-0008) must be traced to its primary RCTs (C-0006)`);
+    const snowballingRequired = boardLens
+      ? !(boardLens.scout_policy && boardLens.scout_policy.require_snowballing === false)
+      : true;
+    if (snowballingRequired && snow.length === 0) {
+      errors.push(`${where}: snowballing record is required — a review/HTA (e.g. src-0008) must be traced to its primary RCTs (C-0006)`);
+    }
     for (const entry of snow) {
       if (!entry || typeof entry.from_source !== 'string') { errors.push(`${where}: each snowballing entry needs from_source`); continue; }
       const refs = Array.isArray(entry.extracted_primary_refs) ? entry.extracted_primary_refs : [];
@@ -1192,22 +2224,507 @@ if (verifiedCount > 0 && verifiedSparseCount === verifiedCount && evidenceWithRe
   errors.push(`evidence: all ${verifiedCount} verified passports are sparse_underpowered — a campaign may not rest its core discrimination solely on sparse evidence (C-0006)`);
 }
 
-/* ---------- report ---------- */
+/* ================================================================== *
+ * v6.3 六大闸门（只在 schema_version 2 / freeze_policy v6.3 的战役上生效；
+ * P0–P19 存量工件没有 schema_version 2，一律走 v6.2 路径，行为不变）
+ * ================================================================== */
+
+/* ---------- 闸门 1 · 构造空间与覆盖防蒸发（V63-01 / V63-02） ---------- */
+for (const { doc: c, where } of commitmentDocs) {
+  if (c.schema_version !== 2) continue;
+  const space = c.space_ref ? spaceIndex.get(c.space_ref) : null;
+  if (!c.space_ref) {
+    errors.push(`${where}: space_ref missing — a v6.3 commitment must bind a construction space`);
+    continue;
+  }
+  if (!space) {
+    errors.push(`${where}: space_ref "${c.space_ref}" missing (no map/spaces/${c.space_ref}.json)`);
+    continue;
+  }
+  const targeted = new Set(Array.isArray(c.targeted_cells) ? c.targeted_cells : []);
+  for (const cellId of targeted) {
+    if (!space.ids.has(cellId)) errors.push(`${where}: targeted_cell "${cellId}" does not exist in ${c.space_ref}`);
+  }
+  const parked = new Map((Array.isArray(c.parked_high_value_cells) ? c.parked_high_value_cells : [])
+    .map((p) => [String(p && p.cell_id), String(p && p.defer_reason || '')]));
+  for (const cell of Array.isArray(space.doc.cells) ? space.doc.cells : []) {
+    if (!cell || cell.high_value !== true || cell.status === 'verified') continue;
+    if (targeted.has(cell.cell_id)) continue;
+    const reason = parked.get(cell.cell_id);
+    if (!reason || reason.length < 6) {
+      errors.push(`${where}: high_value cell ${cell.cell_id} silently dropped from parked_high_value_cells — every unattacked high-value cell must be parked with a defer_reason (v6.3 coverage accounting)`);
+    }
+  }
+}
+
+/* ---------- 闸门 4 · 冻结票据与物理因果时钟（V63-06 / V63-07） ---------- */
+const settleDocs = [];
+for (const file of walk(path.join(WS, 'writing'), (p) => /-settlement\.json$/.test(path.basename(p)))) {
+  const doc = readJsonSafe(file);
+  if (doc && doc.campaign_id) settleDocs.push({ doc, where: rel(file, WS), file });
+}
+for (const { doc: c, where } of commitmentDocs) {
+  if (c.schema_version !== 2) continue;
+  const camp = c.campaign_id;
+  const ticketPath = path.join(WS, 'judge', 'freeze-tickets', `${camp}.json`);
+  const ticketWhere = rel(ticketPath, WS);
+  const ticket = readJsonSafe(ticketPath);
+  if (!ticket) {
+    errors.push(`${ticketWhere}: missing freeze ticket — run node scripts/historian.mjs freeze-campaign ${camp} before extracting any outcome (v6.3)`);
+    continue;
+  }
+  counts.tickets++;
+  if (schemas.freezeTicket) validate(schemas.freezeTicket, ticket, ticketWhere, errors);
+  if (ticket.campaign_id !== camp) errors.push(`${ticketWhere}: campaign_id ${ticket.campaign_id} != ${camp}`);
+  const freezeEv = historyEvents.find((ev) => ev && ev.type === 'campaign-freeze' && ev.payload_path === ticketWhere);
+  if (!freezeEv) {
+    errors.push(`${ticketWhere}: no campaign-freeze event on the chain anchors this ticket — the freeze is not physical (v6.3)`);
+    continue;
+  }
+  const freezeAt = Date.parse(freezeEv.at);
+  if (policyEntry && policyEntry.policy && policyEntry.policy.independence_required === true && verifiedCount > 0) {
+    const outcomeEvents = historyEvents.filter((ev) => ev && ev.type === 'outcome-extracted' && ev.seq > freezeEv.seq);
+    if (outcomeEvents.length === 0) {
+      errors.push(`${ticketWhere}: outcome_extraction_not_on_chain — verified evidence exists but no outcome-extracted event follows the freeze`);
+    }
+  }
+  const bindings = [ticket.commitment, ticket.jump_portfolio, ticket.discrimination_matrix, ticket.governance, ...(Array.isArray(ticket.hypotheses) ? ticket.hypotheses : [])];
+  for (const b of bindings) {
+    if (!b || typeof b.path !== 'string' || typeof b.sha256 !== 'string') continue;
+    const abs = path.join(WS, b.path);
+    if (!fs.existsSync(abs)) { errors.push(`${ticketWhere}: bound artifact ${b.path} is missing (v6.3)`); continue; }
+    if (sha256(readText(abs)) !== b.sha256) {
+      errors.push(`${ticketWhere}: mutated_after_campaign_freeze: ${b.path} bytes changed since FT-${camp} (v6.3)`);
+    }
+  }
+  if (policyEntry && policyEntry.policy && policyEntry.policy.independence_required === true) {
+    if (!Array.isArray(ticket.allowed_tools) || ticket.allowed_tools.length === 0) {
+      errors.push(`${ticketWhere}: tool_epoch_outside_freeze_allowed_set — full campaign ticket must bind frozen allowed_tools[]`);
+    } else {
+      for (const allowed of ticket.allowed_tools) {
+        const entry = findEntry(ROOT, allowed.tool_id, allowed.version);
+        if (!entry) errors.push(`${ticketWhere}: allowed tool ${allowed.tool_id}@${allowed.version} has no registry entry`);
+        else {
+          if (entry.card_sha256 !== allowed.card_sha256) errors.push(`${ticketWhere}: allowed tool card hash mismatch for ${allowed.tool_id}`);
+          if (String(entry.registry_epoch) !== String(allowed.registry_epoch)) errors.push(`${ticketWhere}: allowed tool epoch mismatch for ${allowed.tool_id}`);
+          if (!entryMatchesCard(ROOT, entry)) errors.push(`${ticketWhere}: allowed tool card no longer matches its registry snapshot`);
+        }
+      }
+    }
+  }
+  const campaignKill = killDocs.filter((k) => k.doc && k.doc.campaign_id === camp);
+  for (const k of campaignKill) {
+    const ev = historyEvents.find((e) => e && e.payload_path === rel(k.file, WS));
+    if (!ev) continue;
+    if (!(freezeEv.seq < ev.seq)) {
+      errors.push(`${k.where}: chain order violated — campaign-freeze seq ${freezeEv.seq} is not before the kill event seq ${ev.seq} (v6.3)`);
+    }
+  }
+  const anchoredKills = campaignKill
+    .map((k) => historyEvents.find((e) => e && e.payload_path === rel(k.file, WS)))
+    .filter(Boolean)
+    .map((e) => e.seq);
+  for (const s of settleDocs.filter((x) => x.doc && x.doc.campaign_id === camp)) {
+    const ev = historyEvents.find((e) => e && e.payload_path === s.where);
+    if (!ev) continue;
+    if (!(freezeEv.seq < ev.seq)) {
+      errors.push(`${s.where}: chain order violated — campaign-freeze seq ${freezeEv.seq} is not before the settlement seq ${ev.seq} (v6.3)`);
+    }
+    for (const kseq of anchoredKills) {
+      if (!(kseq < ev.seq)) errors.push(`${s.where}: chain order violated — kill seq ${kseq} must precede the settlement seq ${ev.seq} (v6.3)`);
+    }
+  }
+  const campHyps = [...hypothesisIndex.values()].filter((h) => h.doc && h.doc.campaign_id === camp);
+  const supportIds = new Set(campHyps.flatMap((h) => (Array.isArray(h.doc.support_refs) ? h.doc.support_refs : [])));
+  const campPassports = [...evidenceIndex.entries()]
+    .filter(([id, doc]) => doc && doc.schema_version === 2 && (doc.frozen_against_seq === freezeEv.seq || supportIds.has(id)))
+    .map(([id, doc]) => ({ id, doc }));
+  for (const { id, doc } of campPassports) {
+    if (doc.epistemic_role !== 'prospective_test') continue;
+    const fetchedAt = Date.parse(doc.locator && doc.locator.fetched_at);
+    if (!(fetchedAt > freezeAt)) {
+      errors.push(`${where}: temporal_honesty_violation: prospective evidence predates campaign-freeze — ${id} fetched_at ${doc.locator && doc.locator.fetched_at} <= FT-${camp} ${freezeEv.at} (v6.3)`);
+    }
+    if (doc.recompute && typeof doc.recompute.result_path === 'string') {
+      const abs = path.join(WS, doc.recompute.result_path);
+      if (fs.existsSync(abs) && !(fs.statSync(abs).mtimeMs > freezeAt)) {
+        errors.push(`${where}: temporal_honesty_violation: prospective evidence predates campaign-freeze — ${id} recompute result mtime <= FT-${camp} (v6.3)`);
+      }
+    }
+  }
+  if (c.study_mode === 'retrospective_reanalysis') {
+    const dm = dmDocs.find((d) => d.doc && d.doc.campaign_id === camp);
+    const nct = dm ? negativeControlCount(dm.doc) : 0;
+    if (nct < 2) {
+      errors.push(`${where}: retrospective_reanalysis requires >=2 pre-registered negative control terms in the frozen matrix (got ${nct}) (v6.3)`);
+    }
+    for (const { id, doc } of campPassports) {
+      if (doc.epistemic_role !== 'retrospective_slice') continue;
+      if (doc.recompute && typeof doc.recompute.script_path === 'string') {
+        const abs = path.join(WS, doc.recompute.script_path);
+        if (fs.existsSync(abs) && !(fs.statSync(abs).mtimeMs > freezeAt)) {
+          errors.push(`${where}: temporal_honesty_violation: retrospective slice ${id} recompute script predates campaign-freeze (v6.3)`);
+        }
+      }
+    }
+  }
+}
+
+/* ---------- 闸门 5 · 操作化分组预注册（V63-08 / v6.4 分桶） ---------- */
+for (const { doc: dm, where } of dmDocs) {
+  const isV3 = Number(dm.schema_version) >= 3;
+  if (!isV3 && (dm.schema_version !== 2 || !dm.operational_grouping_spec)) continue;
+  const dict = groupingTerms(dm);
+  for (const { doc: inf, where: iw } of inferenceDocs) {
+    if (!inf) continue;
+    if (inf.campaign_id && inf.campaign_id !== dm.campaign_id) continue;
+    const used = Array.isArray(inf.grouping_terms_used) ? inf.grouping_terms_used : [];
+    for (const term of used) {
+      if (!dict.has(String(term).toLowerCase())) {
+        errors.push(`${iw}: unregistered_post_hoc_grouping: term "${term}" is not in the frozen ${isV3 ? 'datasets_grouping' : 'operational_grouping_spec'} of ${dm.matrix_id} (v6.3/v6.4)`);
+      }
+    }
+  }
+}
+
+/* ---------- 闸门 6 · 护照全局唯一性与源异常继承（V63-09 / V63-10） ---------- */
+const contrastIndex = new Map();
+for (const [id, doc] of evidenceIndex.entries()) {
+  if (!doc || doc.schema_version !== 2 || !doc.contrast_key) continue;
+  const key = canonical(doc.contrast_key);
+  const prev = contrastIndex.get(key);
+  if (!prev) { contrastIndex.set(key, { id, doc }); continue; }
+  const mutuallySuperseding = doc.supersedes_claim === prev.id || prev.doc.supersedes_claim === id;
+  const bothActive = doc.status !== 'retracted' && prev.doc.status !== 'retracted';
+  if (bothActive && !mutuallySuperseding) {
+    errors.push(`${id}: duplicate_contrast_passport — ${id} and ${prev.id} share the same contrast_key without a supersedes_claim (v6.3)`);
+  }
+}
+const anomalyIndex = new Map();
+for (const { doc } of reconDocs) {
+  for (const rec of Array.isArray(doc.records) ? doc.records : []) {
+    if (!rec || !rec.dataset_id || !Array.isArray(rec.design_anomalies_noted) || rec.design_anomalies_noted.length === 0) continue;
+    const cur = anomalyIndex.get(rec.dataset_id) || [];
+    anomalyIndex.set(rec.dataset_id, [...new Set([...cur, ...rec.design_anomalies_noted])]);
+  }
+}
+for (const { doc } of sourceDocs) {
+  if (!doc || typeof doc.nct_id !== 'string' || !Array.isArray(doc.design_anomalies) || doc.design_anomalies.length === 0) continue;
+  const cur = anomalyIndex.get(doc.nct_id) || [];
+  anomalyIndex.set(doc.nct_id, [...new Set([...cur, ...doc.design_anomalies])]);
+}
+for (const [id, doc] of evidenceIndex.entries()) {
+  if (!doc || doc.schema_version !== 2 || !doc.contrast_key) continue;
+  const ds = doc.contrast_key.dataset_id;
+  const anomalies = anomalyIndex.get(ds);
+  if (anomalies && anomalies.length > 0 && (!Array.isArray(doc.inherited_anomalies) || doc.inherited_anomalies.length === 0)) {
+    errors.push(`${id}: dropped_source_anomaly_warning — dataset ${ds} has recorded design anomaly(ies) (${anomalies.join('; ').slice(0, 160)}) but inherited_anomalies is empty (v6.3)`);
+  }
+}
+
+/* ================================================================== *
+ * v6.4 闸门（只在矩阵 schema_version >= 3 的战役上生效；P0–P21 走 v6.3 路径）
+ * ================================================================== */
+const matrixByCampaign = new Map(dmDocs.map((d) => [d.doc.campaign_id, d]));
+const commitByCampaign = new Map(commitmentDocs.map((d) => [d.doc.campaign_id, d]));
+const isV64 = (camp) => {
+  const dm = matrixByCampaign.get(camp);
+  return !!(dm && dm.doc && Number(dm.doc.schema_version) >= 3);
+};
+const reconDocsForCampaign = (camp) => reconDocs.filter((r) => r.doc && r.doc.campaign_id === camp);
+
+function findReconRecord(camp, datasetId) {
+  for (const r of reconDocsForCampaign(camp)) {
+    for (const rec of Array.isArray(r.doc.records) ? r.doc.records : []) {
+      if (rec && rec.dataset_id === datasetId) return { doc: r.doc, where: r.where, file: r.file, record: rec };
+    }
+  }
+  return null;
+}
+
+/* 闸门 1 · 显式臂序与 H↔DM 双向镜像（V64-01 / V64-02） */
+for (const { doc: dm, where: mw, file: dmFile } of dmDocs) {
+  if (!(Number(dm.schema_version) >= 3)) continue;
+  const camp = dm.campaign_id;
+  const regimes = Array.isArray(dm.regimes) ? dm.regimes : [];
+  const rows = Array.isArray(dm.rows) ? dm.rows : [];
+  for (const reg of regimes) {
+    if (!reg || typeof reg !== 'object') continue;
+    for (const f of ['dataset_id', 'exposed_arm', 'comparator_arm']) {
+      if (typeof reg[f] !== 'string' || reg[f].length < 2) errors.push(`${mw}: v6.4 regime ${reg.regime_id || '?'} must declare ${f} (explicit arm order)`);
+    }
+    if (typeof reg.dataset_id !== 'string') continue;
+    const found = findReconRecord(camp, reg.dataset_id);
+    if (!found) {
+      errors.push(`${mw}: dataset ${reg.dataset_id} has no record in sources/recon/ for ${camp} (v6.4 arm order must be compiled from recon)`);
+      continue;
+    }
+    const labels = Array.isArray(found.record.arm_or_series_labels) ? found.record.arm_or_series_labels : [];
+    if (reg.exposed_arm && !labels.includes(reg.exposed_arm)) {
+      errors.push(`${mw}: arm_label_not_in_recon: exposed_arm "${reg.exposed_arm}" is not in ${reg.dataset_id} arm_or_series_labels [${labels.join(', ')}] (v6.4)`);
+    }
+    if (reg.comparator_arm && !labels.includes(reg.comparator_arm)) {
+      errors.push(`${mw}: arm_label_not_in_recon: comparator_arm "${reg.comparator_arm}" is not in ${reg.dataset_id} arm_or_series_labels [${labels.join(', ')}] (v6.4)`);
+    }
+  }
+  for (const row of rows) {
+    if (!row || !Array.isArray(row.predictions)) continue;
+    const h = hypothesisIndex.get(row.hypothesis_id);
+    if (!h) continue;
+    if (!(Number(h.doc.schema_version) >= 3)) {
+      errors.push(`${mw}: v6.4 matrix row ${row.hypothesis_id} must reference a schema_version >= 3 hypothesis carrying matrix_predictions`);
+      continue;
+    }
+    if (!Array.isArray(row.cell_orders) || row.cell_orders.length !== regimes.length) {
+      errors.push(`${mw}: v6.4 row ${row.hypothesis_id} must carry cell_orders for every regime (${regimes.length})`);
+      continue;
+    }
+    const preds = new Map((Array.isArray(h.doc.matrix_predictions) ? h.doc.matrix_predictions : [])
+      .map((p) => [String(p && p.regime_id), String(p && p.expected_order)]));
+    for (let i = 0; i < regimes.length; i++) {
+      const rid = String(regimes[i] && regimes[i].regime_id);
+      const fromH = preds.get(rid);
+      const fromDm = String(row.cell_orders[i]);
+      if (fromH === undefined) {
+        errors.push(`${mw}: contract_direction_conflict: H ${row.hypothesis_id} has no matrix_predictions entry for regime ${rid} (v6.4)`);
+      } else if (fromH !== fromDm) {
+        errors.push(`${mw}: contract_direction_conflict: H card and DM disagree on expected_order for ${row.hypothesis_id}/${rid} — H=${fromH}, DM=${fromDm} (V64-01; CR-0039 class)`);
+      }
+    }
+  }
+}
+
+/* 闸门 2 · 承诺数据集对齐 + 探路物理先序（V64-03 / V64-04） */
+for (const { doc: dm, where: mw, file: dmFile } of dmDocs) {
+  if (!(Number(dm.schema_version) >= 3)) continue;
+  const camp = dm.campaign_id;
+  const c = commitByCampaign.get(camp);
+  const existsNow = new Set((Array.isArray(dm.regimes) ? dm.regimes : [])
+    .filter((r) => r && r.reachability === 'exists_now' && typeof r.dataset_id === 'string')
+    .map((r) => r.dataset_id));
+  const targeted = new Set((c && Array.isArray(c.doc.targeted_datasets)) ? c.doc.targeted_datasets : []);
+  if (!c) {
+    errors.push(`${mw}: v6.4 must bind exactly one commitment for campaign ${camp}`);
+  } else if (targeted.size === 0) {
+    errors.push(`${mw}: targeted_datasets is missing from commitment ${c.doc.commitment_id} — v6.4 matrices must compile exists_now datasets from the commitment (V64-03)`);
+  } else {
+    for (const ds of existsNow) if (!targeted.has(ds)) errors.push(`${mw}: untargeted_dataset_in_matrix: exists_now dataset ${ds} is not in ${c.doc.commitment_id}.targeted_datasets (V64-03)`);
+    for (const ds of targeted) if (!existsNow.has(ds)) errors.push(`${mw}: targeted_dataset_not_in_matrix: ${c.doc.commitment_id}.targeted_datasets has ${ds} but no reachable regime uses it (V64-03)`);
+  }
+  const dmMtime = fs.statSync(dmFile).mtimeMs;
+  for (const r of reconDocsForCampaign(camp)) {
+    if (!r.doc.records || !Array.isArray(r.doc.records)) continue;
+    const dsInMatrix = r.doc.records.some((rec) => rec && existsNow.has(rec.dataset_id));
+    if (!dsInMatrix) continue;
+    if (!(fs.statSync(r.file).mtimeMs < dmMtime)) {
+      errors.push(`${mw}: recon_postdates_matrix: ${r.where} was modified after ${mw} — freeze the full-modal recon before writing the matrix/dictionary (V64-04)`);
+    }
+    for (const row of Array.isArray(dm.rows) ? dm.rows : []) {
+      const h = hypothesisIndex.get(row && row.hypothesis_id);
+      if (h && !(fs.statSync(r.file).mtimeMs < fs.statSync(h.where ? path.join(WS, h.where) : dmFile).mtimeMs)) {
+        errors.push(`${mw}: recon_postdates_matrix: ${r.where} was modified after ${h.where} — hypotheses may not be written before the recon snapshot is frozen (V64-04)`);
+      }
+    }
+  }
+}
+
+/* 闸门 3 · 分桶 100% 表头术语穷尽（V64-05） */
+for (const { doc: dm, where: mw } of dmDocs) {
+  if (!(Number(dm.schema_version) >= 3)) continue;
+  const camp = dm.campaign_id;
+  const buckets = Array.isArray(dm.datasets_grouping) ? dm.datasets_grouping : [];
+  for (const bucket of buckets) {
+    if (!bucket || typeof bucket.dataset_id !== 'string') continue;
+    const found = findReconRecord(camp, bucket.dataset_id);
+    if (!found) {
+      errors.push(`${mw}: datasets_grouping dataset ${bucket.dataset_id} has no recon record`);
+      continue;
+    }
+    const campaignLens = lensIndex.get(dm.domain_id || (commitByCampaign.get(camp) && commitByCampaign.get(camp).doc.domain_id) || '');
+    const coverageRule = campaignLens && Array.isArray(campaignLens.rule_pack)
+      ? campaignLens.rule_pack.find((r) => r.id === 'clinical.source_term_coverage') : null;
+    if (!coverageRule) continue;
+    const handler = handlerFor('clinical.source_term_coverage');
+    if (!handler) { errors.push(`${mw}: lens handler clinical.source_term_coverage is not registered`); continue; }
+    for (const fi of handler.run({ reconRecord: found.record, bucket, params: coverageRule.params || {} })) {
+      errors.push(`${mw}: ${fi.message}`);
+    }
+  }
+}
+
+/* 闸门 4 · 锁前契约盲审 + 票据 PF/recon 绑定（V64-06） */
+for (const { doc: c, where: cw } of commitmentDocs) {
+  if (!isV64(c.campaign_id)) continue;
+  const camp = c.campaign_id;
+  const ticketPath = path.join(WS, 'judge', 'freeze-tickets', `${camp}.json`);
+  const ticket = readJsonSafe(ticketPath);
+  if (!ticket) {
+    errors.push(`${rel(ticketPath, WS)}: missing freeze ticket — run historian.mjs freeze-campaign ${camp} (V64)`);
+    continue;
+  }
+  const pfBinding = ticket.prefreeze_review;
+  const pfPath = pfBinding && pfBinding.path ? path.join(WS, pfBinding.path) : path.join(WS, 'judge', 'prefreeze-reviews', `PF-${camp}.json`);
+  const pfWhere = rel(pfPath, WS);
+  const pf = readJsonSafe(pfPath);
+  if (!pf) {
+    errors.push(`${pfWhere}: missing_or_failed_prefreeze_review: v6.4 campaign ${camp} has no lock-before-freeze contract audit (V64-06)`);
+    continue;
+  }
+  if (schemas.prefreezeReview) validate(schemas.prefreezeReview, pf, pfWhere, errors);
+  if (pf.campaign_id !== camp) errors.push(`${pfWhere}: campaign_id ${pf.campaign_id} != ${camp}`);
+  if (pf.verdict !== 'ready_to_freeze') {
+    errors.push(`${pfWhere}: missing_or_failed_prefreeze_review: verdict=${pf.verdict} — a campaign may not freeze with a defective contract (V64-06)`);
+  }
+  const pfLens = lensIndex.get(c.domain_id || board.domain_id || '');
+  if (pfLens && Array.isArray(pfLens.rule_pack) && pfLens.rule_pack.some((x) => x.id === 'clinical.prefreeze_checks')) {
+    const handler = handlerFor('clinical.prefreeze_checks');
+    if (handler) {
+      for (const fi of handler.run({ prefreeze: pf })) errors.push(`${pfWhere}: ${fi.message}`);
+    }
+  }
+  for (const [name, state] of Object.entries(pf.checks || {})) {
+    if (state !== 'pass') errors.push(`${pfWhere}: missing_or_failed_prefreeze_review: checks.${name}=${state} (V64-06)`);
+  }
+  if (pfBinding && sha256(readText(pfPath)) !== pfBinding.sha256) errors.push(`${pfWhere}: prefreeze_review bytes changed after the freeze ticket was signed`);
+  const recon = reconDocsForCampaign(camp).find((r) => r.doc.records && r.doc.records.length > 0);
+  const reconPath = ticket.recon_snapshot && ticket.recon_snapshot.path
+    ? path.join(WS, ticket.recon_snapshot.path)
+    : (recon ? recon.file : null);
+  const reconRel = reconPath ? rel(reconPath, WS) : null;
+  const checked = pf.checked_hashes || {};
+  const expected = {
+    commitment_sha256: sha256(readText(path.join(WS, ticket.commitment.path))),
+    matrix_sha256: sha256(readText(path.join(WS, ticket.discrimination_matrix.path))),
+    recon_sha256: reconPath && fs.existsSync(reconPath) ? sha256(readText(reconPath)) : null,
+  };
+  for (const [field, actual] of Object.entries(expected)) {
+    if (!actual) { errors.push(`${pfWhere}: ${field.replace('_sha256', '')} file is missing for v6.4 campaign ${camp}`); continue; }
+    if (checked[field] !== actual) errors.push(`${pfWhere}: prefreeze hash mismatch for ${field} — the contract reviewed is not the contract being frozen (V64-06)`);
+  }
+  for (const hb of Array.isArray(ticket.hypotheses) ? ticket.hypotheses : []) {
+    if (!hb || !hb.id) continue;
+    const actual = sha256(readText(path.join(WS, hb.path)));
+    if (!checked.hypotheses_sha256 || checked.hypotheses_sha256[hb.id] !== actual) {
+      errors.push(`${pfWhere}: prefreeze hash mismatch for hypothesis ${hb.id} (V64-06)`);
+    }
+  }
+  if (ticket.prefreeze_review && sha256(readText(pfPath)) !== ticket.prefreeze_review.sha256) errors.push(`${pfWhere}: ticket prefreeze_review hash does not match the file`);
+  if (!ticket.prefreeze_review) errors.push(`${pfWhere}: freeze ticket must bind prefreeze_review path+sha256 (V64-06)`);
+  if (!ticket.recon_snapshot) errors.push(`${pfWhere}: freeze ticket must bind recon_snapshot path+sha256 (V64-04)`);
+  const freezeEv = historyEvents.find((ev) => ev && ev.type === 'campaign-freeze' && ev.payload_path === rel(ticketPath, WS));
+  if (freezeEv) {
+    const reviewedAt = Date.parse(pf.reviewed_at);
+    const pfMtime = fs.statSync(pfPath).mtimeMs;
+    if ((Number.isFinite(reviewedAt) && reviewedAt >= Date.parse(freezeEv.at)) || pfMtime >= Date.parse(freezeEv.at)) {
+      errors.push(`${pfWhere}: prefreeze_review_postdates_freeze: the audit must exist before the freeze ticket (V64-06)`);
+    }
+  }
+  if (reconRel && !ticket.recon_snapshot) errors.push(`${pfWhere}: recon ${reconRel} is not bound into the freeze ticket`);
+}
+
+/* 闸门 5 · 定量证伪判据结构（V64-07） */
+for (const [, { doc: h, where: hw }] of hypothesisIndex.entries()) {
+  if (!(Number(h.schema_version) >= 3)) continue;
+  const specs = Array.isArray(h.falsifier_specs) ? h.falsifier_specs : [];
+  if (specs.length === 0) errors.push(`${hw}: v6.4 hypothesis needs falsifier_specs`);
+  for (const spec of specs) {
+    const rule = spec && spec.decision_rule;
+    if (!rule || typeof rule !== 'object') {
+      errors.push(`${hw}: decision_rule missing for falsifier ${spec && spec.id} — prose "exceeds control" is not a quantitative decision rule (V64-07)`);
+      continue;
+    }
+    for (const f of ['metric', 'operator', 'threshold', 'uncertainty_gate']) {
+      if (rule[f] === undefined || rule[f] === null) errors.push(`${hw}: decision_rule missing ${f} for falsifier ${spec.id} (V64-07)`);
+    }
+  }
+}
+
+/* 闸门 6 · 全模态 recon / 源内漏挖 / 摘要回读（V64-08 / 09 / 10） */
+for (const { doc: r, where: rw } of reconDocs) {
+  if (!(Number(r.schema_version) >= 2)) continue;
+  const campaignLens = lensIndex.get(r.domain_id || (r.campaign_id === (board && board.campaign_id) ? board.domain_id : null)
+    || (commitByCampaign.get(r.campaign_id) && commitByCampaign.get(r.campaign_id).doc.domain_id) || '');
+  const fullModalRule = campaignLens && Array.isArray(campaignLens.rule_pack)
+    ? campaignLens.rule_pack.find((x) => x.id === 'clinical.recon_full_modal') : null;
+  if (!fullModalRule) continue;
+  const handler = handlerFor('clinical.recon_full_modal');
+  if (!handler) { errors.push(`${rw}: lens handler clinical.recon_full_modal is not registered`); continue; }
+  for (const fi of handler.run({ recon: r })) errors.push(`${rw}: ${fi.message}`);
+}
+function deepFind(value, key, seen = new Set()) {
+  if (!value || typeof value !== 'object') return undefined;
+  if (seen.has(value)) return undefined;
+  seen.add(value);
+  if (!Array.isArray(value) && Object.prototype.hasOwnProperty.call(value, key)) return value[key];
+  for (const child of Array.isArray(value) ? value : Object.values(value)) {
+    const hit = deepFind(child, key, seen);
+    if (hit !== undefined) return hit;
+  }
+  return undefined;
+}
+for (const { doc: k, where: kw, file: kf } of killDocs) {
+  if (!(Number(k.schema_version) >= 5)) continue;
+  const killLens = lensIndex.get(k.domain_id || '');
+  const intraRule = killLens && Array.isArray(killLens.rule_pack)
+    ? killLens.rule_pack.find((x) => x.id === 'clinical.intra_source_completeness') : null;
+  if (intraRule) {
+    const handler = handlerFor('clinical.intra_source_completeness');
+    if (!handler) errors.push(`${kw}: lens handler clinical.intra_source_completeness is not registered`);
+    else for (const fi of handler.run({ kill: k })) errors.push(`${kw}: ${fi.message}`);
+  }
+  const recPath = typeof k.recompute_result_path === 'string'
+    ? path.join(WS, k.recompute_result_path)
+    : path.join(WS, 'kills', `recompute-${String(k.kill_id || '').replace(/^K-/, 'K')}.json`);
+  const rec = readJsonSafe(recPath);
+  if (!rec) {
+    errors.push(`${kw}: v6.4 kill card needs a real recompute result file (${rel(recPath, WS)}) for hand-authored summary verification (V64-10)`);
+    continue;
+  }
+  const summary = k.recomputed && typeof k.recomputed === 'object' ? k.recomputed : null;
+  if (!summary) { errors.push(`${kw}: v6.4 kill card must carry recomputed summary (V64-10)`); continue; }
+  const bindings = summary.bindings && typeof summary.bindings === 'object' ? summary.bindings : null;
+  if (bindings) {
+    for (const [key, dotPath] of Object.entries(bindings)) {
+      let value = rec;
+      for (const part of String(dotPath).split('.')) value = value && typeof value === 'object' ? value[part] : undefined;
+      if (value === undefined) errors.push(`${kw}: hand_authored_recompute_mismatch: binding ${key} path ${dotPath} not found (V64-10)`);
+      else if (JSON.stringify(summary[key]) !== JSON.stringify(value)) errors.push(`${kw}: hand_authored_recompute_mismatch: ${key}=${JSON.stringify(summary[key])} but ${dotPath}=${JSON.stringify(value)} (V64-10)`);
+    }
+  } else {
+    for (const [key, value] of Object.entries(summary)) {
+      if (key === 'source') continue;
+      if (value !== null && typeof value === 'object') continue;
+      const actual = deepFind(rec, key);
+      if (actual !== undefined && JSON.stringify(actual) !== JSON.stringify(value)) {
+        errors.push(`${kw}: hand_authored_recompute_mismatch: ${key}=${JSON.stringify(value)} but ${rel(recPath, WS)} has ${JSON.stringify(actual)} (V64-10)`);
+      }
+    }
+  }
+}
+
+
 const reportFor = taskFilter ? `report.${taskFilter}` : 'report';
-const report = {
-  schema: 'drwho.judge_report.v1',
-  at: new Date().toISOString(),
+const selectedPolicy = policyEntry && policyEntry.policy ? policyEntry.policy : {};
+const independenceStatus = !selectedPolicy.independence_required
+  ? 'degraded_single_model'
+  : (board && board.degraded_single_model === true ? 'degraded_single_model' : 'heterogeneous_required');
+const report = buildJudgeReport({
   workspace: WS === ROOT ? '.' : WS,
   scope: taskFilter ? `task:${taskFilter}` : 'workspace',
   status: errors.length === 0 ? 'pass' : 'fail',
   counts,
   errors,
   warnings,
-};
-fs.mkdirSync(path.join(WS, 'judge'), { recursive: true });
-fs.writeFileSync(path.join(WS, 'judge', `${reportFor}.json`), JSON.stringify(report, null, 2) + '\n', 'utf8');
+  policyEntry,
+  independenceStatus,
+  assuranceLevel: selectedPolicy.assurance_level,
+});
+const defaultReportAbs = path.join(WS, 'judge', `${reportFor}.json`);
+const reportAbs = reportArg ? path.resolve(reportArg) : defaultReportAbs;
+writeReport(report, reportAbs);
+report.output = reportAbs;
 
-console.log(`judge: ${report.status.toUpperCase()}  scope=${report.scope}  evidence=${counts.evidence} tools=${counts.tools} hypotheses=${counts.hypotheses} tasks=${counts.tasks} history=${counts.history} sources=${counts.sources} probes=${counts.probes} commitments=${counts.commitments} debts=${counts.debts} kills=${counts.kills} cracks=${counts.cracks} reviews=${counts.reviews} inferences=${counts.inferences}`);
+console.log(`judge: ${report.status.toUpperCase()}  scope=${report.scope}  evidence=${counts.evidence} tools=${counts.tools} hypotheses=${counts.hypotheses} tasks=${counts.tasks} history=${counts.history} sources=${counts.sources} probes=${counts.probes} commitments=${counts.commitments} debts=${counts.debts} kills=${counts.kills} cracks=${counts.cracks} reviews=${counts.reviews} inferences=${counts.inferences} domains=${counts.domains} drafts=${counts.drafts} matrices=${counts.matrices} fingerprints=${counts.fingerprints} bridges=${counts.bridges} predictions=${counts.predictions} spaces=${counts.spaces} recon=${counts.recon} jumps=${counts.jumps} tickets=${counts.tickets}`);
 for (const w of warnings) console.log('  warn  ' + w);
 for (const e of errors) console.log('  error ' + e);
 process.exit(errors.length === 0 ? 0 : 1);

@@ -23,5 +23,6 @@
     "min_specificity_anchors": 3,
     "self_report_max_status": "hypothesis"
   },
-  "required_kill_checks": ["barnum_substitutability", "retrospective_storytelling"]
+  "required_kill_checks": ["barnum_substitutability", "retrospective_storytelling"],
+  "rule_pack": []
 }

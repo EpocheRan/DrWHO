@@ -130,11 +130,24 @@ function parseOutcome(measure) {
           categoryTitle,
           groupId: asStr(row && row.groupId),
           value: row && row.value !== undefined ? row.value : null,
+          spread: row && row.spread !== undefined ? row.spread : null,
+          lowerLimit: row && row.lowerLimit !== undefined ? row.lowerLimit : null,
+          upperLimit: row && row.upperLimit !== undefined ? row.upperLimit : null,
         });
       }
     }
   }
-  return { title: asStr(source.title), units: asStr(source.unitOfMeasure), groups, measurements };
+  return {
+    title: asStr(source.title),
+    units: asStr(source.unitOfMeasure),
+    paramType: asStr(source.paramType),
+    dispersionType: asStr(source.dispersionType),
+    timeFrame: asStr(source.timeFrame),
+    description: asStr(source.description),
+    populationDescription: asStr(source.populationDescription),
+    groups,
+    measurements,
+  };
 }
 
 /**

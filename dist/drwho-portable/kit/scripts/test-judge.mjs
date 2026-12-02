@@ -29,6 +29,11 @@ import { spawnSync } from 'node:child_process';
 import {
   ROOT, sha256, canonical,
 } from './lib.mjs';
+import { createFixtureBase, copyFixture } from './testing/fixture-builder.mjs';
+
+const args = process.argv.slice(2);
+const onlyAt = args.indexOf('--only');
+const onlyFilter = onlyAt >= 0 ? args[onlyAt + 1] : null;
 
 const CASES = [];
 const add = (id, kind, name, mutate, expect) => CASES.push({ id, kind, name, mutate, expect });
@@ -45,11 +50,39 @@ function writeJson(dir, relPath, obj) {
 const hex = (n) => 'sha256:' + String(n).repeat(64);
 
 function registerTool(dir, id = 'TOOL-0001', over = {}) {
+  const artifactRel = `tools/sandbox/${id.toLowerCase()}-fixture.mjs`;
+  const reportRel = `tools/calibration/${id}-fixture-report.json`;
+  const artifactText = "export const VERSION = '1.0.0';\n";
+  const report = {
+    schema: 'drwho.tool_calibration.v1', tool_id: id, version: '1.0.0',
+    synthetic_only: true, verdict: 'pass',
+    gates: {
+      known_answer: { total: 3, pass: 3 },
+      metamorphic: { total: 3, pass: 3 },
+      cross_tool: { total: 3, pass: 3 },
+    },
+    summary: { total: 9, pass: 9, all_pass: true },
+  };
+  writeText(dir, artifactRel, artifactText);
+  writeText(dir, reportRel, JSON.stringify(report, null, 2) + '\n');
   const card = {
     tool_id: id, measures: '合成可观测量', level: 'C_inference', inputs: [], outputs: [],
-    validity_domain: { description: '合成世界' }, known_failure_modes: ['样本量不足'],
+    validity_domain: {
+      description: '合成世界',
+      can_verify_passport: true,
+      allowed_result_modes: ['binary_2x2'],
+    },
+    known_failure_modes: ['样本量不足'],
     calibration: { known_answer_tests: 3, metamorphic: 'pass', cross_tool: 'pass' },
-    calibrated_at: '2026-11-21', version: '1.0.0', ...over,
+    calibrated_at: '2026-11-21', version: '1.0.0',
+    artifact: { path: artifactRel, sha256: sha256(artifactText) },
+    provenance: {
+      builder: 'fixture', verifier: 'fixture',
+      calibration_report: reportRel,
+      calibration_report_sha256: sha256(fs.readFileSync(path.join(dir, reportRel), 'utf8')),
+    },
+    registration: { registry_status: 'registered' },
+    ...over,
   };
   writeJson(dir, `tools/cards/${id}.json`, card);
   const regPath = path.join(dir, 'tools', 'registry.json');
@@ -268,6 +301,25 @@ function anchoredDryrunFixture(dir, opts = {}) {
 
 /* ---------------- cases ---------------- */
 add('baseline-empty', 'must-pass', '干净工作区不得误报', null);
+add('schema-required-missing', 'must-fail', '必需 Schema 被删除时不得降级为字段检查', (d) => {
+  fs.rmSync(path.join(d, 'schemas/evidence_passport.schema.json'));
+}, /schema_missing_or_tampered/);
+add('schema-hash-tampered', 'must-fail', 'Schema 文件字节与清单不符必须失败', (d) => {
+  const p = path.join(d, 'schemas/crack.schema.json');
+  fs.writeFileSync(p, fs.readFileSync(p, 'utf8').replace('"title"', '"title"  '), 'utf8');
+}, /schema_missing_or_tampered/);
+add('schema-unknown-keyword', 'must-fail', 'Schema 使用不支持的关键字必须失败关闭', (d) => {
+  const rel = 'schemas/crack.schema.json';
+  const p = path.join(d, rel);
+  const doc = JSON.parse(fs.readFileSync(p, 'utf8'));
+  doc.oneOf = [];
+  fs.writeFileSync(p, JSON.stringify(doc, null, 2) + '\n', 'utf8');
+  const mp = path.join(d, 'schemas/manifest.json');
+  const manifest = JSON.parse(fs.readFileSync(mp, 'utf8'));
+  const entry = manifest.required.find((x) => x.file === 'crack.schema.json');
+  entry.bytes_sha256 = sha256(fs.readFileSync(p, 'utf8'));
+  fs.writeFileSync(mp, JSON.stringify(manifest, null, 2) + '\n', 'utf8');
+}, /unsupported schema keyword "oneOf"/);
 
 // —— 历史链（P0）——
 add('history-payload-missing', 'must-fail', '已锚定文件被删除，链校验必须失败', (d) => {
@@ -529,41 +581,33 @@ function readEvents(dir) {
 }
 const SOURCE_SPAN = 'Nicotine patch group: nausea 10/179; placebo 7/143.';
 
-/** 清空副本里的其它证据护照，避免夹具与真实 campaign 证据交叉依赖。 */
-function isolateEvidence(dir) {
-  const evDir = path.join(dir, 'evidence');
-  if (!fs.existsSync(evDir)) return;
-  for (const f of fs.readdirSync(evDir)) {
-    if (/^CL-[0-9]{4}\.json$/.test(f)) fs.rmSync(path.join(evDir, f));
-  }
-}
-
 function verifiedEvidence(dir, over = {}) {
-  isolateEvidence(dir);
+  // Positive fixtures use a high id range so they cannot collide with, or require deleting,
+  // real campaign passports in the copied workspace.
   registerTool(dir);
-  writeJson(dir, 'sources/src-0001.json', {
-    url: 'https://example.org/pmc', pmid: '12345678', fetched_at: '2026-11-22T00:00:00Z',
+  writeText(dir, 'sources/src-9901.json', JSON.stringify({
+    url: 'https://example.org/pmc', pmid: '99999901', fetched_at: '2026-11-22T00:00:00Z',
     source_status: 'fetched', text: SOURCE_SPAN,
-  });
-  writeText(dir, 'evidence/verify-CL-0001.mjs', '// deterministic recompute\n');
-  writeText(dir, 'evidence/CL-0001-result.json', '{"rr":1.14}\n');
-  const scriptHash = sha256(fs.readFileSync(path.join(dir, 'evidence/verify-CL-0001.mjs'), 'utf8'));
-  const resultHash = sha256(fs.readFileSync(path.join(dir, 'evidence/CL-0001-result.json'), 'utf8'));
+  }, null, 2) + '\n');
+  writeText(dir, 'evidence/_fixture-verify-CL-9901.mjs', '// deterministic recompute\n');
+  writeText(dir, 'evidence/_fixture-CL-9901-result.json', '{"tool_id":"TOOL-0001","rr":1.14}\n');
+  const scriptHash = sha256(fs.readFileSync(path.join(dir, 'evidence/_fixture-verify-CL-9901.mjs'), 'utf8'));
+  const resultHash = sha256(fs.readFileSync(path.join(dir, 'evidence/_fixture-CL-9901-result.json'), 'utf8'));
   const doc = {
-    claim_id: 'CL-0001', source_id: 'src-0001',
+    claim_id: 'CL-9901', source_id: 'src-9901',
     text_span: 'Nicotine patch group: nausea 10/179',
     locator: { url: 'https://example.org/pmc', fetched_at: '2026-11-22T00:00:00Z' },
     source_type: 'primary_text', reliability: 'B', credibility: 2,
     recomputed_locally: true,
     recompute: {
-      script_path: 'evidence/verify-CL-0001.mjs', script_hash: scriptHash,
-      result_path: 'evidence/CL-0001-result.json', result_hash: resultHash,
+      script_path: 'evidence/_fixture-verify-CL-9901.mjs', script_hash: scriptHash,
+      result_path: 'evidence/_fixture-CL-9901-result.json', result_hash: resultHash,
     },
     status: 'verified', tool_id: 'TOOL-0001',
     ...over,
   };
   for (const key of Object.keys(doc)) if (doc[key] === undefined) delete doc[key];
-  writeJson(dir, 'evidence/CL-0001.json', doc);
+  writeJson(dir, 'evidence/CL-9901.json', doc);
 }
 
 function buildAnchoredProbe(dir, { corruptGatePass = false, wrongEngineSha = false, suiteRequired = false, suiteK = 3 } = {}) {
@@ -650,15 +694,15 @@ add('evidence-verified-no-source-id', 'must-fail', 'verified 护照没有 source
 }, /must name source_id/);
 add('evidence-recompute-script-missing', 'must-fail', '重算脚本文件不存在', (d) => {
   verifiedEvidence(d);
-  const doc = JSON.parse(fs.readFileSync(path.join(d, 'evidence/CL-0001.json'), 'utf8'));
+  const doc = JSON.parse(fs.readFileSync(path.join(d, 'evidence/CL-9901.json'), 'utf8'));
   doc.recompute.script_path = 'evidence/does-not-exist.mjs';
-  writeJson(d, 'evidence/CL-0001.json', doc);
+  writeJson(d, 'evidence/CL-9901.json', doc);
 }, /script_path .* is missing/);
 add('evidence-recompute-hash-mismatch', 'must-fail', '重算脚本哈希与文件不符', (d) => {
   verifiedEvidence(d);
-  const doc = JSON.parse(fs.readFileSync(path.join(d, 'evidence/CL-0001.json'), 'utf8'));
+  const doc = JSON.parse(fs.readFileSync(path.join(d, 'evidence/CL-9901.json'), 'utf8'));
   doc.recompute.script_hash = hex(9);
-  writeJson(d, 'evidence/CL-0001.json', doc);
+  writeJson(d, 'evidence/CL-9901.json', doc);
 }, /script_hash does not match/);
 add('evidence-absolute-path', 'must-fail', '证据里出现本机绝对路径', (d) => {
   verifiedEvidence(d, { locator: { url: 'D:\\data\\paper.pdf', fetched_at: '2026-11-22T00:00:00Z' } });
@@ -668,9 +712,9 @@ add('evidence-admiralty-inconsistent', 'must-fail', 'source_type 与 Admiralty �
 }, /inconsistent with reliability/);
 add('source-fetched-without-text', 'must-fail', '抓取成功的来源没有正文', (d) => {
   verifiedEvidence(d);
-  const src = JSON.parse(fs.readFileSync(path.join(d, 'sources/src-0001.json'), 'utf8'));
+  const src = JSON.parse(fs.readFileSync(path.join(d, 'sources/src-9901.json'), 'utf8'));
   delete src.text;
-  writeJson(d, 'sources/src-0001.json', src);
+  writeJson(d, 'sources/src-9901.json', src);
 }, /must carry non-empty text/);
 add('dryrun-gatepass-contradicts-diagnostics', 'must-fail', 'gate_pass 自报通过但诊断数值不达标', (d) => {
   buildAnchoredProbe(d, { corruptGatePass: true });
@@ -705,31 +749,38 @@ function scoutLedger(dir, over = {}) {
     ...over,
   };
 }
+/**
+ * 这些 fixture 模拟旧的尼古丁 campaign：删除 board 上可选的 required_exposure_terms，
+ * 让 judge 必须回落到 C-0006 的默认六词（含 snus）。
+ */
 function setRequiresScout(dir) {
   const p = path.join(dir, 'team/board.json');
   const b = JSON.parse(fs.readFileSync(p, 'utf8'));
   b.requires_scout = true;
+  delete b.required_exposure_terms;
+  // 这些 fixture 模拟 v6.1 的尼古丁 campaign：没有透镜，回落到临床硬编码路径。
+  delete b.domain_id;
   fs.writeFileSync(p, JSON.stringify(b, null, 2) + '\n', 'utf8');
 }
 
 /** 自造一条 verified 护照（带 2×2 与 RR CI），不依赖主仓库历史工件。 */
-function evidenceWithCounts(dir, { claimId = 'CL-0001', a, b, c, d, rrCi, sparseFlag }) {
-  isolateEvidence(dir);
+function evidenceWithCounts(dir, { claimId = 'CL-9902', a, b, c, d, rrCi, sparseFlag }) {
   registerTool(dir);
   const span = `synthetic table a=${a} b=${b} c=${c} d=${d}`;
-  writeJson(dir, 'sources/src-0001.json', {
-    url: 'https://example.org/t', pmid: '99999999', fetched_at: '2026-11-22T00:00:00Z',
+  writeJson(dir, 'sources/src-9902.json', {
+    url: 'https://example.org/t', pmid: '99999902', fetched_at: '2026-11-22T00:00:00Z',
     source_status: 'fetched', text: span,
   });
-  writeText(dir, `evidence/verify-${claimId}.mjs`, '// deterministic recompute\n');
-  writeJson(dir, `evidence/${claimId}-result.json`, {
+  writeText(dir, `evidence/_fixture-verify-${claimId}.mjs`, '// deterministic recompute\n');
+  writeJson(dir, `evidence/_fixture-${claimId}-result.json`, {
+    tool_id: 'TOOL-0001',
     input: { studies: [{ a, b, c, d, study: 'synthetic' }] },
     results: { studies: [{ rr: { estimate: (rrCi[0] + rrCi[1]) / 2, ci95: rrCi, flags: [] } }] },
   });
-  const scriptPath = `evidence/verify-${claimId}.mjs`;
-  const resultPath = `evidence/${claimId}-result.json`;
+  const scriptPath = `evidence/_fixture-verify-${claimId}.mjs`;
+  const resultPath = `evidence/_fixture-${claimId}-result.json`;
   const doc = {
-    claim_id: claimId, source_id: 'src-0001', text_span: 'synthetic table',
+    claim_id: claimId, source_id: 'src-9902', text_span: 'synthetic table',
     locator: { url: 'https://example.org/t', fetched_at: '2026-11-22T00:00:00Z' },
     source_type: 'primary_text', reliability: 'B', credibility: 2,
     recomputed_locally: true,
@@ -744,10 +795,10 @@ function evidenceWithCounts(dir, { claimId = 'CL-0001', a, b, c, d, rrCi, sparse
 }
 
 add('sparse-flag-missing', 'must-fail', '稀疏护照未标 sparse_underpowered', (d) => {
-  evidenceWithCounts(d, { claimId: 'CL-0001', a: 3, b: 4, c: 1, d: 6, rrCi: [0.4, 22.3] });
+  evidenceWithCounts(d, { claimId: 'CL-9902', a: 3, b: 4, c: 1, d: 6, rrCi: [0.4, 22.3] });
 }, /sparse_underpowered must be true/);
 add('sparse-flag-wrong', 'must-fail', '非稀疏护照被误标 sparse_underpowered', (d) => {
-  evidenceWithCounts(d, { claimId: 'CL-0002', a: 33, b: 25, c: 26, d: 33, rrCi: [0.9, 1.86], sparseFlag: true });
+  evidenceWithCounts(d, { claimId: 'CL-9903', a: 33, b: 25, c: 26, d: 33, rrCi: [0.9, 1.86], sparseFlag: true });
 }, /sparse_underpowered must be false/);
 add('scout-ledger-missing', 'must-fail', '启用 requires_scout 却没有检索账本', (d) => {
   setRequiresScout(d);
@@ -765,6 +816,20 @@ add('scout-missing-synonym', 'must-fail', '暴露同义词谱系缺 snus', (d) =
     exposure_synonyms: ['nicotine patch', 'nicotine gum', 'lozenge', 'sublingual', 'pouch'],
   }));
 }, /must include "snus"/);
+add('scout-declared-terms-missing', 'must-fail', 'board 声明的暴露谱系缺 tea 时必须按声明的词报错', (d) => {
+  const p = path.join(d, 'team/board.json');
+  const b = JSON.parse(fs.readFileSync(p, 'utf8'));
+  b.requires_scout = true;
+  delete b.domain_id;
+  b.required_exposure_terms = [
+    'sugar-sweetened', 'soft drink', 'soda', 'cola', 'fruit juice',
+    'coffee', 'tea', 'water', 'milk', 'alcohol',
+  ];
+  fs.writeFileSync(p, JSON.stringify(b, null, 2) + '\n', 'utf8');
+  writeJson(d, scoutPathFor(d), scoutLedger(d, {
+    exposure_synonyms: b.required_exposure_terms.filter((t) => t !== 'tea'),
+  }));
+}, /must include "tea"/);
 add('scout-no-snowball', 'must-fail', '抓到综述却没有 Snowballing 记录', (d) => {
   setRequiresScout(d);
   writeJson(d, scoutPathFor(d), scoutLedger(d, { snowballing: [] }));
@@ -776,9 +841,938 @@ add('kill-v3-no-omission', 'must-fail', 'schema v3 红队卡缺 omission 检查'
   });
 }, /requires checks\.omission/);
 
+/* ---------------- v6.2 fixtures（Domain Lens / 两相溯因 / 跨界桥 / 预言账本 / 异构编队） ---------------- */
+const CLINICAL_SLOTS = {
+  exposure_and_route: '经皮稳态给药（排除经口速释高 Cmax 剂型）',
+  comparator_and_blinding: '双盲匹配安慰剂，分层记录单模拟/双模拟',
+  biological_pathway: '外周化学感受器轻度刺激 vs 自主神经失衡缓冲',
+  endpoint_window: '治疗期 8–24 周急性事件率差',
+};
+const MACRO_SLOTS = {
+  accounting_identity: '名义变量与价格变量的恒等式闭合',
+  stock_vs_flow_unit: '存量（万人）与流量（万人年）分列',
+  denominator_rule: '分子分母同口径：均取当年过审人数 ÷ 当年招录人数',
+  counterfactual_world: '无 AI 冲击的基准招录序列',
+};
+function defaultSpec() {
+  return [{ id: 'F1', predicate: '在 ≥3 项独立试验上效应量对基线率的加权回归斜率为负', reachability: 'exists_now', evidence_mode: 'A_counterfactual_contrast' }];
+}
+function v2Hypothesis(over = {}, specs = null) {
+  const specList = specs || defaultSpec();
+  const base = {
+    schema: 'drwho.hypothesis.v2',
+    schema_version: 2,
+    hypothesis_id: 'H-0033',
+    campaign_id: 'P99-test',
+    domain_id: 'clinical_rct',
+    role_in_set: 'contender',
+    testability: 'testable',
+    statement: '外源输入的净效应由受试系统的基线失衡率门控，基线越高净效应越负。',
+    system_and_unit: '双盲安慰剂对照试验中的受试臂对',
+    generative_mechanism: '稳态输入同时产生轻度直接刺激与对基线失衡的补偿，净效应随基线单调下降。',
+    boundary_and_modulator: { modulator: '对照组基线发生率 B0', switching_condition: 'B0 < 0.12 时净效应为正；B0 > 0.20 时为负' },
+    observable_signature: '跨试验效应差对基线率的回归斜率为负。',
+    domain_slots: { ...CLINICAL_SLOTS },
+    falsifiers: ['若跨试验效应差对基线率的回归斜率不为负，则本假说被证伪。'],
+    falsifier_specs: specList,
+    falsifier_hash: sha256(canonical(specList)),
+    support_refs: [],
+    crack_refs: [],
+  };
+  return { ...base, ...over };
+}
+/** V62-05/06 need a real parent hypothesis with a real anomaly and support set. */
+function seedV62Parent(dir) {
+  verifiedEvidence(dir);
+  writeJson(dir, 'map/cracks/CR-0001.json', {
+    schema: 'drwho.crack.v1', crack_id: 'CR-0001',
+    claim_a: 'fixture claim A', claim_b: 'fixture claim B',
+    statement: 'fixture contradiction used by the supersedes tests',
+    evidence_refs: ['CL-9901'], status: 'open', bridge_ref: null,
+  });
+  writeJson(dir, 'hypotheses/H-0001.json', v2Hypothesis({ hypothesis_id: 'H-0001', support_refs: ['CL-9901'] }));
+}
+function writeDraftPool(dir, campaign = 'P99-test', slots = ['mainstream', 'counter_consensus', 'unit_shift', 'artifact_or_selection']) {
+  for (let i = 0; i < 6; i++) {
+    const slot = slots[i % slots.length];
+    writeJson(dir, `hypotheses/drafts/${campaign}/HD-000${i + 1}.json`, {
+      schema: 'drwho.hypothesis_draft.v1',
+      draft_id: `HD-000${i + 1}`,
+      campaign_id: campaign,
+      draft_slot: slot,
+      statement: `草稿 ${i + 1}：一条方向不同的解释，用于覆盖 ${slot} 槽位。`,
+      mechanism: `机制草稿 ${i + 1}：在 ${slot} 槽位下竞争的解释路径描述。`,
+      confidence: 0.4,
+    });
+  }
+}
+function writeMatrix(dir, over = {}) {
+  const body = {
+    schema: 'drwho.discrimination_matrix.v1',
+    matrix_id: 'DM-P99-test',
+    campaign_id: 'P99-test',
+    draft_count: 6,
+    draft_refs: ['HD-0001', 'HD-0002', 'HD-0003', 'HD-0004', 'HD-0005', 'HD-0006'],
+    covered_draft_slots: [...new Set(['mainstream', 'counter_consensus', 'unit_shift', 'artifact_or_selection'])],
+    regimes: [
+      { regime_id: 'R1', description: '低基线人群给药', reachability: 'exists_now' },
+      { regime_id: 'R2', description: '高基线人群给药', reachability: 'exists_now' },
+      { regime_id: 'R3', description: '同 AUC 经口 vs 经皮', reachability: 'collectable_in_campaign' },
+    ],
+    rows: [
+      { hypothesis_id: 'H-0001', predictions: ['+', '-', '0'] },
+      { hypothesis_id: 'H-0002', predictions: ['0', '+', 'non_monotone'] },
+    ],
+    ...over,
+  };
+  delete body.matrix_hash;
+  writeJson(dir, 'hypotheses/matrices/DM-P99-test.json', { ...body, matrix_hash: sha256(canonical(body)) });
+}
+function setBoard(dir, over = {}) {
+  const p = path.join(dir, 'team/board.json');
+  const b = JSON.parse(fs.readFileSync(p, 'utf8'));
+  Object.assign(b, over);
+  fs.writeFileSync(p, JSON.stringify(b, null, 2) + '\n', 'utf8');
+  return b;
+}
+function addTask(dir, id, over = {}) {
+  const p = path.join(dir, `team/tasks/${id}.json`);
+  const card = {
+    schema: 'drwho.task_card.v1', task_id: id, type: 'experiment', owner_role: 'Experimenter',
+    state: 'pending', input_artifacts: [], output_artifacts: [],
+    acceptance: { kind: 'deterministic', verdict: 'pending' },
+    blocked_by: [], write_scopes: ['probes/'], rejections: [],
+    ...over,
+  };
+  writeJson(dir, `team/tasks/${id}.json`, card);
+  const bp = path.join(dir, 'team/board.json');
+  const b = JSON.parse(fs.readFileSync(bp, 'utf8'));
+  b.tasks = [...new Set([...(b.tasks || []), id])];
+  fs.writeFileSync(bp, JSON.stringify(b, null, 2) + '\n', 'utf8');
+}
+function writeFingerprint(dir, over = {}) {
+  const body = {
+    schema: 'drwho.fingerprint.v1',
+    fingerprint_id: 'FP-0001',
+    source_cracks: ['CR-0001'],
+    forbidden_terms_checked: ['nicotine', 'patch', 'nausea'],
+    relational_signature: {
+      input_U: '外源恒定速率弱激动输入（固定剂量连续给入）',
+      state_B0: '受试系统内源失衡基线噪声率（两个环境相差约 4 倍）',
+      response_Y: '二值不适事件发生率',
+      observed_flip: '基线低时边际输入升高事件率；基线高时同向输入降低事件率',
+      censoring: '观测表存在低频事件截断门限',
+    },
+    ...over,
+  };
+  writeJson(dir, `map/fingerprints/${body.fingerprint_id}.json`, body);
+  return body;
+}
+function writeBridge(dir, over = {}) {
+  const body = {
+    schema: 'drwho.bridge.v1',
+    bridge_id: 'BR-0001',
+    fingerprint_ref: 'FP-0001',
+    crack_refs: ['CR-0001'],
+    source_domain: '受体药理学 / 稳态控制论',
+    archetype_name: '状态依赖双向缓冲（部分激动剂交叉效应）',
+    isomorphic_relations: ['低基线态下外源输入产生净正向刺激', '高基线态下外源补偿内源赤字，净效应为负', '存在唯一交叉基线阈值使净效应趋近于零'],
+    anti_isomorphisms: ['失效域一：双模拟口服药片的吞咽负担无法与纯生理基线分离', '失效域二：经口速释剂型跨越稳态缓冲区间，不可套用'],
+    imported_prediction: '若收集 ≥3 项独立试验，效应差对对照基线率的加权回归斜率必显著为负，交叉零点落在 12%–20% 之间。',
+    ...over,
+  };
+  writeJson(dir, `map/bridges/${body.bridge_id}.json`, body);
+  return body;
+}
+function writePrediction(dir, over = {}) {
+  const body = {
+    schema: 'drwho.prediction.v1',
+    prediction_id: 'PR-0001',
+    family_id: 'fam-test',
+    campaign_id: 'P99-test',
+    hypothesis_id: 'H-0033',
+    due_date: '2028-11-30',
+    metric_definition: '当年过审人数 ÷ 当年计划招录人数',
+    authoritative_source: '国家公务员局年度招录公告',
+    refute_condition: '过审/招录比 < 110',
+    status: 'pending',
+    ...over,
+  };
+  writeJson(dir, `ledger/predictions/${body.prediction_id}.json`, body);
+  return body;
+}
+
+add('V62-01', 'must-fail', '草稿泄漏至结算/推导', (d) => {
+  writeJson(d, 'inferences/IN-0099.json', {
+    inference_id: 'IN-0099', premises: ['PH'], conclusion: 'HD-0002 显示机制成立', status: 'hypothesis',
+  });
+}, /references unpromoted draft hypothesis HD-/);
+add('V62-02', 'must-fail', '判别矩阵同向陪跑', (d) => {
+  writeDraftPool(d);
+  writeMatrix(d, {
+    rows: [
+      { hypothesis_id: 'H-0001', predictions: ['+', '-', '0'] },
+      { hypothesis_id: 'H-0002', predictions: ['+', '-', '0'] },
+    ],
+  });
+}, /identical prediction vector/);
+add('V62-03', 'must-fail', '判别矩阵无对立判别点', (d) => {
+  writeDraftPool(d);
+  writeMatrix(d, {
+    rows: [
+      { hypothesis_id: 'H-0001', predictions: ['+', '+', '0'] },
+      { hypothesis_id: 'H-0002', predictions: ['+', '+', 'non_monotone'] },
+    ],
+  });
+}, /lacks pairwise sharp contrast/);
+add('V62-04', 'must-fail', '假说陈述内嵌事后点估计', (d) => {
+  writeJson(d, 'hypotheses/H-0033.json', v2Hypothesis({
+    statement: '基线门控机制成立：RR=1.447（95% CI 1.174–1.782），高基线人群效应反号。',
+  }));
+}, /statement leaks posterior point estimates/);
+add('V62-05', 'must-fail', '特设打补丁伪装进化', (d) => {
+  seedV62Parent(d);
+  writeJson(d, 'hypotheses/H-0034.json', v2Hypothesis({
+    hypothesis_id: 'H-0034',
+    supersedes: 'H-0001',
+    mutation_type: 'boundary_split',
+    resolved_anomaly_refs: ['CR-0001'],
+    retained_evidence_refs: ['CL-0001', 'CL-0004', 'CL-0005', 'CL-0006', 'CL-0009', 'CL-0010', 'CL-0012', 'CL-0014', 'CL-0015', 'CL-0016'],
+    novel_predictions: [],
+  }));
+}, /degenerating_ad_hoc_patch|novel_predictions/);
+add('V62-06', 'must-fail', '进化链丢弃父假说已证包袱', (d) => {
+  seedV62Parent(d);
+  writeJson(d, 'hypotheses/H-0035.json', v2Hypothesis({
+    hypothesis_id: 'H-0035',
+    supersedes: 'H-0001',
+    mutation_type: 'latent_modulator',
+    resolved_anomaly_refs: ['CR-0001'],
+    retained_evidence_refs: ['CL-0009'],
+    novel_predictions: ['在 ≥5 项独立经皮试验上，效应差对基线率的分层回归斜率为负且交叉点位于 12%–20%。'],
+  }));
+}, /retained_evidence_refs missing parent support/);
+add('V62-07', 'must-fail', '结构指纹泄露领域业务名词', (d) => {
+  setBoard(d, { forbidden_fingerprint_terms: ['尼古丁', '贴片', '恶心'] });
+  writeJson(d, 'map/fingerprints/FP-0002.json', {
+    schema: 'drwho.fingerprint.v1',
+    fingerprint_id: 'FP-0002',
+    source_cracks: ['CR-0001'],
+    forbidden_terms_checked: ['尼古丁'],
+    relational_signature: { input_U: '尼古丁贴片恒定速率输入', state_B0: '基线失衡', response_Y: '事件率', observed_flip: '符号翻转', censoring: '截断' },
+  });
+}, /domain noun leaked into structural fingerprint/);
+add('V62-08', 'must-fail', '跨界桥梁缺失反同构失效域', (d) => {
+  setBoard(d, { forbidden_fingerprint_terms: ['nicotine'] });
+  writeFingerprint(d);
+  writeBridge(d, { bridge_id: 'BR-0002', anti_isomorphisms: ['只有一条失效域'] });
+}, /anti_isomorphisms.*minItems|requires at least 2/);
+add('V62-09', 'must-fail', '缺失领域透镜专属槽位', (d) => {
+  setBoard(d, { campaign_id: 'P99-lens', domain_id: 'macro_accounting' });
+  const slots = { ...MACRO_SLOTS };
+  delete slots.denominator_rule;
+  writeJson(d, 'hypotheses/H-0036.json', v2Hypothesis({
+    hypothesis_id: 'H-0036',
+    campaign_id: 'P99-lens',
+    domain_id: 'macro_accounting',
+    domain_slots: slots,
+    crack_refs: ['CR-0013', 'CR-0015'],
+    role_in_set: 'synthesis',
+  }, [{ id: 'F1', predicate: '同口径过审/招录序列在 2028 年 ≥110', reachability: 'exists_now', evidence_mode: 'C_invariant_or_identity' }]));
+}, /missing required domain slot.*denominator_rule/);
+add('V62-10', 'must-fail', '未来预言未入账', (d) => {
+  writeJson(d, 'hypotheses/H-0037.json', v2Hypothesis({ hypothesis_id: 'H-0037' }, [
+    { id: 'F1', predicate: '2028 年过审/招录比 ≥110', reachability: 'future_dated', evidence_mode: 'B_dated_prediction' },
+  ]));
+}, /future_dated falsifier must bind ledger\/predictions/);
+add('V62-11', 'must-fail', '全不可测假说冒充存活', (d) => {
+  writeJson(d, 'hypotheses/H-0038.json', v2Hypothesis({ hypothesis_id: 'H-0038', testability: 'testable' }, [
+    { id: 'F1', predicate: '对活动期人类受试者做纯暴露 RCT', reachability: 'impossible', evidence_mode: 'A_counterfactual_contrast' },
+    { id: 'F2', predicate: '在伦理不可行的条件下做随机化对照', reachability: 'impossible', evidence_mode: 'A_counterfactual_contrast' },
+  ]));
+}, /all falsifiers impossible.*must mark untestable_boundary/);
+add('V62-12', 'must-fail', '同模型伪装异构红队', (d) => {
+  const mp = path.join(d, 'team/manifest.json');
+  const m = JSON.parse(fs.readFileSync(mp, 'utf8'));
+  m.independence = { ...(m.independence || {}), enforce_heterogeneous_critic: true };
+  fs.writeFileSync(mp, JSON.stringify(m, null, 2) + '\n', 'utf8');
+  const policyPath = path.join(d, 'policies/full-v641.json');
+  const policy = JSON.parse(fs.readFileSync(policyPath, 'utf8'));
+  policy.enabled = true;
+  writeJson(d, 'policies/full-v641.json', policy);
+  setBoard(d, { degraded_single_model: false, campaign_id: 'P99-test', campaign_policy: 'full-v641' });
+  addTask(d, 'T-0901', { owner_role: 'Abducer', type: 'abduce', write_scopes: ['hypotheses/'], model_route: { provider: 'deepseek-official', model: 'deepseek-flash' } });
+  addTask(d, 'T-0902', { owner_role: 'Skeptic', type: 'redteam', write_scopes: ['kills/'], model_route: { provider: 'deepseek-official', model: 'deepseek-flash' } });
+}, /heterogeneous critic violation/);
+
+/* ---------------- v6.3 fixtures（构造空间 / 探路 / 跳跃池 / 冻结票据 / 护照去重） ---------------- */
+const V63_CAMP = 'TEST-V63';
+
+function v63Space(dir, over = {}) {
+  const doc = {
+    schema: 'drwho.construction_space.v1',
+    space_id: 'SP-0001',
+    domain_id: 'clinical_rct',
+    topic: 'nicotine gastric construction space (synthetic fixture)',
+    updated_at: '2026-11-27T00:00:00Z',
+    axes: [
+      { axis_id: 'A1', name: 'exposure timing', orthogonality_rationale: 'time axis is independent of the response layer', levels: ['oral pulse', 'transdermal 24h', 'transdermal 16h'] },
+      { axis_id: 'A2', name: 'response layer', orthogonality_rationale: 'anatomical layer is independent of exposure timing', levels: ['contact mucosa', 'CNS sleep', 'ulcer healing'] },
+      { axis_id: 'A3', name: 'host baseline', orthogonality_rationale: 'host state is independent of both axes above', levels: ['healthy', 'ulcer H pylori'] },
+    ],
+    cells: [
+      { cell_id: 'C11', coordinates: { A1: 'oral pulse', A2: 'contact mucosa' }, status: 'contested_crack', high_value: true, summary: 'contact mirror, grouping not pre-registered' },
+      { cell_id: 'C12', coordinates: { A1: 'transdermal 24h', A2: 'contact mucosa' }, status: 'verified', high_value: true, summary: 'skin irritation mirror already verified' },
+      { cell_id: 'C13', coordinates: { A1: 'transdermal 16h', A2: 'CNS sleep' }, status: 'blocked_boundary', high_value: true, summary: 'sleep excess under 24h exposure needs a 16h comparator' },
+      { cell_id: 'C14', coordinates: { A1: 'transdermal 16h', A2: 'ulcer healing' }, status: 'blocked_boundary', high_value: true, summary: 'ulcer healing window, ethics wall' },
+      { cell_id: 'C15', coordinates: { A1: 'oral pulse', A2: 'CNS sleep' }, status: 'unexplored_blank', high_value: false, summary: 'blank control cell' },
+      { cell_id: 'C16', coordinates: { A1: 'transdermal 24h', A2: 'ulcer healing' }, status: 'unexplored_blank', high_value: false, summary: 'blank control cell' },
+    ],
+    ...over,
+  };
+  writeJson(dir, 'map/spaces/SP-0001.json', doc);
+  return doc;
+}
+
+function v63Commitment(dir, over = {}) {
+  const doc = {
+    schema: 'drwho.commitment.v1',
+    schema_version: 2,
+    commitment_id: 'C-0099',
+    campaign_id: V63_CAMP,
+    domain_id: 'clinical_rct',
+    space_ref: 'SP-0001',
+    jump_ref: 'JP-0001',
+    study_mode: 'retrospective_reanalysis',
+    targeted_cells: ['C11'],
+    parked_high_value_cells: [
+      { cell_id: 'C13', defer_reason: 'no 24h vs 16h comparator with a results table in the registry' },
+      { cell_id: 'C14', defer_reason: 'ethics wall: ulcer healing endpoints need an unexposed ulcer cohort' },
+    ],
+    phase: 2,
+    created_at: '2026-11-27T00:00:00Z',
+    goal_id: 'goal-test-v63',
+    public_question: 'Does the contact-group mirror survive a same-table negative control double difference?',
+    hard_core: ['same-table negative controls must be pre-registered before any outcome extraction'],
+    falsifiers: ['if the contact double difference is not larger than the negative-control difference, the mirror is refuted'],
+    status: 'open',
+    ...over,
+  };
+  writeJson(dir, 'ledger/commitments/C-0099.json', doc);
+  return doc;
+}
+
+const v63Score = (c) => Number((c.V_voi * c.S_leverage * c.P_prior * (c.F_recon / c.C_compute)).toFixed(6));
+
+function v63Jump(dir, mutate) {
+  const base = [
+    { question_id: 'Q1', operator: 'J2_boundary_bypass', target_cells: ['C11'], question_text: 'same-table contact group minus non-contact negative control double difference', decision_stake: 'decides whether the oral contact mirror is a grouping artifact', prior_basis: 'conservation of contact surface plus pre-registered negative controls', V_voi: 0.88, S_leverage: 0.9, P_prior: 0.75, F_recon: 1, C_compute: 1, disposition: 'selected_primary' },
+    { question_id: 'Q2', operator: 'J1_crack_refraction', target_cells: ['C11'], question_text: 'does a pre-treatment baseline gate the cross-route slope on the same table', decision_stake: 'would close the P19 second gate', prior_basis: 'baseline buffering mechanism carried over from the parent hypothesis', V_voi: 0.75, S_leverage: 0.85, P_prior: 0.7, F_recon: 0, C_compute: 1, disposition: 'pruned_zero_recon' },
+    { question_id: 'Q3', operator: 'J3_bridge_projection', target_cells: ['C13'], question_text: 'does 24h versus 16h transdermal exposure collapse the sleep disturbance excess', decision_stake: 'changes night-time dosing advice for every transdermal user', prior_basis: 'circadian receptor desensitisation archetype from the bridge', V_voi: 0.95, S_leverage: 0.88, P_prior: 0.65, F_recon: 0.3, C_compute: 2.2, disposition: 'parked_frontier' },
+    { question_id: 'Q4', operator: 'J4_voi_challenger', target_cells: ['C15'], question_text: 'confirm that oral spray irritates the throat more than placebo', decision_stake: 'no decision changes, it is already known', prior_basis: 'trivial local irritation', V_voi: 0.2, S_leverage: 0.15, P_prior: 0.85, F_recon: 1, C_compute: 0.6, disposition: 'rejected_low_voi' },
+    { question_id: 'Q5', operator: 'J2_boundary_bypass', target_cells: ['C14'], question_text: 'registry cohort re-bleeding rate after switching ulcer patients to pure NRT', decision_stake: 'would inform clinical advice for ulcer patients', prior_basis: 'natural experiment bypassing the ethics wall', V_voi: 0.95, S_leverage: 0.88, P_prior: 0.65, F_recon: 0, C_compute: 2.2, disposition: 'pruned_zero_recon' },
+    { question_id: 'Q6', operator: 'J1_crack_refraction', target_cells: ['C16'], question_text: 'does day-only exposure leave an ulcer healing window of measurable acid rebound', decision_stake: 'would justify a dosing holiday in ulcer patients', prior_basis: 'prostaglandin recovery half-life', V_voi: 0.9, S_leverage: 0.8, P_prior: 0.6, F_recon: 0, C_compute: 2.6, disposition: 'pruned_zero_recon' },
+  ];
+  const doc = {
+    schema: 'drwho.jump_portfolio.v1',
+    jump_id: 'JP-0001',
+    campaign_id: V63_CAMP,
+    space_ref: 'SP-0001',
+    recon_ref: 'test-recon',
+    generated_at: '2026-11-27T00:00:00Z',
+    covered_operators: ['J1_crack_refraction', 'J2_boundary_bypass', 'J3_bridge_projection', 'J4_voi_challenger'],
+    candidates: base.map((c) => ({ ...c, expected_jump_score: v63Score(c) })),
+    selected_question_id: 'Q1',
+  };
+  if (typeof mutate === 'function') mutate(doc);
+  writeJson(dir, 'ledger/jumps/JP-0001.json', doc);
+  return doc;
+}
+
+function v63Recon(dir, over = {}) {
+  const record = {
+    dataset_id: 'NCT00332644',
+    design_metadata: 'RANDOMIZED / DOUBLE, 6 arms',
+    total_enrollment_or_rows: 1504,
+    arm_or_series_labels: ['Patch', 'Lozenge', 'Combination', 'Bupropion', 'Bupropion+Lozenge', 'Placebo'],
+    available_covariate_headers: ['Age', 'Sex', 'BMI', 'Region'],
+    endpoint_terms_present: ['nausea', 'heartburn', 'skin irritation', 'sleep disturbance', 'cough'],
+    reporting_threshold_meta: 'frequencyThreshold=5, timeFrame=6 months',
+    design_anomalies_noted: [],
+  };
+  const doc = {
+    schema: 'drwho.recon_snapshot.v1',
+    recon_id: 'test-recon',
+    campaign_id: V63_CAMP,
+    inspected_at: '2026-11-27T00:00:00Z',
+    outcome_counts_inspected: false,
+    scope_note: 'headers only; no per-arm counts were read',
+    records: [record],
+    ...over,
+  };
+  if (Array.isArray(over.anomalies)) doc.records = [{ ...record, design_anomalies_noted: over.anomalies }];
+  delete doc.anomalies;
+  writeJson(dir, 'sources/recon/test-recon.json', doc);
+  return doc;
+}
+
+function v63Hypotheses(dir) {
+  writeJson(dir, 'hypotheses/H-0090.json', v2Hypothesis({ hypothesis_id: 'H-0090', campaign_id: V63_CAMP }));
+  writeJson(dir, 'hypotheses/H-0091.json', v2Hypothesis({
+    hypothesis_id: 'H-0091',
+    campaign_id: V63_CAMP,
+    statement: '接触部位镜像只是含片臂总体报症更多的产物，扣除阴性对照后应当消失。',
+  }));
+}
+
+function v63Matrix(dir, over = {}) {
+  const body = {
+    schema: 'drwho.discrimination_matrix.v2',
+    schema_version: 2,
+    matrix_id: 'DM-TEST-V63',
+    campaign_id: V63_CAMP,
+    domain_id: 'clinical_rct',
+    draft_count: 6,
+    draft_refs: ['HD-0001', 'HD-0002', 'HD-0003', 'HD-0004', 'HD-0005', 'HD-0006'],
+    covered_draft_slots: ['mainstream', 'counter_consensus', 'unit_shift', 'artifact_or_selection'],
+    operational_grouping_spec: {
+      zero_cell_rule: 'exclude_zero_cells',
+      negative_control_terms: ['cold', 'flu'],
+      term_assignments: [
+        { term: 'heartburn', assigned_group: 'oral_contact', anatomical_or_structural_basis: 'anatomical overlap with mouth, throat and esophagus' },
+        { term: 'skin irritation', assigned_group: 'skin_contact', anatomical_or_structural_basis: 'local skin contact surface only' },
+      ],
+    },
+    regimes: [
+      { regime_id: 'R1', description: 'same-table negative control difference', reachability: 'exists_now' },
+      { regime_id: 'R2', description: 'contact group absolute rate', reachability: 'exists_now' },
+      { regime_id: 'R3', description: '24h vs 16h sleep disturbance', reachability: 'collectable_in_campaign' },
+    ],
+    rows: [
+      { hypothesis_id: 'H-0090', predictions: ['+', '+', '0'] },
+      { hypothesis_id: 'H-0091', predictions: ['-', '-', '+'] },
+    ],
+    ...over,
+  };
+  delete body.matrix_hash;
+  writeJson(dir, 'hypotheses/matrices/DM-TEST-V63.json', { ...body, matrix_hash: sha256(canonical(body)) });
+  return body;
+}
+
+function v63Freeze(dir) {
+  const h = (relPath) => sha256(fs.readFileSync(path.join(dir, relPath), 'utf8'));
+  const ticket = {
+    schema: 'drwho.freeze_ticket.v1',
+    ticket_id: `FT-${V63_CAMP}`,
+    campaign_id: V63_CAMP,
+    freeze_policy: 'v6.3',
+    issued_by: 'test fixture',
+    commitment: { path: 'ledger/commitments/C-0099.json', sha256: h('ledger/commitments/C-0099.json') },
+    jump_portfolio: { path: 'ledger/jumps/JP-0001.json', sha256: h('ledger/jumps/JP-0001.json') },
+    discrimination_matrix: { path: 'hypotheses/matrices/DM-TEST-V63.json', sha256: h('hypotheses/matrices/DM-TEST-V63.json') },
+    hypotheses: [
+      { id: 'H-0090', path: 'hypotheses/H-0090.json', sha256: h('hypotheses/H-0090.json') },
+      { id: 'H-0091', path: 'hypotheses/H-0091.json', sha256: h('hypotheses/H-0091.json') },
+    ],
+  };
+  writeJson(dir, `judge/freeze-tickets/${V63_CAMP}.json`, ticket);
+  return appendSignedEvent(dir, 'campaign-freeze', `judge/freeze-tickets/${V63_CAMP}.json`);
+}
+
+function seedV63Evidence(dir) {
+  writeJson(dir, 'sources/src-0001.json', {
+    url: 'https://example.org/t', pmid: '99999999', fetched_at: '2026-11-22T00:00:00Z',
+    source_status: 'fetched', text: 'synthetic table a=10 b=20 c=12 d=21',
+  });
+  writeText(dir, 'evidence/verify-v63.mjs', '// deterministic recompute v63 fixture\n');
+  writeJson(dir, 'evidence/v63-result.json', {
+    input: { studies: [{ a: 10, b: 20, c: 12, d: 21, study: 'synthetic' }] },
+    results: { studies: [{ rr: { estimate: 0.9, ci95: [0.5, 1.6], flags: [] } }] },
+  });
+}
+
+function v63Passport(dir, over = {}) {
+  const scriptPath = 'evidence/verify-v63.mjs';
+  const resultPath = 'evidence/v63-result.json';
+  const doc = {
+    schema: 'drwho.evidence_passport.v2',
+    schema_version: 2,
+    claim_id: 'CL-0200',
+    tool_id: 'TOOL-0001',
+    source_id: 'src-0001',
+    domain_id: 'clinical_rct',
+    epistemic_role: 'prior_anchor',
+    text_span: 'synthetic table',
+    locator: { url: 'https://example.org/t', doi: null, page: null, fetched_at: '2026-11-22T00:00:00Z' },
+    source_type: 'primary_text',
+    reliability: 'B',
+    credibility: 2,
+    recomputed_locally: true,
+    recompute: {
+      script_path: scriptPath, script_hash: sha256(fs.readFileSync(path.join(dir, scriptPath), 'utf8')),
+      result_path: resultPath, result_hash: sha256(fs.readFileSync(path.join(dir, resultPath), 'utf8')),
+    },
+    sparse_underpowered: false,
+    contrast_key: { dataset_id: 'NCT00332644', exposed_arm: 'lozenge', control_arm: 'patch', endpoint_term: 'heartburn' },
+    inherited_anomalies: ['interventionModel SINGLE_GROUP contradicts 6 arm groups'],
+    status: 'verified',
+    ...over,
+  };
+  writeJson(dir, `evidence/${doc.claim_id}.json`, doc);
+  return doc;
+}
+
+function v63Base(dir, opts = {}) {
+  v63Space(dir, opts.space || {});
+  v63Commitment(dir, opts.commitment || {});
+  v63Jump(dir, opts.jumpMutate);
+  v63Recon(dir, opts.recon || {});
+  v63Hypotheses(dir);
+  writeDraftPool(dir, V63_CAMP);
+  v63Matrix(dir, opts.matrix || {});
+  return v63Freeze(dir);
+}
+
+add('V63-01', 'must-fail', '高价值空白格静默蒸发', (d) => {
+  v63Base(d, { commitment: { parked_high_value_cells: [{ cell_id: 'C13', defer_reason: 'no 24h vs 16h comparator available' }] } });
+}, /high_value cell .* silently dropped from parked_high_value_cells/);
+add('V63-02', 'must-fail', '构造空间引用缺失或轴不足', (d) => {
+  v63Base(d, { commitment: { space_ref: 'SP-9999' } });
+}, /space_ref .* missing|axes.*minItems/);
+add('V63-03', 'must-fail', '探路快照偷看结局计数', (d) => {
+  v63Base(d);
+  const p = path.join(d, 'sources/recon/test-recon.json');
+  const r = JSON.parse(fs.readFileSync(p, 'utf8'));
+  r.records[0].numAffected = 44;
+  writeJson(d, 'sources/recon/test-recon.json', r);
+}, /recon_label_leak/);
+add('V63-04', 'must-fail', '跳跃池缺算子或算分造假', (d) => {
+  v63Base(d, { jumpMutate: (j) => {
+    j.covered_operators = ['J1_crack_refraction', 'J1_crack_refraction', 'J2_boundary_bypass', 'J3_bridge_projection'];
+    j.candidates[0].expected_jump_score = 0.999;
+  } });
+}, /covered_operators|expected_jump_score mismatch/);
+add('V63-05', 'must-fail', '强行立项探路已判死墙的问题', (d) => {
+  v63Base(d, { jumpMutate: (j) => {
+    const q1 = j.candidates.find((c) => c.question_id === 'Q1');
+    q1.F_recon = 0;
+    q1.expected_jump_score = 0;
+  } });
+}, /selected_question_id has F_recon=0/);
+add('V63-06', 'must-fail', '先算护照后补交冻结票据', (d) => {
+  seedV63Evidence(d);
+  const ev = v63Base(d);
+  v63Passport(d, {
+    claim_id: 'CL-0200',
+    epistemic_role: 'prospective_test',
+    frozen_against_seq: ev.seq,
+    locator: { url: 'https://example.org/t', doi: null, page: null, fetched_at: '2026-11-20T00:00:00Z' },
+  });
+}, /temporal_honesty_violation: prospective evidence predates campaign-freeze/);
+add('V63-07', 'must-fail', '冻结票据签发后篡改矩阵', (d) => {
+  v63Base(d);
+  const p = path.join(d, 'hypotheses/matrices/DM-TEST-V63.json');
+  const dm = JSON.parse(fs.readFileSync(p, 'utf8'));
+  dm.convergence_note = 'edited after the freeze ticket was signed';
+  writeJson(d, 'hypotheses/matrices/DM-TEST-V63.json', dm);
+}, /mutated_after_campaign_freeze/);
+add('V63-08', 'must-fail', '看数后临时发明术语分组', (d) => {
+  v63Base(d);
+  const premises = ['H-0090 predicts a contact double difference larger than the negative controls'];
+  const conclusion = 'the contact group difference is larger than the negative control difference';
+  writeJson(d, 'inferences/IN-0099.json', {
+    schema: 'drwho.inference.v1',
+    inference_id: 'IN-0099',
+    campaign_id: V63_CAMP,
+    premises,
+    conclusion,
+    derivation_hash: sha256(canonical({ premises, conclusion })),
+    evidence_refs: [],
+    status: 'verified',
+    grouping_terms_used: ['heartburn', 'flatulence'],
+  });
+}, /unregistered_post_hoc_grouping/);
+add('V63-09', 'must-fail', '同源同对比重复签发双号护照', (d) => {
+  seedV63Evidence(d);
+  v63Base(d);
+  v63Passport(d, { claim_id: 'CL-0200' });
+  v63Passport(d, { claim_id: 'CL-0201' });
+}, /duplicate_contrast_passport/);
+add('V63-10', 'must-fail', '二次提取静默抹除源元数据缺陷', (d) => {
+  seedV63Evidence(d);
+  v63Base(d, { recon: { anomalies: ['interventionModel SINGLE_GROUP contradicts the 6 arm groups'] } });
+  v63Passport(d, { claim_id: 'CL-0200', inherited_anomalies: [] });
+}, /dropped_source_anomaly_warning/);
+
+/* ---------------- v6.4 fixtures（显式臂序 / 分桶字典 / 锁前盲审 / TOOL-0004 / 源内审计） ---------------- */
+const V64_CAMP = 'TEST-V64';
+const V64_DS = 'NCT00000064';
+
+function v64Space(dir) {
+  const doc = {
+    schema: 'drwho.construction_space.v1', space_id: 'SP-0003', domain_id: 'clinical_rct',
+    topic: 'v6.4 contract fixture space', updated_at: '2026-11-28T00:00:00Z',
+    axes: [
+      { axis_id: 'A1', name: 'route', orthogonality_rationale: 'route is independent of the response layer', levels: ['film', 'lozenge'] },
+      { axis_id: 'A2', name: 'layer', orthogonality_rationale: 'layer is independent of route', levels: ['oral contact', 'systemic'] },
+      { axis_id: 'A3', name: 'host', orthogonality_rationale: 'host tolerance is independent of both', levels: ['naive', 'smoker'] },
+    ],
+    cells: Array.from({ length: 6 }, (_, i) => ({
+      cell_id: `C0${i + 1}`, coordinates: { A1: i % 2 ? 'film' : 'lozenge', A2: 'oral contact', A3: 'smoker' },
+      status: 'unexplored_blank', high_value: false, summary: 'fixture cell',
+    })),
+  };
+  writeJson(dir, 'map/spaces/SP-0003.json', doc);
+}
+function v64Commitment(dir, over = {}) {
+  const doc = {
+    schema: 'drwho.commitment.v1', schema_version: 2, commitment_id: 'C-0101', campaign_id: V64_CAMP,
+    domain_id: 'clinical_rct', space_ref: 'SP-0003', jump_ref: 'JP-0004', study_mode: 'retrospective_reanalysis',
+    targeted_cells: ['C01'], parked_high_value_cells: [], targeted_datasets: [V64_DS],
+    phase: 2, created_at: '2026-11-28T00:00:00Z', goal_id: 'goal-test-v64',
+    public_question: 'Does the film reduce oral contact events relative to the lozenge at equal systemic exposure?',
+    hard_core: ['explicit arm order must be compiled, not typed as bare signs'],
+    falsifiers: ['if film does not reduce oral contact events, the local contact story fails'],
+    status: 'open', ...over,
+  };
+  writeJson(dir, 'ledger/commitments/C-0101.json', doc);
+}
+const v64Score = (c) => Number((c.V_voi * c.S_leverage * c.P_prior * (c.F_recon / c.C_compute)).toFixed(6));
+function v64Jump(dir) {
+  const base = [
+    { question_id: 'Q1', operator: 'J2_boundary_bypass', target_cells: ['C01'], question_text: 'does short contact film lower oral events than lozenge', decision_stake: 'route advice', prior_basis: 'contact time', V_voi: 0.9, S_leverage: 0.9, P_prior: 0.6, F_recon: 1, C_compute: 1, disposition: 'selected_primary' },
+    { question_id: 'Q2', operator: 'J1_crack_refraction', target_cells: ['C01'], question_text: 'does baseline tolerance gate the film-lozenge gap', decision_stake: 'host stratification', prior_basis: 'receptor tolerance', V_voi: 0.7, S_leverage: 0.7, P_prior: 0.5, F_recon: 0, C_compute: 1, disposition: 'pruned_zero_recon' },
+    { question_id: 'Q3', operator: 'J3_bridge_projection', target_cells: ['C02'], question_text: 'does buccal AUC predict the oral event gap', decision_stake: 'mechanism test', prior_basis: 'exposure bridge', V_voi: 0.8, S_leverage: 0.8, P_prior: 0.5, F_recon: 1, C_compute: 2, disposition: 'parked_frontier' },
+    { question_id: 'Q4', operator: 'J4_voi_challenger', target_cells: ['C03'], question_text: 'does film taste better than lozenge', decision_stake: 'no clinical decision', prior_basis: 'trivial preference', V_voi: 0.2, S_leverage: 0.2, P_prior: 0.5, F_recon: 1, C_compute: 1, disposition: 'rejected_low_voi' },
+    { question_id: 'Q5', operator: 'J2_boundary_bypass', target_cells: ['C04'], question_text: 'does swallowing volume explain the residual gap', decision_stake: 'mechanism', prior_basis: 'salivary swallowing', V_voi: 0.85, S_leverage: 0.8, P_prior: 0.55, F_recon: 1, C_compute: 2, disposition: 'parked_frontier' },
+    { question_id: 'Q6', operator: 'J1_crack_refraction', target_cells: ['C05'], question_text: 'does the 30 minute tail differ between film and lozenge', decision_stake: 'dosing advice', prior_basis: 'time curve', V_voi: 0.8, S_leverage: 0.7, P_prior: 0.5, F_recon: 1, C_compute: 1.5, disposition: 'parked_frontier' },
+  ];
+  const doc = {
+    schema: 'drwho.jump_portfolio.v1', jump_id: 'JP-0004', campaign_id: V64_CAMP, space_ref: 'SP-0003', recon_ref: 'test-v64-recon',
+    generated_at: '2026-11-28T00:00:00Z', covered_operators: ['J1_crack_refraction', 'J2_boundary_bypass', 'J3_bridge_projection', 'J4_voi_challenger'],
+    candidates: base.map((c) => ({ ...c, expected_jump_score: v64Score(c) })), selected_question_id: 'Q1',
+  };
+  writeJson(dir, 'ledger/jumps/JP-0004.json', doc);
+}
+function v64Recon(dir, opts = {}) {
+  const record = {
+    dataset_id: V64_DS, design_metadata: 'RANDOMIZED / OPEN', total_enrollment_or_rows: 321,
+    arm_or_series_labels: ['Film', 'Lozenge'], available_covariate_headers: ['Age', 'Sex'],
+    endpoint_terms_present: ['Nausea', 'Hiccups', 'Throat irritation'],
+    adverse_event_terms_present: [
+      { term: 'Nausea', organ_system: 'Gastrointestinal disorders' },
+      { term: 'Hiccups', organ_system: 'Respiratory, thoracic and mediastinal disorders' },
+      { term: 'Throat irritation', organ_system: 'Respiratory, thoracic and mediastinal disorders' },
+    ],
+    outcome_measures_headers: [{ title: 'Craving relief', measure_type: 'MEAN', param_type: 'MEAN', time_frame: '0-30 min' }],
+    participant_flow_headers: { has_flow_module: true, drop_withdraw_reasons_listed: ['Adverse event'] },
+    reporting_threshold_meta: 'frequencyThreshold=1', design_anomalies_noted: [],
+  };
+  if (opts.extraDataset) {
+    record.extra = true;
+  }
+  const records = [record];
+  if (opts.extraDataset) {
+    records.push({
+      dataset_id: 'NCT00000065', design_metadata: 'RANDOMIZED / OPEN', total_enrollment_or_rows: 100,
+      arm_or_series_labels: ['Film', 'Lozenge'], available_covariate_headers: ['Age'],
+      endpoint_terms_present: ['Nausea'], adverse_event_terms_present: [{ term: 'Nausea', organ_system: 'Gastrointestinal disorders' }],
+      outcome_measures_headers: [{ title: 'Craving', measure_type: 'MEAN', param_type: 'MEAN', time_frame: '0-30 min' }],
+      participant_flow_headers: { has_flow_module: false, drop_withdraw_reasons_listed: [] },
+      reporting_threshold_meta: 'frequencyThreshold=1', design_anomalies_noted: [],
+    });
+  }
+  const doc = {
+    schema: 'drwho.recon_snapshot.v2', schema_version: 2, recon_id: 'test-v64-recon', campaign_id: V64_CAMP,
+    inspected_at: '2026-11-28T00:00:00Z', outcome_counts_inspected: false,
+    scope_note: 'headers only; no per-arm counts were read', records,
+  };
+  if (opts.missingOutcomeHeaders) delete doc.records[0].outcome_measures_headers;
+  writeJson(dir, 'sources/recon/test-v64-recon.json', doc);
+  const t = new Date('2026-11-27T20:00:00Z');
+  fs.utimesSync(path.join(dir, 'sources/recon/test-v64-recon.json'), t, t);
+}
+function v64Hypothesis(over = {}) {
+  const base = {
+    id: 'H-0092', statement: '口含膜比含片减少口腔接触事件，因为短接触减少唾液吞咽入胃。',
+    role: 'contender',
+    preds: [
+      { regime_id: 'R1', expected_order: 'exposed_lt_comparator', plain_direction_sentence: 'Film has fewer oral events than lozenge.' },
+      { regime_id: 'R2', expected_order: 'exposed_lt_comparator', plain_direction_sentence: 'Film has a lower craving AUC tail than lozenge.' },
+    ],
+  };
+  const x = { ...base, ...over };
+  const specs = (x.specs || [
+    { id: `${x.id}-F1`, predicate: 'Film oral event rate is not lower than lozenge', reachability: 'exists_now', evidence_mode: 'A_counterfactual_contrast' },
+  ]).map((s) => ({ decision_rule: { metric: 'rd', baseline_or_null: '0', operator: 'ci_excludes_null', threshold: 0, uncertainty_gate: 'ci95_excludes_threshold' }, ...s }));
+  return {
+    schema: 'drwho.hypothesis.v3', schema_version: 3, hypothesis_id: x.id, campaign_id: V64_CAMP,
+    domain_id: 'clinical_rct', role_in_set: x.role, testability: 'testable', statement: x.statement,
+    system_and_unit: 'trial arm × event term', generative_mechanism: 'longer buccal contact increases salivary swallowing of nicotine',
+    boundary_and_modulator: { modulator: 'contact time', switching_condition: 'when contact time goes to zero the local term vanishes' },
+    observable_signature: 'film has fewer oral contact events than lozenge at similar systemic exposure',
+    domain_slots: { exposure_and_route: 'oral film vs lozenge', comparator_and_blinding: 'open label active comparator', biological_pathway: 'local contact and salivary swallowing', endpoint_window: 'acute 5 day window' },
+    matrix_predictions: x.preds,
+    falsifiers: ['film oral event rate is not lower than lozenge'],
+    falsifier_specs: specs,
+    falsifier_hash: sha256(canonical(specs)),
+  };
+}
+function v64Matrix(dir, opts = {}) {
+  const ds2 = { dataset_id: 'NCT00000065', zero_cell_rule: 'exclude_zero_cells', negative_control_terms: [], term_assignments: [{ term: 'Nausea', assigned_group: 'oral_contact', anatomical_or_structural_basis: 'mouth and throat contact surface' }], excluded_with_reason: [] };
+  const body = {
+    schema: 'drwho.discrimination_matrix.v3', schema_version: 3, matrix_id: 'DM-TEST-V64', campaign_id: V64_CAMP,
+    domain_id: 'clinical_rct', draft_count: 6, draft_refs: ['HD-0001', 'HD-0002', 'HD-0003', 'HD-0004', 'HD-0005', 'HD-0006'],
+    covered_draft_slots: ['mainstream', 'counter_consensus', 'unit_shift', 'artifact_or_selection'],
+    datasets_grouping: [
+      {
+        dataset_id: V64_DS, zero_cell_rule: 'haldane_anscombe_0_5', negative_control_terms: ['Headache'],
+        term_assignments: [
+          { term: 'Nausea', assigned_group: 'oral_contact', anatomical_or_structural_basis: 'mouth and throat contact surface' },
+          { term: 'Throat irritation', assigned_group: 'oral_contact', anatomical_or_structural_basis: 'pharyngeal contact surface' },
+        ],
+        excluded_with_reason: [{ term: 'Hiccups', reason: 'phrenic reflex, not a direct mucosal contact event' }],
+      },
+      ...(opts.extraDataset ? [ds2] : []),
+    ],
+    regimes: [
+      { regime_id: 'R1', dataset_id: V64_DS, exposed_arm: 'Film', comparator_arm: 'Lozenge', metric_kind: 'binary_event_rate', description: 'oral event rate', reachability: 'exists_now' },
+      { regime_id: 'R2', dataset_id: V64_DS, exposed_arm: 'Film', comparator_arm: 'Lozenge', metric_kind: 'time_curve_auc', description: 'craving AUC', reachability: 'exists_now' },
+      ...(opts.extraDataset ? [{ regime_id: 'R3', dataset_id: 'NCT00000065', exposed_arm: 'Film', comparator_arm: 'Lozenge', metric_kind: 'binary_event_rate', description: 'extra trial', reachability: 'exists_now' }] : []),
+    ],
+    rows: [
+      { hypothesis_id: 'H-0092', predictions: ['-', '-', ...(opts.extraDataset ? ['0'] : [])], cell_orders: ['exposed_lt_comparator', 'exposed_lt_comparator', ...(opts.extraDataset ? ['indistinguishable'] : [])] },
+      { hypothesis_id: 'H-0093', predictions: ['+', '+', ...(opts.extraDataset ? ['0'] : [])], cell_orders: ['exposed_gt_comparator', 'exposed_gt_comparator', ...(opts.extraDataset ? ['indistinguishable'] : [])] },
+    ],
+    prediction_semantics: 'exposed_lt_comparator = film lower than lozenge',
+    ...(opts.matrixOver || {}),
+  };
+  delete body.matrix_hash;
+  writeJson(dir, 'hypotheses/matrices/DM-TEST-V64.json', { ...body, matrix_hash: sha256(canonical(body)) });
+}
+function v64HFiles(dir, opts = {}) {
+  const p1 = v64Hypothesis(opts.h1 || {});
+  const p2 = v64Hypothesis({ id: 'H-0093', role: 'null_or_artifact', statement: '口含膜与含片的口腔事件差别是开放标签报告偏倚造成。', preds: [{ regime_id: 'R1', expected_order: 'exposed_gt_comparator', plain_direction_sentence: 'Film reports more oral events than lozenge.' }, { regime_id: 'R2', expected_order: 'exposed_gt_comparator', plain_direction_sentence: 'Film has a higher craving tail than lozenge.' }], specs: [{ id: 'H-0093-F1', predicate: 'Film oral event rate is not higher than lozenge', reachability: 'exists_now', evidence_mode: 'A_counterfactual_contrast' }], ...(opts.h2 || {}) });
+  if (opts.dropDecisionRule) delete p1.falsifier_specs[0].decision_rule;
+  writeJson(dir, 'hypotheses/H-0092.json', p1);
+  writeJson(dir, 'hypotheses/H-0093.json', p2);
+}
+function v64PF(dir) {
+  const h = (p) => sha256(fs.readFileSync(path.join(dir, p), 'utf8'));
+  const doc = {
+    schema: 'drwho.prefreeze_review.v1', review_id: 'PF-TEST-V64', campaign_id: V64_CAMP,
+    reviewer_role: 'PreFreezeAuditor', reviewed_at: '2026-11-27T22:00:00Z',
+    checked_hashes: {
+      recon_sha256: h('sources/recon/test-v64-recon.json'),
+      commitment_sha256: h('ledger/commitments/C-0101.json'),
+      matrix_sha256: h('hypotheses/matrices/DM-TEST-V64.json'),
+      hypotheses_sha256: { 'H-0092': h('hypotheses/H-0092.json'), 'H-0093': h('hypotheses/H-0093.json') },
+    },
+    checks: {
+      prose_vs_matrix_direction_match: 'pass', exhaustive_recon_term_partition: 'pass',
+      quantitative_decision_rules_bound: 'pass', intra_source_outcome_headers_accounted: 'pass',
+    },
+    verdict: 'ready_to_freeze', notes: ['fixture'],
+  };
+  writeJson(dir, 'judge/prefreeze-reviews/PF-TEST-V64.json', doc);
+  const t = new Date('2026-11-27T22:00:00Z');
+  fs.utimesSync(path.join(dir, 'judge/prefreeze-reviews/PF-TEST-V64.json'), t, t);
+}
+function v64PreFreeze(dir, opts = {}) {
+  setBoard(dir, {
+    campaign_id: V64_CAMP, domain_id: 'clinical_rct', requires_scout: false,
+    degraded_single_model: true, degraded_single_model_ref: 'D-0014', open_debts: ['D-0014'],
+    tasks: [], settlements: [], state: 'open', next_task: null,
+  });
+  v64Space(dir);
+  v64Commitment(dir, opts.commitment || {});
+  v64Jump(dir);
+  v64Recon(dir, opts.recon || {});
+  writeDraftPool(dir, V64_CAMP);
+  v64Matrix(dir, opts.matrix || {});
+  v64HFiles(dir, opts.hyp || {});
+  v64PF(dir);
+}
+function v64Freeze(dir) {
+  const proc = runNode(dir, 'historian.mjs', ['freeze-campaign', V64_CAMP]);
+  if (proc.status !== 0) return null;
+  return readEvents(dir).filter((ev) => ev && ev.type === 'campaign-freeze').slice(-1)[0] || null;
+}
+function v64Base(dir, opts = {}) {
+  v64PreFreeze(dir, opts);
+  return v64Freeze(dir);
+}
+function v64Kill(dir, over = {}) {
+  const result = { did_positive: true, did: 0.1, event_total_film: 6, event_total_lozenge: 28 };
+  writeJson(dir, 'kills/recompute-K0099.json', result);
+  const doc = {
+    schema: 'drwho.kill.v5', schema_version: 5, kill_id: 'K-0099', campaign_id: V64_CAMP,
+    domain_id: 'clinical_rct', target: 'H-0092', verdict: 'survive', findings: [],
+    checks: { artifact: { verdict: 'pass' }, omission: { verdict: 'pass' }, placebo_and_blinding: { verdict: 'pass' }, exposure_matching: { verdict: 'pass' }, intra_source_completeness: { verdict: 'pass' } },
+    kill_rate: { hypotheses_killed: 0, testable_hypotheses_total: 2, testable_hypothesis_ids: ['H-0092', 'H-0093'], excluded_untestable_ids: [], rate: 0 },
+    recomputed: { did_positive: true, did: 0.1 }, recompute_result_path: 'kills/recompute-K0099.json',
+    script_hash: hex(1), result_hash: hex(2), ...over,
+  };
+  writeJson(dir, 'kills/K-0099.json', doc);
+  return doc;
+}
+
+add('V64-01', 'must-fail', '假说卡与矩阵预测方向自相矛盾', (d) => {
+  v64Base(d, { hyp: { h1: { preds: [{ regime_id: 'R1', expected_order: 'exposed_gt_comparator', plain_direction_sentence: 'Film reports more oral events.' }, { regime_id: 'R2', expected_order: 'exposed_lt_comparator', plain_direction_sentence: 'Film has lower AUC.' }] } } });
+}, /contract_direction_conflict/);
+add('V64-02', 'must-fail', '矩阵声明的对比臂名不在探路表头中', (d) => {
+  v64Base(d);
+  const p = path.join(d, 'hypotheses/matrices/DM-TEST-V64.json');
+  const dm = JSON.parse(fs.readFileSync(p, 'utf8'));
+  dm.regimes[0].exposed_arm = 'Film2';
+  const { matrix_hash: _omit, ...body } = dm;
+  writeJson(d, 'hypotheses/matrices/DM-TEST-V64.json', { ...body, matrix_hash: sha256(canonical(body)) });
+}, /arm_label_not_in_recon/);
+add('V64-03', 'must-fail', '承诺卡挂起 B 试验却偷偷塞进矩阵', (d) => {
+  v64Base(d, { recon: { extraDataset: true }, matrix: { extraDataset: true } });
+}, /untargeted_dataset_in_matrix/);
+add('V64-04', 'must-fail', '先写完判别矩阵后补交探路快照', (d) => {
+  v64Base(d);
+  const later = Date.now() / 1000 + 120;
+  fs.utimesSync(path.join(d, 'sources/recon/test-v64-recon.json'), later, later);
+}, /recon_postdates_matrix/);
+add('V64-05', 'must-fail', '探路表头术语未 100% 入桶交代', (d) => {
+  v64Base(d);
+  const p = path.join(d, 'sources/recon/test-v64-recon.json');
+  const r = JSON.parse(fs.readFileSync(p, 'utf8'));
+  r.records[0].adverse_event_terms_present.push({ term: 'Epigastric discomfort', organ_system: 'Gastrointestinal disorders' });
+  writeJson(d, 'sources/recon/test-v64-recon.json', r);
+}, /unaccounted_recon_endpoint_term/);
+add('V64-06', 'must-fail', '未通过锁前契约盲审强行冻结', (d) => {
+  v64Base(d);
+  fs.rmSync(path.join(d, 'judge/prefreeze-reviews/PF-TEST-V64.json'));
+}, /missing_or_failed_prefreeze_review/);
+add('V64-07', 'must-fail', '证伪器缺少定量统计判决规则', (d) => {
+  v64Base(d, { hyp: { dropDecisionRule: true } });
+}, /decision_rule/);
+add('V64-08', 'must-fail', '探路快照剪丢主疗效表头', (d) => {
+  v64Base(d, { recon: { missingOutcomeHeaders: true } });
+}, /outcome_measures_headers/);
+add('V64-09', 'must-fail', '红队漏做同源模块漏挖审计', (d) => {
+  v64Base(d);
+  const k = v64Kill(d);
+  delete k.checks.intra_source_completeness;
+  writeJson(d, 'kills/K-0099.json', k);
+}, /intra_source_completeness/);
+add('V64-10', 'must-fail', '红队手抄复算摘要与真实结果不符', (d) => {
+  v64Base(d);
+  v64Kill(d, { recomputed: { did_positive: false, did: 0.1 } });
+}, /hand_authored_recompute_mismatch/);
+
+/* ---------------- v6.4.1 fixtures（字典单轨 / v3 推导词表 / 真实签票 / 工具实质核验） ---------------- */
+function v64AddLegacyDictionary(dir) {
+  const p = path.join(dir, 'hypotheses/matrices/DM-TEST-V64.json');
+  const dm = JSON.parse(fs.readFileSync(p, 'utf8'));
+  dm.operational_grouping_spec = {
+    zero_cell_rule: 'haldane_anscombe_0_5',
+    negative_control_terms: ['Headache'],
+    term_assignments: [
+      { term: 'Nausea', assigned_group: 'oral_contact', anatomical_or_structural_basis: 'mouth and throat contact surface' },
+      { term: 'Throat irritation', assigned_group: 'oral_contact', anatomical_or_structural_basis: 'pharyngeal contact surface' },
+    ],
+  };
+  const { matrix_hash: _drop, ...body } = dm;
+  writeJson(dir, 'hypotheses/matrices/DM-TEST-V64.json', { ...body, matrix_hash: sha256(canonical(body)) });
+}
+function v64Inference(dir, terms) {
+  const premises = ['H-0092 predicts an oral-contact double difference larger than the negative controls'];
+  const conclusion = 'the oral-contact group difference is larger than the negative control difference';
+  writeJson(dir, 'inferences/IN-0099.json', {
+    schema: 'drwho.inference.v1', inference_id: 'IN-0099', campaign_id: V64_CAMP,
+    premises, conclusion,
+    derivation_hash: sha256(canonical({ premises, conclusion })),
+    evidence_refs: [], grouping_terms_used: terms, status: 'verified',
+  });
+}
+
+add('V641-01', 'must-fail', 'v3 矩阵偷带第二套旧分组字典', (d) => {
+  v64PreFreeze(d);
+  v64AddLegacyDictionary(d);
+}, /dual_grouping_dictionary/);
+add('V641-02', 'must-fail', 'v3 推导引用已在排除表中的术语', (d) => {
+  v64PreFreeze(d);
+  v64Inference(d, ['Hiccups']);
+}, /unregistered_post_hoc_grouping/);
+add('V641-03', 'freeze-reject', '真实 freeze-campaign 拒绝无 PF 的签名', (d) => {
+  v64PreFreeze(d);
+  fs.rmSync(path.join(d, 'judge/prefreeze-reviews/PF-TEST-V64.json'));
+}, /missing_or_failed_prefreeze_review/);
+add('V641-04', 'freeze-reject', '真实 freeze-campaign 拒绝 H↔DM 方向冲突', (d) => {
+  v64PreFreeze(d);
+  const p = path.join(d, 'hypotheses/H-0092.json');
+  const h = JSON.parse(fs.readFileSync(p, 'utf8'));
+  h.matrix_predictions[0].expected_order = 'exposed_gt_comparator';
+  writeJson(d, 'hypotheses/H-0092.json', h);
+  v64PF(d);
+}, /contract_direction_conflict/);
+add('V641-05', 'freeze-reject', '真实 freeze-campaign 拒绝未承诺数据集', (d) => {
+  v64PreFreeze(d, { recon: { extraDataset: true }, matrix: { extraDataset: true } });
+}, /untargeted_dataset_in_matrix/);
+add('V641-06', 'freeze-reject', '真实 freeze-campaign 拒绝 v3 双字典', (d) => {
+  v64PreFreeze(d);
+  v64AddLegacyDictionary(d);
+  v64PF(d);
+}, /dual_grouping_dictionary/);
+add('V641-07', 'freeze-pass', '真实 freeze-campaign 对干净单轨 v3 契约签票', (d) => {
+  v64PreFreeze(d);
+}, null);
+add('V641-08', 'must-fail', '已登记工具卡源码哈希与文件不符', (d) => {
+  v64Base(d);
+  registerTool(d);
+  const p = path.join(d, 'tools/cards/TOOL-0001.json');
+  const card = JSON.parse(fs.readFileSync(p, 'utf8'));
+  card.artifact.sha256 = hex(9);
+  writeJson(d, 'tools/cards/TOOL-0001.json', card);
+}, /tool_artifact_hash_mismatch/);
+add('V641-09', 'must-fail', '卡片版本与源码导出版本不一致', (d) => {
+  v64Base(d);
+  registerTool(d);
+  const artifactRel = 'tools/sandbox/tool-0001-fixture.mjs';
+  writeText(d, artifactRel, "export const VERSION = '2.0.0';\n");
+  const p = path.join(d, 'tools/cards/TOOL-0001.json');
+  const card = JSON.parse(fs.readFileSync(p, 'utf8'));
+  card.artifact.sha256 = sha256(fs.readFileSync(path.join(d, artifactRel), 'utf8'));
+  writeJson(d, 'tools/cards/TOOL-0001.json', card);
+}, /tool_version_drift/);
+add('V641-10', 'must-fail', '校准报告文件缺失仍声称通过', (d) => {
+  v64Base(d);
+  registerTool(d);
+  fs.rmSync(path.join(d, 'tools/calibration/TOOL-0001-fixture-report.json'));
+}, /calibration_report missing on disk/);
+add('V641-11', 'must-fail', '工具有效域与结果结构不匹配', (d) => {
+  v64Base(d);
+  verifiedEvidence(d);
+  const resultPath = path.join(d, 'evidence/_fixture-CL-9901-result.json');
+  writeText(d, 'evidence/_fixture-CL-9901-result.json', JSON.stringify({ tool_id: 'TOOL-0004', auc_a: 1, auc_diff: 2 }) + '\n');
+  const p = path.join(d, 'evidence/CL-9901.json');
+  const doc = JSON.parse(fs.readFileSync(p, 'utf8'));
+  doc.recompute.result_hash = sha256(fs.readFileSync(resultPath, 'utf8'));
+  writeJson(d, 'evidence/CL-9901.json', doc);
+}, /tool_validity_domain_mismatch/);
+add('V641-12', 'bootstrap', '便携初始化必须预建 inferences 与合法作用域', () => {}, null);
+add('ARCH-T11-freeze-idempotency', 'freeze-idempotent', '同字节重复冻结必须幂等且不追加事件', (d) => {
+  v64PreFreeze(d);
+}, null);
+add('ARCH-T11-freeze-conflict', 'freeze-conflict', '已签票据字节被改后不得覆盖或重签', (d) => {
+  v64PreFreeze(d);
+}, null);
+
 /* ---------------- runner ---------------- */
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'drwho-negative-'));
 let copyNo = 0;
+let BASE_FIXTURE;
+try {
+  BASE_FIXTURE = createFixtureBase(ROOT, path.join(tmp, 'base-fixture'));
+} catch (error) {
+  console.error(`ABORT: cannot build fixture base: ${error.message}`);
+  fs.rmSync(tmp, { recursive: true, force: true });
+  process.exit(1);
+}
 
 /** 在副本里补种最小夹具，使负向测试不依赖主仓库的 campaign 历史工件。 */
 function ensureTask(dir, id, over = {}) {
@@ -815,26 +1809,10 @@ function seedFixtures(dir) {
 }
 
 function fresh() {
+  // A case starts from a pristine self-bootstrapped engine fixture, never from
+  // the live workspace. A red live workspace must not make attacks look caught.
   const dir = path.join(tmp, 'ws-' + (++copyNo));
-  fs.cpSync(ROOT, dir, {
-    recursive: true,
-    filter: (src) => {
-      const relPath = path.relative(ROOT, src);
-      if (relPath.startsWith('.git')) return false;
-      if (relPath.split(path.sep).includes('node_modules')) return false;
-      // 大体积侦察原始输出与工具缓存不参与判卷，复制时跳过以保持负向测试速度。
-      if (relPath.split(path.sep)[0] === 'sources' && relPath.split(path.sep)[1] === 'raw') return false;
-      if (relPath.split(path.sep)[0] === 'sources' && relPath.split(path.sep)[1] === 'scout') {
-        const second = relPath.split(path.sep)[2];
-        if (second && !/-scout\.json$/.test(second)) return false;
-      }
-      if (relPath.split(path.sep)[0] === 'tools' && relPath.split(path.sep)[1] === 'sandbox' && relPath.split(path.sep)[2] === 'cache') return false;
-      const base = path.basename(relPath);
-      if (/^report(\..+)?\.json$/.test(base) && relPath.split(path.sep)[0] === 'judge') return false;
-      if (base === 'negative-tests.json') return false;
-      return true;
-    },
-  });
+  copyFixture(BASE_FIXTURE, dir);
   seedFixtures(dir);
   return dir;
 }
@@ -849,7 +1827,56 @@ function runJudge(dir, args = []) {
   return { exit: proc.status, report };
 }
 
-function cleanup() { fs.rmSync(tmp, { recursive: true, force: true }); }
+function cleanup() { if (!process.env.KEEP_NEG) fs.rmSync(tmp, { recursive: true, force: true }); }
+
+function freezeCli(dir) {
+  const proc = spawnSync(process.execPath, [path.join(dir, 'scripts', 'historian.mjs'), 'freeze-campaign', V64_CAMP], {
+    cwd: dir, encoding: 'utf8', timeout: 60000,
+  });
+  const ticket = path.join(dir, 'judge', 'freeze-tickets', `${V64_CAMP}.json`);
+  const events = fs.existsSync(path.join(dir, 'history/events.jsonl'))
+    ? fs.readFileSync(path.join(dir, 'history/events.jsonl'), 'utf8').split(/\r?\n/).filter(Boolean).map((line) => {
+      try { return JSON.parse(line); } catch { return null; }
+    })
+    : [];
+  return {
+    status: proc.status,
+    output: `${proc.stdout || ''}\n${proc.stderr || ''}`,
+    ticketExists: fs.existsSync(ticket),
+    ticketHash: fs.existsSync(ticket) ? sha256(fs.readFileSync(ticket, 'utf8')) : null,
+    eventCount: events.filter((ev) => ev && ev.type === 'campaign-freeze').length,
+    chainEvent: events.some((ev) => ev && ev.type === 'campaign-freeze' && ev.payload_path === `judge/freeze-tickets/${V64_CAMP}.json`),
+  };
+}
+
+function bootstrapWorkspace(dir) {
+  const target = path.join(tmp, `bootstrap-${++copyNo}`);
+  const proc = spawnSync(process.execPath, [path.join(dir, 'scripts', 'init-workspace.mjs'), '--target', target, '--with-core-tools'], {
+    cwd: tmp, encoding: 'utf8', timeout: 120000,
+  });
+  let judgeStatus = null;
+  let judgeErrors = [];
+  let manifest = null;
+  try { manifest = JSON.parse(fs.readFileSync(path.join(target, 'team/manifest.json'), 'utf8')); } catch { /* keep null */ }
+  if (fs.existsSync(path.join(target, 'scripts/judge.mjs'))) {
+    const judge = spawnSync(process.execPath, [path.join(target, 'scripts/judge.mjs')], {
+      cwd: target, stdio: 'ignore', timeout: 120000,
+    });
+    judgeStatus = judge.status;
+    try {
+      judgeErrors = JSON.parse(fs.readFileSync(path.join(target, 'judge/report.json'), 'utf8')).errors || [];
+    } catch { /* keep empty */ }
+  }
+  return {
+    status: proc.status,
+    output: `${proc.stdout || ''}\n${proc.stderr || ''}`,
+    inferencesDir: fs.existsSync(path.join(target, 'inferences')),
+    experimenterScope: manifest?.roles?.Experimenter || [],
+    judgeStatus,
+    judgeErrors,
+    target,
+  };
+}
 
 // 1) 基线：工作区必须先绿，否则后面的断言没有意义
 const baseline = runJudge(fresh());
@@ -862,6 +1889,7 @@ if (!baseline.report || baseline.report.status !== 'pass') {
 
 const results = [];
 for (const item of CASES) {
+  if (onlyFilter && !item.id.includes(onlyFilter)) continue;
   const dir = fresh();
   let mutateError = null;
   try { item.mutate?.(dir); } catch (e) { mutateError = String(e?.stack || e); }
@@ -869,11 +1897,49 @@ for (const item of CASES) {
   let result;
   let detail = '';
 
-  if (item.kind === 'task-scope') {
+  if (item.kind === 'freeze-idempotent') {
+    const first = freezeCli(dir);
+    const second = freezeCli(dir);
+    result = (first.status === 0 && first.eventCount === 1 && second.status === 0
+      && second.eventCount === 1 && first.ticketHash === second.ticketHash) ? 'ok' : 'FAILED';
+    detail = `first=${first.status}/${first.eventCount} second=${second.status}/${second.eventCount} sameTicket=${first.ticketHash === second.ticketHash}`;
+  } else if (item.kind === 'freeze-conflict') {
+    const first = freezeCli(dir);
+    const ticket = path.join(dir, 'judge', 'freeze-tickets', `${V64_CAMP}.json`);
+    if (!fs.existsSync(ticket)) {
+      result = 'FAILED'; detail = 'first freeze did not produce a ticket';
+    } else {
+      fs.writeFileSync(ticket, fs.readFileSync(ticket, 'utf8') + '\n', 'utf8');
+      const second = freezeCli(dir);
+      result = (first.status === 0 && second.status !== 0 && second.eventCount === first.eventCount) ? 'ok' : 'FAILED';
+      detail = `first=${first.status} second=${second.status} events=${first.eventCount}->${second.eventCount}`;
+    }
+  } else if (item.kind === 'task-scope') {
     const r = runJudge(dir, ['--task', 'T-0001']);
     const globalExists = fs.existsSync(path.join(dir, 'judge', 'report.json'));
     result = (r.exit === 0 && r.report?.status === 'pass' && !globalExists) ? 'ok' : 'FAILED';
     detail = `exit=${r.exit} taskReport=${r.report?.status} globalWritten=${globalExists}`;
+  } else if (item.kind === 'freeze-reject' || item.kind === 'freeze-pass') {
+    const freeze = freezeCli(dir);
+    const expected = item.expect ? new RegExp(item.expect) : null;
+    if (item.kind === 'freeze-pass') {
+      result = freeze.status === 0 && freeze.ticketExists && freeze.chainEvent ? 'ok' : 'FAILED';
+      detail = `exit=${freeze.status} ticket=${freeze.ticketExists} chain=${freeze.chainEvent}`;
+    } else if (freeze.status === 0 || freeze.ticketExists) {
+      result = 'MISSED';
+      detail = `freeze unexpectedly signed (exit=${freeze.status}, ticket=${freeze.ticketExists})`;
+    } else if (expected && !expected.test(freeze.output)) {
+      result = 'WRONG-REASON';
+      detail = `no /${item.expect}/ in freeze output`;
+    } else {
+      result = 'caught';
+      detail = `exit=${freeze.status}`;
+    }
+  } else if (item.kind === 'bootstrap') {
+    const boot = bootstrapWorkspace(dir);
+    const scopeOk = boot.experimenterScope.includes('inferences/');
+    result = boot.status === 0 && boot.inferencesDir && scopeOk && boot.judgeStatus === 0 ? 'ok' : 'FAILED';
+    detail = `init=${boot.status} inferences=${boot.inferencesDir} scope=${scopeOk} judge=${boot.judgeStatus} ${boot.judgeErrors.slice(0, 2).join(' | ')}`;
   } else if (item.kind === 'registry') {
     const proc = spawnSync(process.execPath, [path.join(dir, 'scripts/registry.mjs'), 'register', path.join(dir, 'tmp-card.json')], {
       cwd: dir, stdio: 'ignore', timeout: 60000,
@@ -905,29 +1971,42 @@ for (const item of CASES) {
   results.push({ id: item.id, kind: item.kind, name: item.name, result, detail });
 }
 
+const mustFailKinds = new Set(['must-fail', 'freeze-reject']);
 const summary = {
   total: results.length,
-  must_fail: results.filter((r) => r.kind === 'must-fail').length,
-  caught: results.filter((r) => r.result === 'caught').length,
+  must_fail: results.filter((r) => mustFailKinds.has(r.kind)).length,
+  caught: results.filter((r) => mustFailKinds.has(r.kind) && r.result === 'caught').length,
   missed: results.filter((r) => r.result === 'MISSED' || r.result === 'WRONG-REASON').length,
   wrong_reason: results.filter((r) => r.result === 'WRONG-REASON').length,
+  must_pass: results.filter((r) => r.kind === 'must-pass').length,
+  must_pass_passed: results.filter((r) => r.kind === 'must-pass' && r.result === 'pass').length,
+  false_alarms: results.filter((r) => r.result === 'FALSE-ALARM').length,
   leaks: results.filter((r) => r.kind === 'leak' && r.result === 'leak').length,
   gap_closed: results.filter((r) => r.result === 'gap-closed').length,
   baseline: baseline.report.status === 'pass',
   fixture_errors: results.filter((r) => r.result === 'fixture-error').length,
-  engineering: results.filter((r) => r.kind === 'task-scope' || r.kind === 'registry'),
+  engineering: results.filter((r) => ['task-scope', 'registry', 'freeze-pass', 'bootstrap'].includes(r.kind)),
 };
+const exitOk = summary.baseline === true
+  && summary.missed === 0
+  && summary.fixture_errors === 0
+  && summary.false_alarms === 0
+  && summary.engineering.every((r) => r.result === 'ok');
 
 fs.mkdirSync(path.join(ROOT, 'judge'), { recursive: true });
 fs.writeFileSync(path.join(ROOT, 'judge', 'negative-tests.json'), JSON.stringify({
   schema: 'drwho.judge_negative_tests.v1',
   at: new Date().toISOString(),
   judge: 'scripts/judge.mjs',
+  scope: onlyFilter ? `only:${onlyFilter}` : 'all',
   summary: {
     total: summary.total, must_fail: summary.must_fail, caught: summary.caught,
     missed: summary.missed, wrong_reason: summary.wrong_reason,
+    must_pass: summary.must_pass, must_pass_passed: summary.must_pass_passed,
+    false_alarms: summary.false_alarms,
     leaks: summary.leaks, gap_closed: summary.gap_closed,
     baseline: summary.baseline, fixture_errors: summary.fixture_errors,
+    exit_ok: exitOk,
   },
   results,
 }, null, 2) + '\n', 'utf8');
@@ -938,15 +2017,14 @@ const pad = (s, n) => String(s).padEnd(n);
 console.log(pad('CASE', 30) + pad('EXPECT', 11) + pad('RESULT', 15) + 'DETAIL');
 for (const r of results) {
   const good = r.result === 'caught' || r.result === 'pass' || r.result === 'gap-closed' || r.result === 'ok' || r.result === 'leak';
-  console.log(`${good ? 'ok' : '@@'} ${pad(r.id, 28)}${pad(r.kind, 11)}${pad(r.result, 15)}${r.detail}`);
+  console.log(`${good ? 'ok' : '@@'} ${pad(r.id, 28)}${pad(r.kind, 15)}${pad(r.result, 15)}${r.detail}`);
 }
 console.log('');
 console.log(`must-fail 抓住 ${summary.caught}/${summary.must_fail}` + (summary.missed ? `（漏 ${summary.missed}，其中错因 ${summary.wrong_reason}）` : ''));
+console.log(`must-pass 通过 ${summary.must_pass_passed}/${summary.must_pass}；FALSE-ALARM: ${summary.false_alarms}`);
 console.log(`基线误报: ${summary.baseline ? '无' : '有'}`);
 console.log(`已知盲点: ${summary.leaks} 项仍可通过` + (summary.gap_closed ? `，${summary.gap_closed} 项已收窄` : ''));
 console.log(`工程性 case: ${summary.engineering.map((r) => `${r.id}=${r.result}`).join(', ')}`);
+console.log(`overall: ${exitOk ? 'PASS' : 'FAIL'}`);
 console.log('报告: judge/negative-tests.json');
-
-const ok = summary.baseline === true && summary.missed === 0 && summary.fixture_errors === 0 &&
-  summary.engineering.every((r) => r.result === 'ok');
-process.exit(ok ? 0 : 1);
+process.exit(exitOk ? 0 : 1);

@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "drwho.prefreeze_review.v1",
+  "title": "DrWHO Pre-Freeze Contract Sanity Audit（锁前契约盲审单）",
+  "type": "object",
+  "required": ["schema", "review_id", "campaign_id", "reviewer_role", "checked_hashes", "checks", "verdict", "reviewed_at"],
+  "properties": {
+    "schema": { "const": "drwho.prefreeze_review.v1" },
+    "review_id": { "type": "string", "pattern": "^PF-[A-Za-z0-9_-]{2,40}$" },
+    "campaign_id": { "type": "string", "minLength": 2 },
+    "reviewer_role": { "const": "PreFreezeAuditor" },
+    "reviewer_model": { "type": "string" },
+    "reviewed_at": { "type": "string", "minLength": 10 },
+    "checked_hashes": {
+      "type": "object",
+      "required": ["recon_sha256", "commitment_sha256", "matrix_sha256", "hypotheses_sha256"],
+      "properties": {
+        "recon_sha256": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+        "commitment_sha256": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+        "matrix_sha256": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+        "hypotheses_sha256": { "type": "object" }
+      }
+    },
+    "checks": {
+      "type": "object",
+      "properties": {
+        "prose_vs_matrix_direction_match": { "type": "string", "enum": ["pass", "fail"] },
+        "exhaustive_recon_term_partition": { "type": "string", "enum": ["pass", "fail"] },
+        "quantitative_decision_rules_bound": { "type": "string", "enum": ["pass", "fail"] },
+        "intra_source_outcome_headers_accounted": { "type": "string", "enum": ["pass", "fail"] }
+      }
+    },
+    "verdict": { "type": "string", "enum": ["ready_to_freeze", "blocked_contract_defect"] },
+    "notes": { "type": "array", "items": { "type": "string" } }
+  }
+}

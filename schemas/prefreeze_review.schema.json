@@ -23,12 +23,6 @@
     },
     "checks": {
       "type": "object",
-      "required": [
-        "prose_vs_matrix_direction_match",
-        "exhaustive_recon_term_partition",
-        "quantitative_decision_rules_bound",
-        "intra_source_outcome_headers_accounted"
-      ],
       "properties": {
         "prose_vs_matrix_direction_match": { "type": "string", "enum": ["pass", "fail"] },
         "exhaustive_recon_term_partition": { "type": "string", "enum": ["pass", "fail"] },

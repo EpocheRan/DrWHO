@@ -1,0 +1,111 @@
+{
+  "schema": "drwho.schema_manifest.v1",
+  "hash_policy": "bytes-v1",
+  "required": [
+    {
+      "file": "bridge.schema.json",
+      "bytes_sha256": "sha256:1bd8f4ea7c9f7d5c5ba54ef164605426ed2b14db2330502da6502dbb7a16f233",
+      "size": 1396
+    },
+    {
+      "file": "campaign_governance.schema.json",
+      "bytes_sha256": "sha256:41c8639d960ca203e5b55f97a9eb96a8f0589d387e9b7945249b47b79da53913",
+      "size": 2041
+    },
+    {
+      "file": "clinical_recon_v2.schema.json",
+      "bytes_sha256": "sha256:a4919a06fcff8bfd5a07793621ff19101b202d03d041b617afc91ec8cb321bb7",
+      "size": 897
+    },
+    {
+      "file": "commitment.schema.json",
+      "bytes_sha256": "sha256:45a0a8feb94fe91f1482df916758c22c6a3e206bb72c7840dc1a244af62ce357",
+      "size": 2570
+    },
+    {
+      "file": "construction_space.schema.json",
+      "bytes_sha256": "sha256:00fe9255660f13c5d2c2be79904921704e36299993cf9ea61a3474f1459b0e19",
+      "size": 1925
+    },
+    {
+      "file": "crack.schema.json",
+      "bytes_sha256": "sha256:0df68bbfaef1ee84763377b20924e50980ccfd8ba732a57c28a979c979309ad3",
+      "size": 777
+    },
+    {
+      "file": "debt.schema.json",
+      "bytes_sha256": "sha256:ad43958442df900d58a989ea1c0592e75e6c97fc4f44a8c5f501a5b3b976bd55",
+      "size": 1446
+    },
+    {
+      "file": "discrimination_matrix.schema.json",
+      "bytes_sha256": "sha256:e0971ff34d9c9e2b5b8e68533f8ee56f4f220ea4e7e3311cf683d7e6e49370ff",
+      "size": 5497
+    },
+    {
+      "file": "domain_lens.schema.json",
+      "bytes_sha256": "sha256:52dbb169659bc72a0b8080d61bb6e2be4023f3c4045a26c41008bc6beed20f34",
+      "size": 2664
+    },
+    {
+      "file": "evidence_passport.schema.json",
+      "bytes_sha256": "sha256:81ad54f9909d082e17b8a9f1730b00b0661c695274d7c1f865f4694d6f2628d9",
+      "size": 4504
+    },
+    {
+      "file": "freeze_ticket.schema.json",
+      "bytes_sha256": "sha256:68c914a98580c87a0e5ce9e54f3b4f1f3cdc9a244aea8d83e8a92f8ef8066aa8",
+      "size": 2950
+    },
+    {
+      "file": "hypothesis.schema.json",
+      "bytes_sha256": "sha256:53980b45284e29a89b65c139b72846097005cf8f06632a2b7061ca1c7c5f1f3e",
+      "size": 5933
+    },
+    {
+      "file": "inference.schema.json",
+      "bytes_sha256": "sha256:263b11ab06943cfca4e8b722b40ccb54398f542647f699a5318c531bd0efac51",
+      "size": 797
+    },
+    {
+      "file": "jump_portfolio.schema.json",
+      "bytes_sha256": "sha256:a8c1e1021a4d79147e98b2d0f0c61b0a8b3aeb3e3179db9d7698c2a5ba8efd78",
+      "size": 2738
+    },
+    {
+      "file": "kill.schema.json",
+      "bytes_sha256": "sha256:626aa0ee4a3e829d3b4c57eb83bd6f579da83a93ce2e5849d5d7459867ade648",
+      "size": 2771
+    },
+    {
+      "file": "prediction.schema.json",
+      "bytes_sha256": "sha256:5253b2b17e3a0012a4559c6374f27280831115bf6a29262daa57009e170f98f9",
+      "size": 1346
+    },
+    {
+      "file": "prefreeze_review.schema.json",
+      "bytes_sha256": "sha256:892bcb9d627991a59747af88a66dc02b67ad5796ea1f2b1cbf14cba892441aa7",
+      "size": 1785
+    },
+    {
+      "file": "recon_snapshot.schema.json",
+      "bytes_sha256": "sha256:2941427f62fc7fdb6088c7dc41ab5b1750bdbb0d3e3204a76a55c8b978ddb17b",
+      "size": 2782
+    },
+    {
+      "file": "review.schema.json",
+      "bytes_sha256": "sha256:7aeb5c600b7f07b6a1138ff261ce863154f666ea0e33ce71055eec1b94534c7c",
+      "size": 897
+    },
+    {
+      "file": "task_card.schema.json",
+      "bytes_sha256": "sha256:c258d2aba5d23dc0108ab052399a0a2ac2280400e408896a53984412ce122b85",
+      "size": 2754
+    },
+    {
+      "file": "tool_card.schema.json",
+      "bytes_sha256": "sha256:91e4c9c4ba95f915d7fc45c4208e50bc4c61ad1047cea29eaf770846fa952345",
+      "size": 3201
+    }
+  ]
+}

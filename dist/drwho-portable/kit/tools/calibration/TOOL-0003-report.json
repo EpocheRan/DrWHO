@@ -1,0 +1,3505 @@
+{
+  "schema": "drwho.calibration_report.v1",
+  "report_version": "1.0.0",
+  "tool_id": "TOOL-0003",
+  "tool_version": "0.1.0",
+  "at": "2026-11-22T23:48:14+08:00",
+  "calibration_period": "synthetic-only (no research data overlap)",
+  "calibration_data_note": "本报告只使用两类输入：(1) brief §4 里公开的聚合数字（2027/2026/2025 国考 过审/招录/参考、土地出让金 2021/2025/2026H1、EV 参数），只作为「已知答案」的手算素材；(2) 校准脚本用独立 PRNG(splitmix32) 现场生成的合成行表与合成参数。不含任何 research data（sources/ evidence/ probes/ 均未被读取），无研究数据重叠。",
+  "environment": {
+    "node": "v26.13.1",
+    "v8": "14.6.202.34-node.40",
+    "platform": "win32",
+    "arch": "x64",
+    "timezone_offset": "+08:00",
+    "main_implementation_imported_by": "tools/calibration/TOOL-0003-calibrate.mjs（比对器）；independent 实现不 import 主实现"
+  },
+  "main_artifact": {
+    "path": "tools/sandbox/tool-0003.mjs",
+    "bytes": 44683,
+    "sha256": "sha256:a95e936c75f1e2ebc76f6c573896a867636799c135ec35a072baae1bb3b6bb77",
+    "named_exports": [
+      "CODE_THRESHOLDS",
+      "DEFAULT_SEED",
+      "DEFAULT_WEIGHTS",
+      "SCHEMA_RESULT",
+      "TEXT_THRESHOLDS",
+      "TOOL_ID",
+      "VERSION",
+      "WEIGHT_ORDER",
+      "allPayDissipation",
+      "breakevenProbability",
+      "canonicalJson",
+      "compileIndex",
+      "dirichlet",
+      "expectedValue",
+      "growth",
+      "impliedGap",
+      "kendallTau",
+      "littleQueueStock",
+      "mulberry32",
+      "ratio",
+      "spearman",
+      "thresholdAudit",
+      "weightPerturbation"
+    ],
+    "function_exports": [
+      "allPayDissipation",
+      "breakevenProbability",
+      "canonicalJson",
+      "compileIndex",
+      "dirichlet",
+      "expectedValue",
+      "growth",
+      "impliedGap",
+      "kendallTau",
+      "littleQueueStock",
+      "mulberry32",
+      "ratio",
+      "spearman",
+      "thresholdAudit",
+      "weightPerturbation"
+    ],
+    "function_export_count": 15,
+    "note": "brief §5 写「14 个函数」；实测 14 个契约函数（ratio/growth/impliedGap/littleQueueStock/allPayDissipation/expectedValue/breakevenProbability/spearman/kendallTau/mulberry32/dirichlet/compileIndex/thresholdAudit/weightPerturbation）+ 1 个序列化辅助 canonicalJson，共 15 个函数导出。brief 里的 dirichletWeights(seed,alpha,k,m) 在主实现里对应 dirichlet(seed,alphas)。"
+  },
+  "main_artifact_sha256": "sha256:a95e936c75f1e2ebc76f6c573896a867636799c135ec35a072baae1bb3b6bb77",
+  "known_answer": {
+    "cases": [
+      {
+        "id": "KA-01",
+        "op": "ratio",
+        "label": "ratio(345, 3.57)：2027 国考 过审 345 万 / 招录 3.57 万 = 11500/119 = 96.638655…",
+        "exact_expect": "11500/119",
+        "expect": 96.63865546218487,
+        "got": 96.63865546218487,
+        "abs_error": 0,
+        "rel_error": 0,
+        "trap": false,
+        "pass": true
+      },
+      {
+        "id": "KA-02",
+        "op": "ratio",
+        "label": "ratio(283.1, 3.81)：2026 国考 参考 283.1 万 / 招录 3.81 万 = 74.304461…",
+        "exact_expect": "28310/381",
+        "expect": 74.30446194225722,
+        "got": 74.30446194225722,
+        "abs_error": 0,
+        "rel_error": 0,
+        "trap": false,
+        "pass": true
+      },
+      {
+        "id": "KA-03",
+        "op": "ratio",
+        "label": "ratio(341.6, 3.97)：2025 国考 过审 341.6 万 / 招录 3.97 万 = 86.045340…",
+        "exact_expect": "34160/397",
+        "expect": 86.04534005037783,
+        "got": 86.04534005037783,
+        "abs_error": 0,
+        "rel_error": 0,
+        "trap": false,
+        "pass": true
+      },
+      {
+        "id": "KA-04",
+        "op": "growth",
+        "label": "growth(87051, 41518) = (41518−87051)/87051 = −45533/87051 = −0.523061194…（坑：不是 −0.5227，也不是 +1.096705）",
+        "exact_expect": "−45533/87051",
+        "expect": -0.5230611940127052,
+        "got": -0.5230611940127052,
+        "abs_error": 0,
+        "rel_error": 0,
+        "trap": true,
+        "pass": true
+      },
+      {
+        "id": "KA-05",
+        "op": "growth",
+        "label": "growth(34436, 9778)：2021H1→2026H1 土地出让金 = (9778−34436)/34436 = −0.716052…",
+        "exact_expect": "−24658/34436",
+        "expect": -0.7160529678243699,
+        "got": -0.7160529678243699,
+        "abs_error": 0,
+        "rel_error": 0,
+        "trap": false,
+        "pass": true
+      },
+      {
+        "id": "KA-06",
+        "op": "growth",
+        "label": "growth(3.81, 3.57) = (3.57−3.81)/3.81 = −0.24/3.81 = −8/127 = −0.062992…",
+        "exact_expect": "−8/127",
+        "expect": -0.06299212598425197,
+        "got": -0.06299212598425208,
+        "abs_error": 1.11022e-16,
+        "rel_error": 1.11022e-16,
+        "trap": false,
+        "pass": true
+      },
+      {
+        "id": "KA-07",
+        "op": "ratio",
+        "label": "ratio(97, 98) = 0.989795…（2027 对 2026 官方竞争比之比；<1 即四年来首次下降）",
+        "exact_expect": "97/98",
+        "expect": 0.9897959183673469,
+        "got": 0.9897959183673469,
+        "abs_error": 0,
+        "rel_error": 0,
+        "trap": false,
+        "pass": true
+      },
+      {
+        "id": "KA-08",
+        "op": "impliedGap",
+        "label": "impliedGap(1270, [120,80,45,20])：absorbed=Σ=265、gap=1270−265=1005、share=1005/1270=201/254=0.791338…",
+        "exact_expect": "absorbed=265, gap=1005, gapShare=201/254",
+        "expect": {
+          "total": 1270,
+          "absorbed": 265,
+          "gap": 1005,
+          "gapShare": 0.7913385826771654
+        },
+        "got": {
+          "total": 1270,
+          "absorbed": 265,
+          "gap": 1005,
+          "gapShare": 0.7913385826771654
+        },
+        "abs_error": 0,
+        "rel_error": 0,
+        "trap": false,
+        "pass": true
+      },
+      {
+        "id": "KA-09",
+        "op": "littleQueueStock",
+        "label": "littleQueueStock(474, 1.5) = L=λW = 474×1.5 = 711（万人·年）",
+        "exact_expect": "711",
+        "expect": 711,
+        "got": 711,
+        "abs_error": 0,
+        "rel_error": 0,
+        "trap": false,
+        "pass": true
+      },
+      {
+        "id": "KA-10",
+        "op": "allPayDissipation",
+        "label": "allPayDissipation(3.43e6, 6000) = 3.43e6×6000 = 2.058e10 元（全付拍卖耗散 D=N·e）",
+        "exact_expect": "2.058e10",
+        "expect": 20580000000,
+        "got": 20580000000,
+        "abs_error": 0,
+        "rel_error": 0,
+        "trap": false,
+        "pass": true
+      },
+      {
+        "id": "KA-11",
+        "op": "expectedValue",
+        "label": "expectedValue(0.25, 800000, 50000) = 0.25×800000−50000 = 150000",
+        "exact_expect": "150000",
+        "expect": 150000,
+        "got": 150000,
+        "abs_error": 0,
+        "rel_error": 0,
+        "trap": false,
+        "pass": true
+      },
+      {
+        "id": "KA-12",
+        "op": "expectedValue",
+        "label": "expectedValue(1/97, 900000, 18000) = 900000/97−18000 = −8721.649484…（p=1/97 取自官方竞争比）",
+        "exact_expect": "900000/97−18000",
+        "expect": -8721.649484536083,
+        "got": -8721.649484536083,
+        "abs_error": 0,
+        "rel_error": 0,
+        "trap": false,
+        "pass": true
+      },
+      {
+        "id": "KA-13",
+        "op": "breakevenProbability",
+        "label": "breakevenProbability(20000, 500000) = cost/prize = 0.04（EV=0 的临界成功率）",
+        "exact_expect": "1/25",
+        "expect": 0.04,
+        "got": 0.04,
+        "abs_error": 0,
+        "rel_error": 0,
+        "trap": false,
+        "pass": true
+      },
+      {
+        "id": "KA-14",
+        "op": "breakevenProbability",
+        "label": "breakevenProbability(9000, 1) = 9000",
+        "exact_expect": "9000",
+        "expect": 9000,
+        "got": 9000,
+        "abs_error": 0,
+        "rel_error": 0,
+        "trap": false,
+        "pass": true
+      },
+      {
+        "id": "KA-15",
+        "op": "kendallTau",
+        "label": "kendallTau([1..5],[2,1,4,5,3])：10 对中 C=7、D=3 → τ-a = 4/10 = 0.4",
+        "exact_expect": "(7−3)/10",
+        "expect": 0.4,
+        "got": 0.4,
+        "abs_error": 0,
+        "rel_error": 0,
+        "trap": false,
+        "pass": true
+      },
+      {
+        "id": "KA-16",
+        "op": "kendallTau",
+        "label": "kendallTau([2,2,1,3],[1,2,3,4])：一对 x 并列（不计 C/D 但占分母）→ C=3、D=2 → τ-a = 1/6",
+        "exact_expect": "(3−2)/6",
+        "expect": 0.16666666666666666,
+        "got": 0.16666666666666666,
+        "abs_error": 0,
+        "rel_error": 0,
+        "trap": false,
+        "pass": true
+      },
+      {
+        "id": "KA-17",
+        "op": "spearman",
+        "label": "spearman([1,2,3,4],[2,1,4,3])：Σd²=4 → 1−6·4/(4·15) = 0.6",
+        "exact_expect": "1−6·4/(4·15)",
+        "expect": 0.6,
+        "got": 0.6,
+        "abs_error": 0,
+        "rel_error": 0,
+        "trap": false,
+        "pass": true
+      },
+      {
+        "id": "KA-18",
+        "op": "spearman",
+        "label": "spearman([2,2,1,3],[1,2,3,4])：平均秩 rx=[2.5,2.5,1,4] → 1.5/√22.5 = 1/√10 = 0.31622776601683794",
+        "exact_expect": "1/√10",
+        "expect": 0.31622776601683794,
+        "got": 0.31622776601683794,
+        "abs_error": 0,
+        "rel_error": 0,
+        "trap": false,
+        "pass": true
+      },
+      {
+        "id": "KA-19",
+        "op": "compileIndex",
+        "label": "compileIndex({G:2,V:2,B:3,P:1,C:1,K:2,T:1})：num=3·3+2.5·1+2.5·2+2·1=18.5；den=3·2+1.5·2+2·1+0.5=11.5 → 37/23=1.608695…",
+        "exact_expect": "37/23",
+        "expect": 1.608695652173913,
+        "got": 1.608695652173913,
+        "abs_error": 0,
+        "rel_error": 0,
+        "trap": false,
+        "pass": true
+      },
+      {
+        "id": "KA-20",
+        "op": "compileIndex",
+        "label": "compileIndex(G=V=C=0, B=P=K=T=1)：num=3+2.5+2.5+2=10、den=0+0+0+0.5=0.5 → 20（消零常数兜底，最大值）",
+        "exact_expect": "10/0.5",
+        "expect": 20,
+        "got": 20,
+        "abs_error": 0,
+        "rel_error": 0,
+        "trap": true,
+        "pass": true
+      }
+    ],
+    "total": 20,
+    "passed": 20,
+    "summary": "20/20 PASS",
+    "method": "每个用例的期望值都写成精确有理数（如 −45533/87051、11500/119、201/254）或手算闭式（如 1−6Σd²/(n³−n)、1/√10），与主实现自检里出现的数字不重叠；覆盖 ratio/growth/impliedGap/littleQueueStock/allPayDissipation/expectedValue/breakevenProbability/spearman/kendallTau/compileIndex 共 10 个函数域。"
+  },
+  "metamorphic": {
+    "groups": [
+      {
+        "id": "G1",
+        "invariant": "index(row, s·w) = index(row, w) 且排名不变（s>0 对整个权重向量同比例缩放）",
+        "cases": 3,
+        "checks": [
+          {
+            "name": "scale=0.37",
+            "pass": true,
+            "detail": "max|Δindex|=7.105e-15，排名不变=true"
+          },
+          {
+            "name": "scale=2.5",
+            "pass": true,
+            "detail": "max|Δindex|=0.000e+0，排名不变=true"
+          },
+          {
+            "name": "scale=11",
+            "pass": true,
+            "detail": "max|Δindex|=0.000e+0，排名不变=true"
+          }
+        ],
+        "pass": true,
+        "note": "数学理由：num 与 den 同乘 s，比值不变。只缩放**子集**不满足此关系（见 G2）。"
+      },
+      {
+        "id": "G2",
+        "invariant": "只缩放权重子集时排名**必然可能**翻转——这是已知失效模式，必须被观测到（若观测不到说明替身表太退化）",
+        "cases": 3,
+        "checks": [
+          {
+            "name": "B×10",
+            "pass": true,
+            "detail": "行对顺序翻转 42/351，排名位变化 18/27"
+          },
+          {
+            "name": "offset×0.01",
+            "pass": true,
+            "detail": "行对顺序翻转 2/351，排名位变化 4/27"
+          },
+          {
+            "name": "G×0.2",
+            "pass": true,
+            "detail": "行对顺序翻转 50/351，排名位变化 19/27"
+          }
+        ],
+        "pass": true,
+        "note": "对比 G1：同比例缩放整个向量不翻转，缩放子集会翻转。二者不是矛盾，而是同一公式的两个不同变换；不得把子集缩放当蜕变关系。"
+      },
+      {
+        "id": "G3",
+        "invariant": "行置换不改变逐行 index、排名、thresholdAudit 与 weightPerturbation 的输出（输出按 id 字典序打破并列）",
+        "cases": 4,
+        "checks": [
+          {
+            "name": "逐行 index + 排名不变（3 个置换）",
+            "pass": true
+          },
+          {
+            "name": "thresholdAudit canonical JSON 不变（3 个置换）",
+            "pass": true
+          },
+          {
+            "name": "weightPerturbation canonical JSON 不变（3 个置换）",
+            "pass": true
+          },
+          {
+            "name": "反例：缺 id 的行在置换后 weightPerturbation 输出改变（符合文档「id 必须唯一」）",
+            "pass": true,
+            "detail": "已复现：无 id 时 rowId=row-<下标>，置换即换身份"
+          }
+        ],
+        "pass": true,
+        "note": "置换不变性的前提是每行有**唯一 id**；缺 id 时身份由下标决定，置换会翻转（已作为反例验证，属已知限制而非 bug）。"
+      },
+      {
+        "id": "G4",
+        "invariant": "严格单调递增变换保持排名；无并列时 spearman/kendall=+1、严格单调递减时=−1；有并列时 τ-a 不变但 <1",
+        "cases": 5,
+        "checks": [
+          {
+            "name": "ln 单调变换：含并列的行表排名不变",
+            "pass": true
+          },
+          {
+            "name": "无并列序列：spearman(x,ln x)=1 且 kendallTau=1",
+            "pass": true,
+            "detail": "spearman=1 kendall=1"
+          },
+          {
+            "name": "exp 仍是严格单调：spearman(x,exp x)=1、kendall=1；且 exp∘ln 回到原值（rel≤1e-12）",
+            "pass": true
+          },
+          {
+            "name": "取负（严格单调递减）：spearman=−1 且 kendallTau=−1",
+            "pass": true,
+            "detail": "spearman=-1 kendall=-1"
+          },
+          {
+            "name": "含并列行表：单调变换不改变 τ-a（τ(x,ln x) === τ(x,x)，两者都因并列 <1）",
+            "pass": true,
+            "detail": "τ(x,ln x)=1；τ(x,x)=1"
+          }
+        ],
+        "pass": true,
+        "note": "τ-a 与 Spearman 的「=1」只在无并列时成立；本组用无并列干净序列断言 ±1，用含并列行表断言「变换前后 τ-a 相等」。"
+      },
+      {
+        "id": "G5",
+        "invariant": "并列取平均秩；秩和恒等；自身相关=1；保并列的严格单调重标注不改变 Spearman",
+        "cases": 5,
+        "checks": [
+          {
+            "name": "Σ平均秩 = n(n+1)/2（含并列，精确相等）",
+            "pass": true
+          },
+          {
+            "name": "手算并列用例 spearman([2,2,1,3],[1,2,3,4])=1/√10",
+            "pass": true,
+            "detail": "actual=0.31622776601683794"
+          },
+          {
+            "name": "spearman(x,x)=1（部分并列）；全并列常数序列=null（不是 1）",
+            "pass": true
+          },
+          {
+            "name": "保并列单调重标注：spearman 逐位相等",
+            "pass": true,
+            "detail": "0.2894736842105263 vs 0.2894736842105263"
+          },
+          {
+            "name": "并列场景下主实现与独立实现一致（Spearman≤1e-12、Kendall 精确相等）",
+            "pass": true
+          }
+        ],
+        "pass": true,
+        "note": "这是 A7/C7 的核心：67 行表里大量职业的 B/P/K/T 取值相同（并列），若用「无并列」的 1−6Σd²/(n³−n) 捷径会算错。"
+      },
+      {
+        "id": "G6",
+        "invariant": "同一引擎 + 同一 seed 下，dirichlet / weightPerturbation / mulberry32 逐字节确定（跨引擎另说）",
+        "cases": 5,
+        "checks": [
+          {
+            "name": "dirichlet 同 seed 两次逐字节一致",
+            "pass": true
+          },
+          {
+            "name": "dirichlet 全为正且和为 1",
+            "pass": true
+          },
+          {
+            "name": "不同 seed 的 dirichlet 不同",
+            "pass": true
+          },
+          {
+            "name": "weightPerturbation 同 seed 两次逐字节一致",
+            "pass": true
+          },
+          {
+            "name": "mulberry32 同 seed 序列逐位一致",
+            "pass": true
+          }
+        ],
+        "pass": true,
+        "note": "「逐字节」只对同一 Node/V8 构建成立；Gamma 抽样依赖 Math.log/exp/cos，跨引擎可能末位不同（见卡上失效模式）。"
+      },
+      {
+        "id": "G7",
+        "invariant": "阈值越严格「升值」计数越少；分类互斥且穷尽；等号落在 stable 区间",
+        "cases": 4,
+        "checks": [
+          {
+            "name": "更严的 up 阈值不会增加「升值」计数（countB ≤ countA）",
+            "pass": true,
+            "detail": "countA(text up>1)=21，countB(code up>1.5)=14"
+          },
+          {
+            "name": "分类计数覆盖全部行（categoriesA 四项之和 = 行数）",
+            "pass": true
+          },
+          {
+            "name": "disagreementCount = 逐行 disagree 之和",
+            "pass": true,
+            "detail": "disagreementCount=8"
+          },
+          {
+            "name": "阈值分类边界：index 严格大于 up 才判 up，严格小于 down 才判 down（等号落 stable）",
+            "pass": true
+          }
+        ],
+        "pass": true,
+        "note": "A7 的两套阈值（正文 1/0.5 vs 代码 1.5/0.9）会给不同的「升值」职业数，本组只校验单调性，不判断哪套对。"
+      }
+    ],
+    "total": 7,
+    "passed": 7,
+    "summary": "7/7 groups PASS"
+  },
+  "cross_tool": {
+    "implementation": "tools/calibration/TOOL-0003-independent.mjs",
+    "implementation_sha256": "sha256:0f8088aed0ff6d8a03ee539cd3de21dca5bf9b409b4f7c51624e28f6a4536061",
+    "cases": 70,
+    "random_cases": 60,
+    "boundary_cases": 10,
+    "additional_deterministic_cases": 10,
+    "total_comparisons": 80,
+    "comparisons_passed": 80,
+    "max_rel_error": 1.1102230246251565e-16,
+    "max_abs_error": 1.1102230246251565e-16,
+    "numeric_samples": 815,
+    "numeric_exact": 813,
+    "tolerance": 1e-12,
+    "kendall_tau_exact_equal": true,
+    "kendall_tau_exact_ratio": "8/8",
+    "spearman_bit_identical_ratio": "5/8",
+    "spearman_max_abs_error": 1.1102230246251565e-16,
+    "seed": "0x5EED2026 (splitmix32, TOOL-0003-independent.makeRng)",
+    "method": "独立实现直接按 brief §4 与工具卡的方法学描述重写，不 import 主实现；Spearman 用「小于计数」构造平均秩 + 整数精确 Pearson，Kendall 用显式配对计数，Dirichlet/PRNG 按公开算法（mulberry32 / Box–Muller / Marsaglia–Tsang）重写。比对器 = TOOL-0003-calibrate.mjs。",
+    "cases_detail": [
+      {
+        "id": "RT-01",
+        "kind": "random",
+        "op": "ratio",
+        "label": null,
+        "args": [
+          1419.47,
+          -85.66
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 0
+      },
+      {
+        "id": "RT-02",
+        "kind": "random",
+        "op": "ratio",
+        "label": null,
+        "args": [
+          437.96,
+          29.57
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 0
+      },
+      {
+        "id": "RT-03",
+        "kind": "random",
+        "op": "ratio",
+        "label": null,
+        "args": [
+          24.98,
+          25.38
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 0
+      },
+      {
+        "id": "RT-04",
+        "kind": "random",
+        "op": "ratio",
+        "label": null,
+        "args": [
+          -400.99,
+          18.17
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 0
+      },
+      {
+        "id": "RT-05",
+        "kind": "random",
+        "op": "ratio",
+        "label": null,
+        "args": [
+          -1783.76,
+          47.9
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 0
+      },
+      {
+        "id": "RT-06",
+        "kind": "random",
+        "op": "ratio",
+        "label": null,
+        "args": [
+          1494.22,
+          37.67
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 0
+      },
+      {
+        "id": "RT-07",
+        "kind": "random",
+        "op": "growth",
+        "label": null,
+        "args": [
+          45018.19,
+          95741.4
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 0
+      },
+      {
+        "id": "RT-08",
+        "kind": "random",
+        "op": "growth",
+        "label": null,
+        "args": [
+          -12989.04,
+          90401.14
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 0
+      },
+      {
+        "id": "RT-09",
+        "kind": "random",
+        "op": "growth",
+        "label": null,
+        "args": [
+          -69067.7,
+          -34583
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 0
+      },
+      {
+        "id": "RT-10",
+        "kind": "random",
+        "op": "growth",
+        "label": null,
+        "args": [
+          20817.55,
+          62152.34
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 0
+      },
+      {
+        "id": "RT-11",
+        "kind": "random",
+        "op": "growth",
+        "label": null,
+        "args": [
+          -44954.94,
+          -7552.81
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 0
+      },
+      {
+        "id": "RT-12",
+        "kind": "random",
+        "op": "growth",
+        "label": null,
+        "args": [
+          49079.55,
+          50363.99
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 0
+      },
+      {
+        "id": "RT-13",
+        "kind": "random",
+        "op": "impliedGap",
+        "label": null,
+        "args": [
+          4422,
+          [
+            390,
+            303,
+            151,
+            308,
+            326
+          ]
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 0
+      },
+      {
+        "id": "RT-14",
+        "kind": "random",
+        "op": "impliedGap",
+        "label": null,
+        "args": [
+          4134,
+          [
+            382,
+            59,
+            170,
+            292,
+            35
+          ]
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 0
+      },
+      {
+        "id": "RT-15",
+        "kind": "random",
+        "op": "impliedGap",
+        "label": null,
+        "args": [
+          60,
+          [
+            206,
+            390,
+            218,
+            203,
+            186
+          ]
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 0
+      },
+      {
+        "id": "RT-16",
+        "kind": "random",
+        "op": "impliedGap",
+        "label": null,
+        "args": [
+          3263,
+          [
+            224,
+            5,
+            326,
+            179
+          ]
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 0
+      },
+      {
+        "id": "RT-17",
+        "kind": "random",
+        "op": "impliedGap",
+        "label": null,
+        "args": [
+          3406,
+          [
+            218,
+            207,
+            143,
+            370
+          ]
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 0
+      },
+      {
+        "id": "RT-18",
+        "kind": "random",
+        "op": "impliedGap",
+        "label": null,
+        "args": [
+          2117,
+          [
+            313,
+            92,
+            208,
+            398,
+            278
+          ]
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 0
+      },
+      {
+        "id": "RT-19",
+        "kind": "random",
+        "op": "littleQueueStock",
+        "label": null,
+        "args": [
+          111.866,
+          11.675
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 0
+      },
+      {
+        "id": "RT-20",
+        "kind": "random",
+        "op": "littleQueueStock",
+        "label": null,
+        "args": [
+          134.539,
+          6.431
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 0
+      },
+      {
+        "id": "RT-21",
+        "kind": "random",
+        "op": "littleQueueStock",
+        "label": null,
+        "args": [
+          770.693,
+          7.547
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 0
+      },
+      {
+        "id": "RT-22",
+        "kind": "random",
+        "op": "littleQueueStock",
+        "label": null,
+        "args": [
+          89.883,
+          7.304
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 0
+      },
+      {
+        "id": "RT-23",
+        "kind": "random",
+        "op": "littleQueueStock",
+        "label": null,
+        "args": [
+          471.803,
+          5.56
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 0
+      },
+      {
+        "id": "RT-24",
+        "kind": "random",
+        "op": "littleQueueStock",
+        "label": null,
+        "args": [
+          280.169,
+          1.118
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 0
+      },
+      {
+        "id": "RT-25",
+        "kind": "random",
+        "op": "allPayDissipation",
+        "label": null,
+        "args": [
+          2240273,
+          47296.84
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 0
+      },
+      {
+        "id": "RT-26",
+        "kind": "random",
+        "op": "allPayDissipation",
+        "label": null,
+        "args": [
+          4592943,
+          4991.72
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 0
+      },
+      {
+        "id": "RT-27",
+        "kind": "random",
+        "op": "allPayDissipation",
+        "label": null,
+        "args": [
+          1246249,
+          35550.16
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 0
+      },
+      {
+        "id": "RT-28",
+        "kind": "random",
+        "op": "allPayDissipation",
+        "label": null,
+        "args": [
+          3991285,
+          95448.5
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 0
+      },
+      {
+        "id": "RT-29",
+        "kind": "random",
+        "op": "allPayDissipation",
+        "label": null,
+        "args": [
+          6051539,
+          81657.99
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 0
+      },
+      {
+        "id": "RT-30",
+        "kind": "random",
+        "op": "allPayDissipation",
+        "label": null,
+        "args": [
+          5134357,
+          68590.17
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 0
+      },
+      {
+        "id": "RT-31",
+        "kind": "random",
+        "op": "expectedValue",
+        "label": null,
+        "args": [
+          0.0085,
+          89522.74,
+          396379.04
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 0
+      },
+      {
+        "id": "RT-32",
+        "kind": "random",
+        "op": "expectedValue",
+        "label": null,
+        "args": [
+          0.6949,
+          117044.54,
+          932151.62
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 0
+      },
+      {
+        "id": "RT-33",
+        "kind": "random",
+        "op": "expectedValue",
+        "label": null,
+        "args": [
+          0.2264,
+          404987.42,
+          135409.66
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 0
+      },
+      {
+        "id": "RT-34",
+        "kind": "random",
+        "op": "expectedValue",
+        "label": null,
+        "args": [
+          0.2368,
+          613216.62,
+          834638.1
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 0
+      },
+      {
+        "id": "RT-35",
+        "kind": "random",
+        "op": "expectedValue",
+        "label": null,
+        "args": [
+          0.6583,
+          324778.47,
+          303589.89
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 0
+      },
+      {
+        "id": "RT-36",
+        "kind": "random",
+        "op": "expectedValue",
+        "label": null,
+        "args": [
+          0.4415,
+          571161.4,
+          137604.86
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 0
+      },
+      {
+        "id": "RT-37",
+        "kind": "random",
+        "op": "breakevenProbability",
+        "label": null,
+        "args": [
+          51287.4,
+          116651.41
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 0
+      },
+      {
+        "id": "RT-38",
+        "kind": "random",
+        "op": "breakevenProbability",
+        "label": null,
+        "args": [
+          13382.64,
+          802533.99
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 0
+      },
+      {
+        "id": "RT-39",
+        "kind": "random",
+        "op": "breakevenProbability",
+        "label": null,
+        "args": [
+          29753.61,
+          126752.47
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 0
+      },
+      {
+        "id": "RT-40",
+        "kind": "random",
+        "op": "breakevenProbability",
+        "label": null,
+        "args": [
+          23019.73,
+          999789.98
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 0
+      },
+      {
+        "id": "RT-41",
+        "kind": "random",
+        "op": "breakevenProbability",
+        "label": null,
+        "args": [
+          18400.64,
+          237782.3
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 0
+      },
+      {
+        "id": "RT-42",
+        "kind": "random",
+        "op": "breakevenProbability",
+        "label": null,
+        "args": [
+          88361.57,
+          664821.59
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 0
+      },
+      {
+        "id": "RT-43",
+        "kind": "random",
+        "op": "spearman",
+        "label": null,
+        "args": [
+          [
+            5,
+            0,
+            3,
+            3,
+            0,
+            3,
+            6,
+            1,
+            6,
+            4,
+            0,
+            6,
+            2
+          ],
+          [
+            1,
+            5,
+            5,
+            4,
+            5,
+            0,
+            3,
+            2,
+            6,
+            2,
+            2,
+            4,
+            4
+          ]
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 0
+      },
+      {
+        "id": "RT-44",
+        "kind": "random",
+        "op": "spearman",
+        "label": null,
+        "args": [
+          [
+            0,
+            0,
+            1,
+            2
+          ],
+          [
+            1,
+            2,
+            0,
+            2
+          ]
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 0
+      },
+      {
+        "id": "RT-45",
+        "kind": "random",
+        "op": "spearman",
+        "label": null,
+        "args": [
+          [
+            5,
+            0,
+            3,
+            1,
+            6,
+            3
+          ],
+          [
+            6,
+            5,
+            1,
+            0,
+            1,
+            1
+          ]
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 0
+      },
+      {
+        "id": "RT-46",
+        "kind": "random",
+        "op": "spearman",
+        "label": null,
+        "args": [
+          [
+            0,
+            6,
+            0,
+            2,
+            6,
+            5,
+            1,
+            5,
+            3,
+            3,
+            1
+          ],
+          [
+            3,
+            4,
+            3,
+            2,
+            6,
+            4,
+            4,
+            5,
+            1,
+            6,
+            6
+          ]
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 5.5511151e-17
+      },
+      {
+        "id": "RT-47",
+        "kind": "random",
+        "op": "spearman",
+        "label": null,
+        "args": [
+          [
+            5,
+            5,
+            0,
+            6,
+            1,
+            4,
+            0,
+            5,
+            3,
+            3,
+            4,
+            3
+          ],
+          [
+            5,
+            0,
+            4,
+            5,
+            0,
+            5,
+            2,
+            5,
+            2,
+            3,
+            4,
+            2
+          ]
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 5.5511151e-17
+      },
+      {
+        "id": "RT-48",
+        "kind": "random",
+        "op": "spearman",
+        "label": null,
+        "args": [
+          [
+            6,
+            5,
+            2,
+            5,
+            5
+          ],
+          [
+            1,
+            2,
+            6,
+            2,
+            6
+          ]
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 1.110223e-16
+      },
+      {
+        "id": "RT-49",
+        "kind": "random",
+        "op": "kendallTau",
+        "label": null,
+        "args": [
+          [
+            1,
+            6,
+            3,
+            4,
+            3,
+            1,
+            1,
+            1,
+            6,
+            0,
+            4,
+            2,
+            3
+          ],
+          [
+            0,
+            0,
+            1,
+            1,
+            5,
+            5,
+            1,
+            3,
+            3,
+            0,
+            6,
+            2,
+            1
+          ]
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 1.110223e-16
+      },
+      {
+        "id": "RT-50",
+        "kind": "random",
+        "op": "kendallTau",
+        "label": null,
+        "args": [
+          [
+            0,
+            3,
+            0,
+            1,
+            5,
+            3,
+            0,
+            2,
+            3,
+            1,
+            4,
+            4
+          ],
+          [
+            6,
+            1,
+            4,
+            6,
+            6,
+            2,
+            3,
+            3,
+            2,
+            1,
+            1,
+            0
+          ]
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 1.110223e-16
+      },
+      {
+        "id": "RT-51",
+        "kind": "random",
+        "op": "kendallTau",
+        "label": null,
+        "args": [
+          [
+            2,
+            4,
+            1,
+            5,
+            3,
+            5,
+            3,
+            5,
+            6,
+            4,
+            4,
+            0
+          ],
+          [
+            5,
+            6,
+            3,
+            4,
+            6,
+            1,
+            0,
+            0,
+            6,
+            0,
+            4,
+            5
+          ]
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 1.110223e-16
+      },
+      {
+        "id": "RT-52",
+        "kind": "random",
+        "op": "kendallTau",
+        "label": null,
+        "args": [
+          [
+            4,
+            3,
+            4,
+            0,
+            0,
+            3,
+            2,
+            3
+          ],
+          [
+            5,
+            6,
+            3,
+            5,
+            1,
+            3,
+            1,
+            2
+          ]
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 1.110223e-16
+      },
+      {
+        "id": "RT-53",
+        "kind": "random",
+        "op": "kendallTau",
+        "label": null,
+        "args": [
+          [
+            1,
+            1,
+            6,
+            6,
+            4,
+            5
+          ],
+          [
+            4,
+            2,
+            5,
+            6,
+            6,
+            4
+          ]
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 1.110223e-16
+      },
+      {
+        "id": "RT-54",
+        "kind": "random",
+        "op": "kendallTau",
+        "label": null,
+        "args": [
+          [
+            3,
+            0,
+            1,
+            4
+          ],
+          [
+            2,
+            5,
+            1,
+            4
+          ]
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 1.110223e-16
+      },
+      {
+        "id": "RT-55",
+        "kind": "random",
+        "op": "compileIndex",
+        "label": null,
+        "args": [
+          {
+            "G": 0,
+            "V": 0,
+            "B": 2,
+            "P": 5,
+            "C": 4,
+            "K": 4,
+            "T": 4
+          },
+          null
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 1.110223e-16
+      },
+      {
+        "id": "RT-56",
+        "kind": "random",
+        "op": "compileIndex",
+        "label": null,
+        "args": [
+          {
+            "G": 0,
+            "V": 4,
+            "B": 0,
+            "P": 2,
+            "C": 1,
+            "K": 1,
+            "T": 4
+          },
+          null
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 1.110223e-16
+      },
+      {
+        "id": "RT-57",
+        "kind": "random",
+        "op": "compileIndex",
+        "label": null,
+        "args": [
+          {
+            "G": 4,
+            "V": 0,
+            "B": 5,
+            "P": 2,
+            "C": 4,
+            "K": 2,
+            "T": 3
+          },
+          null
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 1.110223e-16
+      },
+      {
+        "id": "RT-58",
+        "kind": "random",
+        "op": "compileIndex",
+        "label": null,
+        "args": [
+          {
+            "G": 4,
+            "V": 5,
+            "B": 1,
+            "P": 5,
+            "C": 5,
+            "K": 4,
+            "T": 4
+          },
+          {
+            "B": 1.71,
+            "P": 3.22,
+            "K": 3.51,
+            "T": 1.58,
+            "G": 0.92,
+            "V": 2.29,
+            "C": 4.44,
+            "offset": 1.51
+          }
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 1.110223e-16
+      },
+      {
+        "id": "RT-59",
+        "kind": "random",
+        "op": "compileIndex",
+        "label": null,
+        "args": [
+          {
+            "G": 2,
+            "V": 5,
+            "B": 4,
+            "P": 2,
+            "C": 4,
+            "K": 3,
+            "T": 1
+          },
+          {
+            "B": 1.55,
+            "P": 1.3,
+            "K": 1.62,
+            "T": 0.31,
+            "G": 3.06,
+            "V": 4.76,
+            "C": 3.29,
+            "offset": 0.47
+          }
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 1.110223e-16
+      },
+      {
+        "id": "RT-60",
+        "kind": "random",
+        "op": "compileIndex",
+        "label": null,
+        "args": [
+          {
+            "G": 4,
+            "V": 3,
+            "B": 2,
+            "P": 3,
+            "C": 3,
+            "K": 2,
+            "T": 0
+          },
+          {
+            "B": 2.66,
+            "P": 4.08,
+            "K": 4.52,
+            "T": 4.97,
+            "G": 1.15,
+            "V": 3.15,
+            "C": 3.48,
+            "offset": 0
+          }
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 1.110223e-16
+      },
+      {
+        "id": "BT-01",
+        "kind": "boundary",
+        "op": "ratio",
+        "label": "0 分母 → null（不是 Infinity）",
+        "args": [
+          5,
+          0
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 1.110223e-16
+      },
+      {
+        "id": "BT-02",
+        "kind": "boundary",
+        "op": "growth",
+        "label": "prev=0 → null",
+        "args": [
+          0,
+          5
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 1.110223e-16
+      },
+      {
+        "id": "BT-03",
+        "kind": "boundary",
+        "op": "impliedGap",
+        "label": "total=0 → gapShare=null",
+        "args": [
+          0,
+          [
+            0,
+            0,
+            0
+          ]
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 1.110223e-16
+      },
+      {
+        "id": "BT-04",
+        "kind": "boundary",
+        "op": "spearman",
+        "label": "常数序列 → Spearman=null",
+        "args": [
+          [
+            7,
+            7,
+            7,
+            7
+          ],
+          [
+            1,
+            2,
+            3,
+            4
+          ]
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 1.110223e-16
+      },
+      {
+        "id": "BT-05",
+        "kind": "boundary",
+        "op": "kendallTau",
+        "label": "全并列 → τ-a=0（不是 null）",
+        "args": [
+          [
+            7,
+            7,
+            7,
+            7
+          ],
+          [
+            1,
+            2,
+            3,
+            4
+          ]
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 1.110223e-16
+      },
+      {
+        "id": "BT-06",
+        "kind": "boundary",
+        "op": "spearman",
+        "label": "单元素 → n<2 抛 RangeError",
+        "args": [
+          [
+            10
+          ],
+          [
+            20
+          ]
+        ],
+        "pass": true,
+        "detail": "两侧均抛出 RangeError",
+        "max_rel_error_seen": 1.110223e-16
+      },
+      {
+        "id": "BT-07",
+        "kind": "boundary",
+        "op": "compileIndex",
+        "label": "offset=0 且 G=V=C=0 → den=0 → index=null",
+        "args": [
+          {
+            "G": 0,
+            "V": 0,
+            "B": 1,
+            "P": 1,
+            "C": 0,
+            "K": 1,
+            "T": 1
+          },
+          {
+            "offset": 0
+          }
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 1.110223e-16
+      },
+      {
+        "id": "BT-08",
+        "kind": "boundary",
+        "op": "compileIndex",
+        "label": "G=V=C=0 默认权重 → num=10/den=0.5 → 20（坑）",
+        "args": [
+          {
+            "G": 0,
+            "V": 0,
+            "B": 1,
+            "P": 1,
+            "C": 0,
+            "K": 1,
+            "T": 1
+          }
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 1.110223e-16
+      },
+      {
+        "id": "BT-09",
+        "kind": "boundary",
+        "op": "kendallTau",
+        "label": "双序列都有并列 → C=2,D=2 → 0/6=0",
+        "args": [
+          [
+            1,
+            1,
+            2,
+            2
+          ],
+          [
+            1,
+            2,
+            1,
+            2
+          ]
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 1.110223e-16
+      },
+      {
+        "id": "BT-10",
+        "kind": "boundary",
+        "op": "breakevenProbability",
+        "label": "prize=0 → null",
+        "args": [
+          1000,
+          0
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 1.110223e-16
+      },
+      {
+        "id": "XT-01",
+        "kind": "extra_deterministic",
+        "op": "mulberry32",
+        "label": "mulberry32(42) 前 8 个 uniform",
+        "args": [
+          42,
+          8
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 1.110223e-16
+      },
+      {
+        "id": "XT-02",
+        "kind": "extra_deterministic",
+        "op": "mulberry32",
+        "label": "mulberry32(0) 前 5 个 uniform",
+        "args": [
+          0,
+          5
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 1.110223e-16
+      },
+      {
+        "id": "XT-03",
+        "kind": "extra_deterministic",
+        "op": "dirichlet",
+        "label": "dirichlet 同 seed 同 alpha",
+        "args": [
+          20261122,
+          [
+            1,
+            2,
+            3,
+            4,
+            5
+          ]
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 1.110223e-16
+      },
+      {
+        "id": "XT-04",
+        "kind": "extra_deterministic",
+        "op": "dirichlet",
+        "label": "dirichlet 对称 alpha",
+        "args": [
+          7,
+          [
+            5,
+            5,
+            5
+          ]
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 1.110223e-16
+      },
+      {
+        "id": "XT-05",
+        "kind": "extra_deterministic",
+        "op": "dirichlet",
+        "label": "dirichlet 非整数 alpha",
+        "args": [
+          999983,
+          [
+            0.5,
+            1.5,
+            3
+          ]
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 1.110223e-16
+      },
+      {
+        "id": "XT-06",
+        "kind": "extra_deterministic",
+        "op": "thresholdAudit",
+        "label": "thresholdAudit 默认两套阈值",
+        "args": [
+          [
+            {
+              "id": "cal-occ-01",
+              "G": 3,
+              "V": 1,
+              "B": 4,
+              "P": 3,
+              "C": 0,
+              "K": 0,
+              "T": 3
+            },
+            {
+              "id": "cal-occ-02",
+              "G": 0,
+              "V": 0,
+              "B": 1,
+              "P": 1,
+              "C": 2,
+              "K": 2,
+              "T": 0
+            },
+            {
+              "id": "cal-occ-03",
+              "G": 1,
+              "V": 3,
+              "B": 3,
+              "P": 1,
+              "C": 1,
+              "K": 0,
+              "T": 3
+            },
+            {
+              "id": "cal-occ-04",
+              "G": 0,
+              "V": 0,
+              "B": 2,
+              "P": 2,
+              "C": 2,
+              "K": 1,
+              "T": 2
+            },
+            {
+              "id": "cal-occ-05",
+              "G": 0,
+              "V": 3,
+              "B": 2,
+              "P": 1,
+              "C": 3,
+              "K": 0,
+              "T": 2
+            },
+            {
+              "id": "cal-occ-06",
+              "G": 3,
+              "V": 0,
+              "B": 0,
+              "P": 2,
+              "C": 1,
+              "K": 2,
+              "T": 3
+            },
+            {
+              "id": "cal-occ-07",
+              "G": 2,
+              "V": 0,
+              "B": 3,
+              "P": 3,
+              "C": 1,
+              "K": 0,
+              "T": 1
+            },
+            {
+              "id": "cal-occ-08",
+              "G": 3,
+              "V": 0,
+              "B": 4,
+              "P": 2,
+              "C": 2,
+              "K": 1,
+              "T": 1
+            },
+            {
+              "id": "cal-occ-09",
+              "G": 3,
+              "V": 3,
+              "B": 2,
+              "P": 2,
+              "C": 1,
+              "K": 2,
+              "T": 1
+            },
+            {
+              "id": "cal-occ-10",
+              "G": 3,
+              "V": 0,
+              "B": 4,
+              "P": 1,
+              "C": 0,
+              "K": 0,
+              "T": 2
+            },
+            {
+              "id": "cal-occ-11",
+              "G": 0,
+              "V": 1,
+              "B": 0,
+              "P": 2,
+              "C": 2,
+              "K": 0,
+              "T": 3
+            },
+            {
+              "id": "cal-occ-12",
+              "G": 1,
+              "V": 2,
+              "B": 1,
+              "P": 0,
+              "C": 3,
+              "K": 2,
+              "T": 3
+            },
+            {
+              "id": "cal-occ-13",
+              "G": 2,
+              "V": 0,
+              "B": 0,
+              "P": 2,
+              "C": 1,
+              "K": 0,
+              "T": 2
+            },
+            {
+              "id": "cal-occ-14",
+              "G": 1,
+              "V": 1,
+              "B": 1,
+              "P": 2,
+              "C": 0,
+              "K": 1,
+              "T": 1
+            },
+            {
+              "id": "cal-occ-15",
+              "G": 0,
+              "V": 0,
+              "B": 3,
+              "P": 2,
+              "C": 0,
+              "K": 3,
+              "T": 3
+            },
+            {
+              "id": "cal-occ-16",
+              "G": 2,
+              "V": 1,
+              "B": 1,
+              "P": 1,
+              "C": 0,
+              "K": 0,
+              "T": 3
+            },
+            {
+              "id": "cal-occ-17",
+              "G": 3,
+              "V": 3,
+              "B": 0,
+              "P": 2,
+              "C": 1,
+              "K": 0,
+              "T": 1
+            },
+            {
+              "id": "cal-occ-18",
+              "G": 3,
+              "V": 3,
+              "B": 0,
+              "P": 1,
+              "C": 1,
+              "K": 1,
+              "T": 0
+            },
+            {
+              "id": "cal-occ-19",
+              "G": 1,
+              "V": 0,
+              "B": 0,
+              "P": 2,
+              "C": 1,
+              "K": 1,
+              "T": 0
+            },
+            {
+              "id": "cal-occ-20",
+              "G": 3,
+              "V": 2,
+              "B": 2,
+              "P": 3,
+              "C": 1,
+              "K": 3,
+              "T": 1
+            },
+            {
+              "id": "cal-occ-21",
+              "G": 3,
+              "V": 0,
+              "B": 1,
+              "P": 1,
+              "C": 3,
+              "K": 0,
+              "T": 0
+            },
+            {
+              "id": "cal-occ-22",
+              "G": 3,
+              "V": 1,
+              "B": 1,
+              "P": 0,
+              "C": 3,
+              "K": 1,
+              "T": 2
+            },
+            {
+              "id": "cal-occ-23",
+              "G": 3,
+              "V": 3,
+              "B": 2,
+              "P": 0,
+              "C": 1,
+              "K": 3,
+              "T": 1
+            },
+            {
+              "id": "cal-occ-24",
+              "G": 0,
+              "V": 0,
+              "B": 3,
+              "P": 3,
+              "C": 1,
+              "K": 3,
+              "T": 1
+            },
+            {
+              "id": "cal-edge-zero-den",
+              "G": 0,
+              "V": 0,
+              "B": 1,
+              "P": 1,
+              "C": 0,
+              "K": 1,
+              "T": 1
+            },
+            {
+              "id": "cal-edge-high-bv",
+              "G": 1,
+              "V": 1,
+              "B": 5,
+              "P": 3,
+              "C": 3,
+              "K": 2,
+              "T": 2
+            },
+            {
+              "id": "cal-edge-allzero",
+              "G": 0,
+              "V": 0,
+              "B": 0,
+              "P": 0,
+              "C": 0,
+              "K": 0,
+              "T": 0
+            }
+          ],
+          null,
+          null
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 1.110223e-16
+      },
+      {
+        "id": "XT-07",
+        "kind": "extra_deterministic",
+        "op": "thresholdAudit",
+        "label": "thresholdAudit 自定义阈值",
+        "args": [
+          [
+            {
+              "id": "cal-occ-01",
+              "G": 3,
+              "V": 1,
+              "B": 4,
+              "P": 3,
+              "C": 0,
+              "K": 0,
+              "T": 3
+            },
+            {
+              "id": "cal-occ-02",
+              "G": 0,
+              "V": 0,
+              "B": 1,
+              "P": 1,
+              "C": 2,
+              "K": 2,
+              "T": 0
+            },
+            {
+              "id": "cal-occ-03",
+              "G": 1,
+              "V": 3,
+              "B": 3,
+              "P": 1,
+              "C": 1,
+              "K": 0,
+              "T": 3
+            },
+            {
+              "id": "cal-occ-04",
+              "G": 0,
+              "V": 0,
+              "B": 2,
+              "P": 2,
+              "C": 2,
+              "K": 1,
+              "T": 2
+            },
+            {
+              "id": "cal-occ-05",
+              "G": 0,
+              "V": 3,
+              "B": 2,
+              "P": 1,
+              "C": 3,
+              "K": 0,
+              "T": 2
+            },
+            {
+              "id": "cal-occ-06",
+              "G": 3,
+              "V": 0,
+              "B": 0,
+              "P": 2,
+              "C": 1,
+              "K": 2,
+              "T": 3
+            },
+            {
+              "id": "cal-occ-07",
+              "G": 2,
+              "V": 0,
+              "B": 3,
+              "P": 3,
+              "C": 1,
+              "K": 0,
+              "T": 1
+            },
+            {
+              "id": "cal-occ-08",
+              "G": 3,
+              "V": 0,
+              "B": 4,
+              "P": 2,
+              "C": 2,
+              "K": 1,
+              "T": 1
+            },
+            {
+              "id": "cal-occ-09",
+              "G": 3,
+              "V": 3,
+              "B": 2,
+              "P": 2,
+              "C": 1,
+              "K": 2,
+              "T": 1
+            },
+            {
+              "id": "cal-occ-10",
+              "G": 3,
+              "V": 0,
+              "B": 4,
+              "P": 1,
+              "C": 0,
+              "K": 0,
+              "T": 2
+            },
+            {
+              "id": "cal-occ-11",
+              "G": 0,
+              "V": 1,
+              "B": 0,
+              "P": 2,
+              "C": 2,
+              "K": 0,
+              "T": 3
+            },
+            {
+              "id": "cal-occ-12",
+              "G": 1,
+              "V": 2,
+              "B": 1,
+              "P": 0,
+              "C": 3,
+              "K": 2,
+              "T": 3
+            },
+            {
+              "id": "cal-occ-13",
+              "G": 2,
+              "V": 0,
+              "B": 0,
+              "P": 2,
+              "C": 1,
+              "K": 0,
+              "T": 2
+            },
+            {
+              "id": "cal-occ-14",
+              "G": 1,
+              "V": 1,
+              "B": 1,
+              "P": 2,
+              "C": 0,
+              "K": 1,
+              "T": 1
+            },
+            {
+              "id": "cal-occ-15",
+              "G": 0,
+              "V": 0,
+              "B": 3,
+              "P": 2,
+              "C": 0,
+              "K": 3,
+              "T": 3
+            },
+            {
+              "id": "cal-occ-16",
+              "G": 2,
+              "V": 1,
+              "B": 1,
+              "P": 1,
+              "C": 0,
+              "K": 0,
+              "T": 3
+            },
+            {
+              "id": "cal-occ-17",
+              "G": 3,
+              "V": 3,
+              "B": 0,
+              "P": 2,
+              "C": 1,
+              "K": 0,
+              "T": 1
+            },
+            {
+              "id": "cal-occ-18",
+              "G": 3,
+              "V": 3,
+              "B": 0,
+              "P": 1,
+              "C": 1,
+              "K": 1,
+              "T": 0
+            },
+            {
+              "id": "cal-occ-19",
+              "G": 1,
+              "V": 0,
+              "B": 0,
+              "P": 2,
+              "C": 1,
+              "K": 1,
+              "T": 0
+            },
+            {
+              "id": "cal-occ-20",
+              "G": 3,
+              "V": 2,
+              "B": 2,
+              "P": 3,
+              "C": 1,
+              "K": 3,
+              "T": 1
+            },
+            {
+              "id": "cal-occ-21",
+              "G": 3,
+              "V": 0,
+              "B": 1,
+              "P": 1,
+              "C": 3,
+              "K": 0,
+              "T": 0
+            },
+            {
+              "id": "cal-occ-22",
+              "G": 3,
+              "V": 1,
+              "B": 1,
+              "P": 0,
+              "C": 3,
+              "K": 1,
+              "T": 2
+            },
+            {
+              "id": "cal-occ-23",
+              "G": 3,
+              "V": 3,
+              "B": 2,
+              "P": 0,
+              "C": 1,
+              "K": 3,
+              "T": 1
+            },
+            {
+              "id": "cal-occ-24",
+              "G": 0,
+              "V": 0,
+              "B": 3,
+              "P": 3,
+              "C": 1,
+              "K": 3,
+              "T": 1
+            },
+            {
+              "id": "cal-edge-zero-den",
+              "G": 0,
+              "V": 0,
+              "B": 1,
+              "P": 1,
+              "C": 0,
+              "K": 1,
+              "T": 1
+            },
+            {
+              "id": "cal-edge-high-bv",
+              "G": 1,
+              "V": 1,
+              "B": 5,
+              "P": 3,
+              "C": 3,
+              "K": 2,
+              "T": 2
+            },
+            {
+              "id": "cal-edge-allzero",
+              "G": 0,
+              "V": 0,
+              "B": 0,
+              "P": 0,
+              "C": 0,
+              "K": 0,
+              "T": 0
+            }
+          ],
+          {
+            "up": 2,
+            "down": 1
+          },
+          {
+            "up": 1.2,
+            "down": 0.6
+          }
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 1.110223e-16
+      },
+      {
+        "id": "XT-08",
+        "kind": "extra_deterministic",
+        "op": "weightPerturbation",
+        "label": "weightPerturbation draws=200 αscale=5",
+        "args": [
+          {
+            "rows": [
+              {
+                "id": "cal-occ-01",
+                "G": 3,
+                "V": 1,
+                "B": 4,
+                "P": 3,
+                "C": 0,
+                "K": 0,
+                "T": 3
+              },
+              {
+                "id": "cal-occ-02",
+                "G": 0,
+                "V": 0,
+                "B": 1,
+                "P": 1,
+                "C": 2,
+                "K": 2,
+                "T": 0
+              },
+              {
+                "id": "cal-occ-03",
+                "G": 1,
+                "V": 3,
+                "B": 3,
+                "P": 1,
+                "C": 1,
+                "K": 0,
+                "T": 3
+              },
+              {
+                "id": "cal-occ-04",
+                "G": 0,
+                "V": 0,
+                "B": 2,
+                "P": 2,
+                "C": 2,
+                "K": 1,
+                "T": 2
+              },
+              {
+                "id": "cal-occ-05",
+                "G": 0,
+                "V": 3,
+                "B": 2,
+                "P": 1,
+                "C": 3,
+                "K": 0,
+                "T": 2
+              },
+              {
+                "id": "cal-occ-06",
+                "G": 3,
+                "V": 0,
+                "B": 0,
+                "P": 2,
+                "C": 1,
+                "K": 2,
+                "T": 3
+              },
+              {
+                "id": "cal-occ-07",
+                "G": 2,
+                "V": 0,
+                "B": 3,
+                "P": 3,
+                "C": 1,
+                "K": 0,
+                "T": 1
+              },
+              {
+                "id": "cal-occ-08",
+                "G": 3,
+                "V": 0,
+                "B": 4,
+                "P": 2,
+                "C": 2,
+                "K": 1,
+                "T": 1
+              },
+              {
+                "id": "cal-occ-09",
+                "G": 3,
+                "V": 3,
+                "B": 2,
+                "P": 2,
+                "C": 1,
+                "K": 2,
+                "T": 1
+              },
+              {
+                "id": "cal-occ-10",
+                "G": 3,
+                "V": 0,
+                "B": 4,
+                "P": 1,
+                "C": 0,
+                "K": 0,
+                "T": 2
+              },
+              {
+                "id": "cal-occ-11",
+                "G": 0,
+                "V": 1,
+                "B": 0,
+                "P": 2,
+                "C": 2,
+                "K": 0,
+                "T": 3
+              },
+              {
+                "id": "cal-occ-12",
+                "G": 1,
+                "V": 2,
+                "B": 1,
+                "P": 0,
+                "C": 3,
+                "K": 2,
+                "T": 3
+              },
+              {
+                "id": "cal-occ-13",
+                "G": 2,
+                "V": 0,
+                "B": 0,
+                "P": 2,
+                "C": 1,
+                "K": 0,
+                "T": 2
+              },
+              {
+                "id": "cal-occ-14",
+                "G": 1,
+                "V": 1,
+                "B": 1,
+                "P": 2,
+                "C": 0,
+                "K": 1,
+                "T": 1
+              },
+              {
+                "id": "cal-occ-15",
+                "G": 0,
+                "V": 0,
+                "B": 3,
+                "P": 2,
+                "C": 0,
+                "K": 3,
+                "T": 3
+              },
+              {
+                "id": "cal-occ-16",
+                "G": 2,
+                "V": 1,
+                "B": 1,
+                "P": 1,
+                "C": 0,
+                "K": 0,
+                "T": 3
+              },
+              {
+                "id": "cal-occ-17",
+                "G": 3,
+                "V": 3,
+                "B": 0,
+                "P": 2,
+                "C": 1,
+                "K": 0,
+                "T": 1
+              },
+              {
+                "id": "cal-occ-18",
+                "G": 3,
+                "V": 3,
+                "B": 0,
+                "P": 1,
+                "C": 1,
+                "K": 1,
+                "T": 0
+              },
+              {
+                "id": "cal-occ-19",
+                "G": 1,
+                "V": 0,
+                "B": 0,
+                "P": 2,
+                "C": 1,
+                "K": 1,
+                "T": 0
+              },
+              {
+                "id": "cal-occ-20",
+                "G": 3,
+                "V": 2,
+                "B": 2,
+                "P": 3,
+                "C": 1,
+                "K": 3,
+                "T": 1
+              },
+              {
+                "id": "cal-occ-21",
+                "G": 3,
+                "V": 0,
+                "B": 1,
+                "P": 1,
+                "C": 3,
+                "K": 0,
+                "T": 0
+              },
+              {
+                "id": "cal-occ-22",
+                "G": 3,
+                "V": 1,
+                "B": 1,
+                "P": 0,
+                "C": 3,
+                "K": 1,
+                "T": 2
+              },
+              {
+                "id": "cal-occ-23",
+                "G": 3,
+                "V": 3,
+                "B": 2,
+                "P": 0,
+                "C": 1,
+                "K": 3,
+                "T": 1
+              },
+              {
+                "id": "cal-occ-24",
+                "G": 0,
+                "V": 0,
+                "B": 3,
+                "P": 3,
+                "C": 1,
+                "K": 3,
+                "T": 1
+              },
+              {
+                "id": "cal-edge-zero-den",
+                "G": 0,
+                "V": 0,
+                "B": 1,
+                "P": 1,
+                "C": 0,
+                "K": 1,
+                "T": 1
+              },
+              {
+                "id": "cal-edge-high-bv",
+                "G": 1,
+                "V": 1,
+                "B": 5,
+                "P": 3,
+                "C": 3,
+                "K": 2,
+                "T": 2
+              },
+              {
+                "id": "cal-edge-allzero",
+                "G": 0,
+                "V": 0,
+                "B": 0,
+                "P": 0,
+                "C": 0,
+                "K": 0,
+                "T": 0
+              }
+            ],
+            "baseWeights": {
+              "B": 3,
+              "P": 2.5,
+              "K": 2.5,
+              "T": 2,
+              "V": 1.5,
+              "C": 2,
+              "G": 3,
+              "offset": 0.5
+            },
+            "draws": 200,
+            "alphaScale": 5,
+            "seed": 424242,
+            "topK": 5,
+            "focusPairs": [
+              [
+                "cal-occ-01",
+                "cal-occ-02"
+              ]
+            ]
+          }
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 1.110223e-16
+      },
+      {
+        "id": "XT-09",
+        "kind": "extra_deterministic",
+        "op": "weightPerturbation",
+        "label": "weightPerturbation draws=100 αscale=1",
+        "args": [
+          {
+            "rows": [
+              {
+                "id": "cal-occ-01",
+                "G": 3,
+                "V": 1,
+                "B": 4,
+                "P": 3,
+                "C": 0,
+                "K": 0,
+                "T": 3
+              },
+              {
+                "id": "cal-occ-02",
+                "G": 0,
+                "V": 0,
+                "B": 1,
+                "P": 1,
+                "C": 2,
+                "K": 2,
+                "T": 0
+              },
+              {
+                "id": "cal-occ-03",
+                "G": 1,
+                "V": 3,
+                "B": 3,
+                "P": 1,
+                "C": 1,
+                "K": 0,
+                "T": 3
+              },
+              {
+                "id": "cal-occ-04",
+                "G": 0,
+                "V": 0,
+                "B": 2,
+                "P": 2,
+                "C": 2,
+                "K": 1,
+                "T": 2
+              },
+              {
+                "id": "cal-occ-05",
+                "G": 0,
+                "V": 3,
+                "B": 2,
+                "P": 1,
+                "C": 3,
+                "K": 0,
+                "T": 2
+              },
+              {
+                "id": "cal-occ-06",
+                "G": 3,
+                "V": 0,
+                "B": 0,
+                "P": 2,
+                "C": 1,
+                "K": 2,
+                "T": 3
+              },
+              {
+                "id": "cal-occ-07",
+                "G": 2,
+                "V": 0,
+                "B": 3,
+                "P": 3,
+                "C": 1,
+                "K": 0,
+                "T": 1
+              },
+              {
+                "id": "cal-occ-08",
+                "G": 3,
+                "V": 0,
+                "B": 4,
+                "P": 2,
+                "C": 2,
+                "K": 1,
+                "T": 1
+              },
+              {
+                "id": "cal-occ-09",
+                "G": 3,
+                "V": 3,
+                "B": 2,
+                "P": 2,
+                "C": 1,
+                "K": 2,
+                "T": 1
+              },
+              {
+                "id": "cal-occ-10",
+                "G": 3,
+                "V": 0,
+                "B": 4,
+                "P": 1,
+                "C": 0,
+                "K": 0,
+                "T": 2
+              },
+              {
+                "id": "cal-occ-11",
+                "G": 0,
+                "V": 1,
+                "B": 0,
+                "P": 2,
+                "C": 2,
+                "K": 0,
+                "T": 3
+              },
+              {
+                "id": "cal-occ-12",
+                "G": 1,
+                "V": 2,
+                "B": 1,
+                "P": 0,
+                "C": 3,
+                "K": 2,
+                "T": 3
+              },
+              {
+                "id": "cal-occ-13",
+                "G": 2,
+                "V": 0,
+                "B": 0,
+                "P": 2,
+                "C": 1,
+                "K": 0,
+                "T": 2
+              },
+              {
+                "id": "cal-occ-14",
+                "G": 1,
+                "V": 1,
+                "B": 1,
+                "P": 2,
+                "C": 0,
+                "K": 1,
+                "T": 1
+              },
+              {
+                "id": "cal-occ-15",
+                "G": 0,
+                "V": 0,
+                "B": 3,
+                "P": 2,
+                "C": 0,
+                "K": 3,
+                "T": 3
+              },
+              {
+                "id": "cal-occ-16",
+                "G": 2,
+                "V": 1,
+                "B": 1,
+                "P": 1,
+                "C": 0,
+                "K": 0,
+                "T": 3
+              },
+              {
+                "id": "cal-occ-17",
+                "G": 3,
+                "V": 3,
+                "B": 0,
+                "P": 2,
+                "C": 1,
+                "K": 0,
+                "T": 1
+              },
+              {
+                "id": "cal-occ-18",
+                "G": 3,
+                "V": 3,
+                "B": 0,
+                "P": 1,
+                "C": 1,
+                "K": 1,
+                "T": 0
+              },
+              {
+                "id": "cal-occ-19",
+                "G": 1,
+                "V": 0,
+                "B": 0,
+                "P": 2,
+                "C": 1,
+                "K": 1,
+                "T": 0
+              },
+              {
+                "id": "cal-occ-20",
+                "G": 3,
+                "V": 2,
+                "B": 2,
+                "P": 3,
+                "C": 1,
+                "K": 3,
+                "T": 1
+              },
+              {
+                "id": "cal-occ-21",
+                "G": 3,
+                "V": 0,
+                "B": 1,
+                "P": 1,
+                "C": 3,
+                "K": 0,
+                "T": 0
+              },
+              {
+                "id": "cal-occ-22",
+                "G": 3,
+                "V": 1,
+                "B": 1,
+                "P": 0,
+                "C": 3,
+                "K": 1,
+                "T": 2
+              },
+              {
+                "id": "cal-occ-23",
+                "G": 3,
+                "V": 3,
+                "B": 2,
+                "P": 0,
+                "C": 1,
+                "K": 3,
+                "T": 1
+              },
+              {
+                "id": "cal-occ-24",
+                "G": 0,
+                "V": 0,
+                "B": 3,
+                "P": 3,
+                "C": 1,
+                "K": 3,
+                "T": 1
+              },
+              {
+                "id": "cal-edge-zero-den",
+                "G": 0,
+                "V": 0,
+                "B": 1,
+                "P": 1,
+                "C": 0,
+                "K": 1,
+                "T": 1
+              },
+              {
+                "id": "cal-edge-high-bv",
+                "G": 1,
+                "V": 1,
+                "B": 5,
+                "P": 3,
+                "C": 3,
+                "K": 2,
+                "T": 2
+              },
+              {
+                "id": "cal-edge-allzero",
+                "G": 0,
+                "V": 0,
+                "B": 0,
+                "P": 0,
+                "C": 0,
+                "K": 0,
+                "T": 0
+              }
+            ],
+            "baseWeights": {
+              "B": 3,
+              "P": 2.5,
+              "K": 2.5,
+              "T": 2,
+              "V": 1.5,
+              "C": 2,
+              "G": 3,
+              "offset": 0.5
+            },
+            "draws": 100,
+            "alphaScale": 1,
+            "seed": 7,
+            "topK": 10
+          }
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 1.110223e-16
+      },
+      {
+        "id": "XT-10",
+        "kind": "extra_deterministic",
+        "op": "weightPerturbation",
+        "label": "weightPerturbation draws=50 αscale=2 默认 baseWeights",
+        "args": [
+          {
+            "rows": [
+              {
+                "id": "cal-occ-01",
+                "G": 3,
+                "V": 1,
+                "B": 4,
+                "P": 3,
+                "C": 0,
+                "K": 0,
+                "T": 3
+              },
+              {
+                "id": "cal-occ-02",
+                "G": 0,
+                "V": 0,
+                "B": 1,
+                "P": 1,
+                "C": 2,
+                "K": 2,
+                "T": 0
+              },
+              {
+                "id": "cal-occ-03",
+                "G": 1,
+                "V": 3,
+                "B": 3,
+                "P": 1,
+                "C": 1,
+                "K": 0,
+                "T": 3
+              },
+              {
+                "id": "cal-occ-04",
+                "G": 0,
+                "V": 0,
+                "B": 2,
+                "P": 2,
+                "C": 2,
+                "K": 1,
+                "T": 2
+              },
+              {
+                "id": "cal-occ-05",
+                "G": 0,
+                "V": 3,
+                "B": 2,
+                "P": 1,
+                "C": 3,
+                "K": 0,
+                "T": 2
+              },
+              {
+                "id": "cal-occ-06",
+                "G": 3,
+                "V": 0,
+                "B": 0,
+                "P": 2,
+                "C": 1,
+                "K": 2,
+                "T": 3
+              },
+              {
+                "id": "cal-occ-07",
+                "G": 2,
+                "V": 0,
+                "B": 3,
+                "P": 3,
+                "C": 1,
+                "K": 0,
+                "T": 1
+              },
+              {
+                "id": "cal-occ-08",
+                "G": 3,
+                "V": 0,
+                "B": 4,
+                "P": 2,
+                "C": 2,
+                "K": 1,
+                "T": 1
+              },
+              {
+                "id": "cal-occ-09",
+                "G": 3,
+                "V": 3,
+                "B": 2,
+                "P": 2,
+                "C": 1,
+                "K": 2,
+                "T": 1
+              },
+              {
+                "id": "cal-occ-10",
+                "G": 3,
+                "V": 0,
+                "B": 4,
+                "P": 1,
+                "C": 0,
+                "K": 0,
+                "T": 2
+              },
+              {
+                "id": "cal-occ-11",
+                "G": 0,
+                "V": 1,
+                "B": 0,
+                "P": 2,
+                "C": 2,
+                "K": 0,
+                "T": 3
+              },
+              {
+                "id": "cal-occ-12",
+                "G": 1,
+                "V": 2,
+                "B": 1,
+                "P": 0,
+                "C": 3,
+                "K": 2,
+                "T": 3
+              },
+              {
+                "id": "cal-occ-13",
+                "G": 2,
+                "V": 0,
+                "B": 0,
+                "P": 2,
+                "C": 1,
+                "K": 0,
+                "T": 2
+              },
+              {
+                "id": "cal-occ-14",
+                "G": 1,
+                "V": 1,
+                "B": 1,
+                "P": 2,
+                "C": 0,
+                "K": 1,
+                "T": 1
+              },
+              {
+                "id": "cal-occ-15",
+                "G": 0,
+                "V": 0,
+                "B": 3,
+                "P": 2,
+                "C": 0,
+                "K": 3,
+                "T": 3
+              },
+              {
+                "id": "cal-occ-16",
+                "G": 2,
+                "V": 1,
+                "B": 1,
+                "P": 1,
+                "C": 0,
+                "K": 0,
+                "T": 3
+              },
+              {
+                "id": "cal-occ-17",
+                "G": 3,
+                "V": 3,
+                "B": 0,
+                "P": 2,
+                "C": 1,
+                "K": 0,
+                "T": 1
+              },
+              {
+                "id": "cal-occ-18",
+                "G": 3,
+                "V": 3,
+                "B": 0,
+                "P": 1,
+                "C": 1,
+                "K": 1,
+                "T": 0
+              },
+              {
+                "id": "cal-occ-19",
+                "G": 1,
+                "V": 0,
+                "B": 0,
+                "P": 2,
+                "C": 1,
+                "K": 1,
+                "T": 0
+              },
+              {
+                "id": "cal-occ-20",
+                "G": 3,
+                "V": 2,
+                "B": 2,
+                "P": 3,
+                "C": 1,
+                "K": 3,
+                "T": 1
+              },
+              {
+                "id": "cal-occ-21",
+                "G": 3,
+                "V": 0,
+                "B": 1,
+                "P": 1,
+                "C": 3,
+                "K": 0,
+                "T": 0
+              },
+              {
+                "id": "cal-occ-22",
+                "G": 3,
+                "V": 1,
+                "B": 1,
+                "P": 0,
+                "C": 3,
+                "K": 1,
+                "T": 2
+              },
+              {
+                "id": "cal-occ-23",
+                "G": 3,
+                "V": 3,
+                "B": 2,
+                "P": 0,
+                "C": 1,
+                "K": 3,
+                "T": 1
+              },
+              {
+                "id": "cal-occ-24",
+                "G": 0,
+                "V": 0,
+                "B": 3,
+                "P": 3,
+                "C": 1,
+                "K": 3,
+                "T": 1
+              },
+              {
+                "id": "cal-edge-zero-den",
+                "G": 0,
+                "V": 0,
+                "B": 1,
+                "P": 1,
+                "C": 0,
+                "K": 1,
+                "T": 1
+              },
+              {
+                "id": "cal-edge-high-bv",
+                "G": 1,
+                "V": 1,
+                "B": 5,
+                "P": 3,
+                "C": 3,
+                "K": 2,
+                "T": 2
+              },
+              {
+                "id": "cal-edge-allzero",
+                "G": 0,
+                "V": 0,
+                "B": 0,
+                "P": 0,
+                "C": 0,
+                "K": 0,
+                "T": 0
+              }
+            ],
+            "draws": 50,
+            "alphaScale": 2,
+            "seed": 99,
+            "topK": 3
+          }
+        ],
+        "pass": true,
+        "detail": "一致",
+        "max_rel_error_seen": 1.110223e-16
+      }
+    ],
+    "pass": true
+  },
+  "selftest_capture": {
+    "path": "tools/calibration/tool-0003-selftest.txt",
+    "sha256": "sha256:9b54da5fa059f82d7350c5661f254e124b5619c770712ab13e7351ee3583b839",
+    "summary": "38/38 PASS",
+    "note": "只读捕获；本校准不修改 tools/sandbox/。"
+  },
+  "discrepancies": [
+    {
+      "id": "DR-01",
+      "kind": "input_schema",
+      "severity": "high",
+      "verified": true,
+      "finding": "compileIndex 的键名**大小写敏感**且未知/小写键被静默当 0，不报错。",
+      "evidence": "compileIndex({g:1,v:1,b:1,p:1,c:1,k:1,t:1}) = {\"num\":0,\"den\":0.5,\"index\":0}",
+      "impact": "C7 的 67 行表若字段名拼错（G→g、offset→off），整列会被当成 0，index 仍返回一个「看起来合法」的数，权重扰动结果全错但不报错。",
+      "action_for_card": "写入 known_failure_modes：字段名大小写敏感，缺失键按 0，建议上游先做 schema 校验。"
+    },
+    {
+      "id": "DR-02",
+      "kind": "naming_semantics",
+      "severity": "medium",
+      "verified": true,
+      "finding": "pairFlipRate 与 pairFlipDrawRate 名字同族但量纲不同，容易被下游互换。",
+      "evidence": "同一输入（draws=200）：pairFlipRate=0.055641（分母 draws×C(n,2)，是「平均翻转行对比例」），pairFlipDrawRate=1.000000（分母 draws，是「至少翻转一对的抽样占比」）",
+      "impact": "把 pairFlipRate 当「抽样中发生翻转的比例」会低估约 C(n,2) 倍（本输入约 300 倍），结论方向可能反过来。",
+      "action_for_card": "写入 known_failure_modes：两指标分母不同，引用时必须连公式一起引用。"
+    },
+    {
+      "id": "DR-03",
+      "kind": "argument_order_trap",
+      "severity": "high",
+      "verified": true,
+      "finding": "growth(prev,next) 的参数顺序极易写反：growth(87051,41518) = −0.523061…，而 growth(41518,87051) 与 87051/41518−1 = +1.096705… 都不等于它。",
+      "evidence": "growth(87051,41518)=-0.5230611940127052；growth(41518,87051)=1.096705043595549；87051/41518−1=1.096705043595549",
+      "impact": "同一组数字可以合法地产生 −52.3% 和 +109.7% 两个结论，且工具无法判断哪个是「想要的方向」；−0.5227 是把 41518/87051 四舍五入到 4 位后再减 1 的近似错误（正确 −0.523061…）。",
+      "action_for_card": "写入 known_failure_modes：growth 只复算给定 (prev,next) 的算术，方向/口径由调用者负责。"
+    },
+    {
+      "id": "DR-04",
+      "kind": "numerics",
+      "severity": "low",
+      "verified": true,
+      "finding": "含并列时 Spearman 与独立算法可能差 1 ulp（不是 1e-12 级差异，是最后一位）。",
+      "evidence": "70 组主比对中 Kendall 精确相等 8/8；Spearman 逐位相等 5/8，max|Δ|=1.110e-16",
+      "impact": "「Spearman 精确相等」只能在数学等值意义上要求（≤1 ulp）；跨实现/跨引擎不得用字节哈希比对浮点输出。",
+      "action_for_card": "写入 known_failure_modes：浮点复算比对数值（≤1e-12），只对整数/秩与 canonical JSON 做逐字节比对。"
+    },
+    {
+      "id": "DR-05",
+      "kind": "cli_contract",
+      "severity": "medium",
+      "verified": true,
+      "verified_basis": "实测（CLI 子进程，临时输入/输出文件，已删除）",
+      "finding": "--in 的失败是「部分失败」，且两种失败的行为不一致：任一 op 失败时整体 exit 1 但 --out 仍写出含 ok:false 项的完整结果文件；而输入文件不可读时 exit 1 且**不**写 out 文件。",
+      "evidence": "实测：3 个 op 中 1 个 unknown op → CLI_EXIT=1、out 文件存在且含 {\"op\":\"no_such_op\",\"ok\":false,\"error\":\"unknown op ...\"}，其余 2 个 op 的 value 正常；--in 指向不存在文件 → CLI_EXIT=1 且 out 文件不存在。",
+      "impact": "只看退出码会丢弃全部结果；只看 out 文件会把失败项当成功；把「有没有 out 文件」当成功判据两种情况下都会误判。必须逐项读 results[].ok。",
+      "action_for_card": "写入 known_failure_modes：--in 失败是「部分失败」，必须读 results[].ok，不能只看退出码或 out 文件是否存在。"
+    },
+    {
+      "id": "DR-06",
+      "kind": "artifact_encoding",
+      "severity": "low",
+      "verified": true,
+      "finding": "--selftest 的 stdout 含中文与 ·/−/→ 等字符；若用 Windows PowerShell 5.1 的 `>` 重定向或默认 UTF-16 写入捕获，文件会变成 UTF-16LE+BOM，任何按 UTF-8 读取/哈希的复算都会失败。",
+      "evidence": "本次实测 tools/calibration/tool-0003-selftest.txt 为 UTF-8 无 BOM、LF 换行（首字节 54 4f 4f 4c），sha256=sha256:9b54da5fa059f82d7350c5661f254e124b5619c770712ab13e7351ee3583b839；但工具自身不约束捕获编码。",
+      "impact": "换一个 shell/宿主复算自检时，文本哈希对不上会被误判为「实现被改过」。",
+      "action_for_card": "写入 known_failure_modes：自检捕获必须显式 UTF-8 无 BOM；跨环境比对数值与 summary 行，不要比对文本哈希。"
+    },
+    {
+      "id": "DR-07",
+      "kind": "path_hygiene",
+      "severity": "low",
+      "verified": true,
+      "finding": "--in 读取失败时 stdout 的 error 行会原样回显调用者传入的路径；若传入绝对路径，绝对路径会进入 stdout。",
+      "evidence": "实测：--in 指向一个不存在的绝对路径 → stdout 打印 \"error: cannot read input: ENOENT: no such file or directory, open '<绝对路径>'\"。",
+      "impact": "把 CLI stdout 原样落盘成工件会把本机绝对路径带进去（与 D-0001「工件不得出现绝对路径」的意图冲突）。调用应使用工作区相对路径，落盘前过滤。",
+      "action_for_card": "写入 known_failure_modes：CLI 错误行回显路径，捕获 stdout 前先过滤绝对路径。"
+    }
+  ],
+  "verdict": "pass",
+  "summary": {
+    "gates": {
+      "known_answer": "pass",
+      "metamorphic": "pass",
+      "cross_tool": "pass"
+    },
+    "known_answer_cases": "20/20",
+    "metamorphic_groups": "7/7",
+    "cross_tool_comparisons": "80/80",
+    "max_rel_error": 1.1102230246251565e-16,
+    "verdict": "pass"
+  }
+}

@@ -25,9 +25,15 @@ import path from 'node:path';
 import {
   ROOT, sha256, canonical, rel, readText, inside, readJsonSafe, validate,
 } from './lib.mjs';
+import { assertWritableWorkspace } from './core/workspace.mjs';
 
-const [command, type, payloadArg] = process.argv.slice(2);
-const historyDir = path.join(ROOT, 'history');
+const cliArgs = process.argv.slice(2);
+const rootAt = cliArgs.indexOf('--root');
+const rootArg = rootAt >= 0 ? cliArgs[rootAt + 1] : null;
+if (rootAt >= 0) cliArgs.splice(rootAt, 2);
+const WS = rootArg ? path.resolve(rootArg) : ROOT;
+const [command, type, payloadArg] = cliArgs;
+const historyDir = path.join(WS, 'history');
 const historyFile = path.join(historyDir, 'events.jsonl');
 const headFile = path.join(historyDir, 'HEAD.json');
 fs.mkdirSync(historyDir, { recursive: true });
@@ -35,6 +41,35 @@ if (!fs.existsSync(historyFile)) fs.writeFileSync(historyFile, '', 'utf8');
 
 function readLines() {
   return readText(historyFile).split(/\r?\n/).filter(Boolean);
+}
+
+function requireWriteIdentity() {
+  try {
+    return assertWritableWorkspace(WS);
+  } catch (error) {
+    console.error(`refused: ${error.code || 'workspace_write_denied'}: ${error.message}`);
+    process.exit(2);
+  }
+}
+
+function acquireHistoryLock() {
+  const lock = path.join(historyDir, '.write.lock');
+  fs.mkdirSync(historyDir, { recursive: true });
+  let fd;
+  try {
+    fd = fs.openSync(lock, 'wx');
+    fs.writeFileSync(fd, `${process.pid}\n`, 'utf8');
+  } catch (error) {
+    if (error && error.code === 'EEXIST') {
+      console.error(`refused: history write lock is held (${lock}); one writer at a time`);
+      process.exit(2);
+    }
+    throw error;
+  }
+  return () => {
+    try { fs.closeSync(fd); } catch { /* ignore */ }
+    try { fs.unlinkSync(lock); } catch { /* ignore */ }
+  };
 }
 
 function signature(prev, ev) {
@@ -45,38 +80,54 @@ function signature(prev, ev) {
 }
 
 function writeHead(count, headHash) {
+  const identity = assertWritableWorkspace(WS);
   fs.writeFileSync(headFile, JSON.stringify({
     schema: 'drwho.history_head.v1',
+    workspace_id: identity.workspace_id,
     count,
     head_hash: headHash,
     at: new Date().toISOString(),
   }, null, 2) + '\n', 'utf8');
 }
 
-function appendEvent(eventType, payloadFile) {
-  if (!inside(ROOT, payloadFile)) {
+const EVENT_TYPES = new Set([
+  'campaign-freeze', 'probe-dryrun', 'failure', 'recon-sealed', 'prefreeze-review',
+  'outcome-extracted', 'seed-payload',
+]);
+function appendEvent(eventType, payloadFile, options = {}) {
+  requireWriteIdentity();
+  if (!EVENT_TYPES.has(String(eventType)) && !/^probe-freeze-[A-Za-z0-9-]+$/.test(String(eventType))) {
+    console.error(`refused: unknown history event type "${eventType}" (event types must be allowlisted)`);
+    process.exit(2);
+  }
+  if (!inside(WS, payloadFile)) {
     console.error(`refused: payload ${payloadFile} is outside the workspace`);
     process.exit(2);
   }
   const text = readText(payloadFile);
   JSON.parse(text); // 只校验形状，哈希算原始字节
-  const lines = readLines();
-  const seq = lines.length + 1;
-  const prev = lines.length ? JSON.parse(lines[lines.length - 1]).hash : 'GENESIS';
-  const event = {
-    sig: 2,
-    seq,
-    at: new Date().toISOString(),
-    type: String(eventType),
-    payload_path: rel(payloadFile),
-    payload_hash: sha256(text),
-  };
-  event.hash = signature(prev, event);
-  event.prev_hash = prev;
-  fs.appendFileSync(historyFile, JSON.stringify(event) + '\n', 'utf8');
-  writeHead(seq, event.hash);
-  console.log(`appended seq=${seq} sig=2 type=${eventType} hash=${event.hash}`);
-  return event;
+  const release = options.skipLock ? null : acquireHistoryLock();
+  try {
+    const lines = readLines();
+    const seq = lines.length + 1;
+    const prev = lines.length ? JSON.parse(lines[lines.length - 1]).hash : 'GENESIS';
+    const event = {
+      sig: 2,
+      seq,
+      at: new Date().toISOString(),
+      type: String(eventType),
+      payload_path: rel(payloadFile),
+      payload_hash: sha256(text),
+    };
+    event.hash = signature(prev, event);
+    event.prev_hash = prev;
+    fs.appendFileSync(historyFile, JSON.stringify(event) + '\n', 'utf8');
+    writeHead(seq, event.hash);
+    console.log(`appended seq=${seq} sig=2 type=${eventType} hash=${event.hash}`);
+    return event;
+  } finally {
+    if (release) release();
+  }
 }
 
 function append() {
@@ -96,7 +147,7 @@ function fail() {
   const text = readText(payloadFile);
   JSON.parse(text);
   const seq = readLines().length + 1;
-  const target = path.join(ROOT, 'failures', `F-${String(seq).padStart(4, '0')}.json`);
+  const target = path.join(WS, 'failures', `F-${String(seq).padStart(4, '0')}.json`);
   fs.mkdirSync(path.dirname(target), { recursive: true });
   fs.writeFileSync(target, text, 'utf8');
   appendEvent('failure', target);
@@ -114,7 +165,7 @@ function dryrun() {
     process.exit(2);
   }
   const payloadFile = path.resolve(type);
-  if (!inside(ROOT, payloadFile)) {
+  if (!inside(WS, payloadFile)) {
     console.error(`refused: payload ${payloadFile} is outside the workspace`);
     process.exit(2);
   }
@@ -153,7 +204,7 @@ function verify() {
     if (!('payload_path' in ev)) { console.error(`line ${seq}: missing payload_path`); errors += 1; }
     if (ev.hash !== signature(prev, ev)) { console.error(`line ${seq}: hash mismatch`); errors += 1; }
     if (ev.payload_path) {
-      const payloadFile = path.join(ROOT, ev.payload_path);
+      const payloadFile = path.join(WS, ev.payload_path);
       if (!fs.existsSync(payloadFile)) {
         console.error(`line ${seq}: anchored payload is missing (${ev.payload_path})`);
         errors += 1;
@@ -175,6 +226,13 @@ function verify() {
     if (head) {
       if (head.count !== lines.length) { console.error(`HEAD count ${head.count} != ${lines.length} events (truncated?)`); errors += 1; }
       if (head.head_hash !== prev) { console.error('HEAD hash does not match chain head (truncated or rewritten?)'); errors += 1; }
+      const workspaceFile = path.join(WS, 'history', 'WORKSPACE.json');
+      if (head.workspace_id && fs.existsSync(workspaceFile)) {
+        try {
+          const identity = JSON.parse(readText(workspaceFile));
+          if (identity.workspace_id !== head.workspace_id) { console.error('HEAD workspace_id does not match history/WORKSPACE.json'); errors += 1; }
+        } catch { console.error('history/WORKSPACE.json invalid JSON'); errors += 1; }
+      }
     }
   }
 
@@ -197,7 +255,7 @@ function freezeCampaign() {
     console.error('usage: node scripts/historian.mjs freeze-campaign <campaign_id>');
     process.exit(2);
   }
-  const boardPath = path.join(ROOT, 'team', 'board.json');
+  const boardPath = path.join(WS, 'team', 'board.json');
   const board = JSON.parse(readText(boardPath));
   if (board.campaign_id !== campId) {
     console.error(`refused: team/board.json campaign_id (${board.campaign_id}) != ${campId}`);
@@ -215,10 +273,10 @@ function freezeCampaign() {
     }
     return hits;
   };
-  const commitments = findForCampaign(path.join(ROOT, 'ledger', 'commitments'), (d) => d.campaign_id === campId);
-  const jumps = findForCampaign(path.join(ROOT, 'ledger', 'jumps'), (d) => d.campaign_id === campId);
-  const matrices = findForCampaign(path.join(ROOT, 'hypotheses', 'matrices'), (d) => d.campaign_id === campId);
-  const hyps = findForCampaign(path.join(ROOT, 'hypotheses'), (d) => d.campaign_id === campId && /^H-[0-9]{4}$/.test(String(d.hypothesis_id || '')));
+  const commitments = findForCampaign(path.join(WS, 'ledger', 'commitments'), (d) => d.campaign_id === campId);
+  const jumps = findForCampaign(path.join(WS, 'ledger', 'jumps'), (d) => d.campaign_id === campId);
+  const matrices = findForCampaign(path.join(WS, 'hypotheses', 'matrices'), (d) => d.campaign_id === campId);
+  const hyps = findForCampaign(path.join(WS, 'hypotheses'), (d) => d.campaign_id === campId && /^H-[0-9]{4}$/.test(String(d.hypothesis_id || '')));
 
   if (commitments.length !== 1 || jumps.length !== 1 || matrices.length !== 1 || hyps.length < 2) {
     console.error(`refused: freeze-campaign requires exactly 1 commitment (${commitments.length}), 1 jump portfolio (${jumps.length}), 1 matrix (${matrices.length}), and >=2 hypotheses (${hyps.length}) for ${campId}`);
@@ -245,7 +303,7 @@ function freezeCampaign() {
   }
   const spaceRef = commitments[0].doc.space_ref;
   const jumpRef = commitments[0].doc.jump_ref;
-  if (!spaceRef || !fs.existsSync(path.join(ROOT, 'map', 'spaces', `${spaceRef}.json`))) {
+  if (!spaceRef || !fs.existsSync(path.join(WS, 'map', 'spaces', `${spaceRef}.json`))) {
     console.error(`refused: commitment.space_ref ${spaceRef} has no map/spaces/${spaceRef}.json`);
     process.exit(2);
   }
@@ -258,13 +316,13 @@ function freezeCampaign() {
   let reconBinding = null;
   if (isV64) {
     const commit = commitments[0].doc;
-    const pfPath = path.join(ROOT, 'judge', 'prefreeze-reviews', `PF-${campId}.json`);
+    const pfPath = path.join(WS, 'judge', 'prefreeze-reviews', `PF-${campId}.json`);
     const pf = readJsonSafe(pfPath);
     if (!pf) {
       console.error(`refused: missing_or_failed_prefreeze_review — v6.4 freeze requires judge/prefreeze-reviews/PF-${campId}.json with verdict ready_to_freeze (V64-06)`);
       process.exit(2);
     }
-    const pfSchema = readJsonSafe(path.join(ROOT, 'schemas', 'prefreeze_review.schema.json'));
+    const pfSchema = readJsonSafe(path.join(WS, 'schemas', 'prefreeze_review.schema.json'));
     const pfErrors = [];
     if (pfSchema) validate(pfSchema, pf, rel(pfPath), pfErrors);
     if (pf.campaign_id !== campId) pfErrors.push(`campaign_id ${pf.campaign_id} != ${campId}`);
@@ -275,7 +333,7 @@ function freezeCampaign() {
       process.exit(2);
     }
     const reconFiles = [];
-    const reconDir = path.join(ROOT, 'sources', 'recon');
+    const reconDir = path.join(WS, 'sources', 'recon');
     if (fs.existsSync(reconDir)) {
       for (const e of fs.readdirSync(reconDir)) {
         if (!/-recon\.json$/.test(e)) continue;
@@ -331,7 +389,7 @@ function freezeCampaign() {
       process.exit(2);
     }
     for (const h of hyps) {
-      const hMtime = fs.statSync(path.join(ROOT, h.path)).mtimeMs;
+      const hMtime = fs.statSync(path.join(WS, h.path)).mtimeMs;
       if (!(reconMtime < hMtime)) {
         console.error(`refused: recon_postdates_matrix — ${rel(recon.path)} must be written before ${h.path} (V64-04)`);
         process.exit(2);
@@ -376,35 +434,87 @@ function freezeCampaign() {
     reconBinding = { path: rel(recon.path), sha256: recon.hash };
   }
 
-  const ticketPath = path.join(ROOT, 'judge', 'freeze-tickets', `${campId}.json`);
-  fs.mkdirSync(path.dirname(ticketPath), { recursive: true });
-  const preTicket = {
-    schema: 'drwho.freeze_ticket.v1',
-    ticket_id: `FT-${campId}`,
-    campaign_id: campId,
-    freeze_policy: isV64 ? 'v6.4.1' : 'v6.3',
-    issued_by: 'historian.mjs freeze-campaign',
-    ticket_note: '票据只记录路径与字节哈希；链上 campaign-freeze 事件提供 freeze_seq / freeze_at。v6.4 票据额外绑定锁前契约盲审（PF）与全模态探路快照（recon）。',
-    commitment: { path: commitments[0].path, sha256: commitments[0].hash },
-    jump_portfolio: { path: jumps[0].path, sha256: jumps[0].hash },
-    discrimination_matrix: { path: matrices[0].path, sha256: matrices[0].hash },
-    ...(isV64 ? { prefreeze_review: pfBinding, recon_snapshot: reconBinding } : {}),
-    hypotheses: hyps.map((h) => ({ id: h.doc.hypothesis_id, path: h.path, sha256: h.hash })).sort((a, b) => a.id.localeCompare(b.id)),
-  };
-  fs.writeFileSync(ticketPath, JSON.stringify(preTicket, null, 2) + '\n', 'utf8');
-  const ev = appendEvent('campaign-freeze', ticketPath);
-  console.log(`campaign frozen: ${campId} -> ticket=judge/freeze-tickets/${campId}.json`);
-  console.log(`  freeze_seq=${ev.seq} freeze_at=${ev.at}`);
-  console.log(`  bound: ${commitments[0].path}, ${jumps[0].path}, ${matrices[0].path}, ${hyps.length} hypotheses`);
+  const identity = requireWriteIdentity();
+  const releaseLock = acquireHistoryLock();
+  try {
+    const ticketPath = path.join(WS, 'judge', 'freeze-tickets', `${campId}.json`);
+    fs.mkdirSync(path.dirname(ticketPath), { recursive: true });
+    const governanceFile = path.join(WS, 'campaign', 'governance.json');
+    const governanceBinding = fs.existsSync(governanceFile)
+      ? { path: rel(governanceFile), sha256: sha256(readText(governanceFile)) } : null;
+    const toolRegistry = readJsonSafe(path.join(WS, 'tools', 'registry.json')) || { entries: [] };
+    const allowedTools = (Array.isArray(toolRegistry.entries) ? toolRegistry.entries : []).map((e) => ({
+      tool_id: e.tool_id,
+      version: e.version,
+      card_sha256: e.card_sha256,
+      artifact_sha256: e.artifact_sha256,
+      registry_epoch: e.registry_epoch,
+    }));
+    const preTicket = {
+      schema: 'drwho.freeze_ticket.v1',
+      ticket_id: `FT-${campId}`,
+      campaign_id: campId,
+      workspace_id: identity.workspace_id,
+      freeze_policy: isV64 ? 'v6.4.1' : 'v6.3',
+      issued_by: 'historian.mjs freeze-campaign',
+      ticket_note: '票据只记录路径与字节哈希；链上 campaign-freeze 事件提供 freeze_seq / freeze_at。v6.4 票据额外绑定锁前契约盲审（PF）与全模态探路快照（recon）。',
+      commitment: { path: commitments[0].path, sha256: commitments[0].hash },
+      jump_portfolio: { path: jumps[0].path, sha256: jumps[0].hash },
+      discrimination_matrix: { path: matrices[0].path, sha256: matrices[0].hash },
+      ...(isV64 ? { prefreeze_review: pfBinding, recon_snapshot: reconBinding } : {}),
+      ...(isV64 && allowedTools.length ? { allowed_tools: allowedTools } : {}),
+      ...(governanceBinding ? { governance: governanceBinding } : {}),
+      hypotheses: hyps.map((h) => ({ id: h.doc.hypothesis_id, path: h.path, sha256: h.hash })).sort((a, b) => a.id.localeCompare(b.id)),
+    };
+    const ticketText = JSON.stringify(preTicket, null, 2) + '\n';
+    const existingEvent = readLines().map((line) => JSON.parse(line)).find((ev) => ev
+      && ev.type === 'campaign-freeze' && ev.payload_path === rel(ticketPath));
+    const ticketExists = fs.existsSync(ticketPath);
+    if (ticketExists) {
+      const current = readText(ticketPath);
+      if (current !== ticketText) {
+        console.error(`refused: freeze ticket ${rel(ticketPath)} already exists with different bytes; refusing to overwrite an immutable ticket`);
+        process.exit(2);
+      }
+      if (existingEvent) {
+        console.log(`campaign already frozen (idempotent): ${campId} seq=${existingEvent.seq}`);
+        return;
+      }
+      if (!existingEvent) {
+        // Ticket bytes exist but no anchoring event: append only the existing exact bytes.
+        const ev = appendEvent('campaign-freeze', ticketPath, { skipLock: true });
+        console.log(`recovered missing campaign-freeze event: ${campId} seq=${ev.seq}`);
+        return;
+      }
+    } else if (existingEvent) {
+      console.error(`refused: campaign-freeze event seq ${existingEvent.seq} exists but ${rel(ticketPath)} is missing; restore the ticket, do not re-sign`);
+      process.exit(2);
+    }
+    const tmpTicket = `${ticketPath}.tmp-${process.pid}`;
+    fs.writeFileSync(tmpTicket, ticketText, 'utf8');
+    fs.renameSync(tmpTicket, ticketPath);
+    const ev = appendEvent('campaign-freeze', ticketPath, { skipLock: true });
+    console.log(`campaign frozen: ${campId} -> ticket=judge/freeze-tickets/${campId}.json`);
+    console.log(`  freeze_seq=${ev.seq} freeze_at=${ev.at}`);
+    console.log(`  bound: ${commitments[0].path}, ${jumps[0].path}, ${matrices[0].path}, ${hyps.length} hypotheses`);
+  } finally {
+    releaseLock();
+  }
+}
+
+function outcome() {
+  if (!type) { console.error('usage: node scripts/historian.mjs outcome <artifact.json>'); process.exit(2); }
+  appendEvent('outcome-extracted', path.resolve(type));
 }
 
 if (command === 'append') append();
 else if (command === 'fail') fail();
 else if (command === 'dryrun') dryrun();
+else if (command === 'outcome') outcome();
 else if (command === 'freeze-campaign') freezeCampaign();
 else if (command === 'seal') seal();
 else if (command === 'verify') verify();
 else {
-  console.error('usage: node scripts/historian.mjs append <type> <payload.json> | fail <payload.json> | dryrun <probes/P0-XXXX-dryrun.json> | freeze-campaign <campaign_id> | seal | verify');
+  console.error('usage: node scripts/historian.mjs append <type> <payload.json> | fail <payload.json> | dryrun <probes/P0-XXXX-dryrun.json> | outcome <artifact.json> | freeze-campaign <campaign_id> | seal | verify [--root <workspace>]');
   process.exit(2);
 }

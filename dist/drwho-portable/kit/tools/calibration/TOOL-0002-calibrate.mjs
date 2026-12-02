@@ -46,11 +46,12 @@ const SELF_REL = 'tools/calibration/TOOL-0002-calibrate.mjs';
 const SELF_ABS = path.join(WS, SELF_REL);
 const REPORT_REL = 'tools/calibration/TOOL-0002-report.json';
 
-const TOOL_VERSION = '0.1.0';
+const TOOL_VERSION = '1.1.1';
 const CALIBRATION_PERIOD = 'fixtures+cached-raw only (no research data overlap)';
-// 工具实际 stdout 字节（UTF-8，12158 bytes）的 SHA-256，由 spawnSync(encoding:null) 与进程内
-// lines.join('\n')+'\n' 两条路径互相印证（见 KA-17 / MG-7）。
-const SELFTEST_STDOUT_SHA256 = 'a49b5531eacd1aa7b4ec243172ac0b97317beb12dff207ac516906ad6c1ee8fd';
+// 工具实际 stdout 字节（UTF-8）的 SHA-256，由 spawnSync(encoding:null) 与进程内
+// lines.join('\n')+'\n' 两条路径互相印证（见 KA-17 / MG-7）。版本升到 1.1.1 后自检标题变化，
+// 该基准随工具字节重新计算，不能沿用 0.1.0 的旧值。
+const SELFTEST_STDOUT_SHA256 = 'ad4d4a3fa3acbe46d636a0cf1a7ad03311f7068c22dc31475660cd3206101903';
 // 草稿卡 artifact.determinism_check 声明的 7D3ECF3D…6CEF：实测对应 PowerShell `>` 重定向把
 // stdout 解码后以 UTF-16LE + BOM 重写的文件（24268 bytes，首字节 ff fe），不是 stdout 原始字节。
 const DRAFT_CLAIMED_SELFTEST_STDOUT_SHA256 = '7D3ECF3DE15D770F7393D50C6287AD8B2F7900ABA74FFCF5C341068C2A676CEF';
@@ -306,15 +307,20 @@ async function buildKnownAnswerGate() {
         {
           title: 'Participants with gastric pain at 12 weeks',
           units: 'Participants',
+          paramType: null,
+          dispersionType: null,
+          timeFrame: null,
+          description: null,
+          populationDescription: null,
           groups: [
             { id: 'OG000', title: 'Nicotine lozenge' },
             { id: 'OG001', title: 'Placebo lozenge' },
           ],
           measurements: [
-            { classTitle: 'Measure Type: BINARY', categoryTitle: 'Gastric pain present', groupId: 'OG000', value: '18' },
-            { classTitle: 'Measure Type: BINARY', categoryTitle: 'Gastric pain present', groupId: 'OG001', value: '7' },
-            { classTitle: 'Measure Type: BINARY', categoryTitle: 'Gastric pain absent', groupId: 'OG000', value: '42' },
-            { classTitle: 'Measure Type: BINARY', categoryTitle: 'Gastric pain absent', groupId: 'OG001', value: '53' },
+            { classTitle: 'Measure Type: BINARY', categoryTitle: 'Gastric pain present', groupId: 'OG000', value: '18', spread: null, lowerLimit: null, upperLimit: null },
+            { classTitle: 'Measure Type: BINARY', categoryTitle: 'Gastric pain present', groupId: 'OG001', value: '7', spread: null, lowerLimit: null, upperLimit: null },
+            { classTitle: 'Measure Type: BINARY', categoryTitle: 'Gastric pain absent', groupId: 'OG000', value: '42', spread: null, lowerLimit: null, upperLimit: null },
+            { classTitle: 'Measure Type: BINARY', categoryTitle: 'Gastric pain absent', groupId: 'OG001', value: '53', spread: null, lowerLimit: null, upperLimit: null },
           ],
         },
       ],

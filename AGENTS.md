@@ -176,8 +176,26 @@ node scripts/registry.mjs list
 node scripts/registry.mjs check <tool_id>
 node scripts/registry.mjs register <card.json>
 node scripts/predictions.mjs list|due|verify    # 预言账本：到期巡检（写 judge/predictions-due.json）
-node scripts/build-portable.mjs                 # 封存便携发行包 dist/drwho-portable/
+node scripts/build-portable.mjs                 # staging、实跑 bootstrap/judge/registry 后原子发布
+node scripts/build-portable.mjs --check         # 实际 dist 与 release manifest 一致性
+node scripts/archive.mjs pack <ws> --out <zip> --kind public
+node scripts/archive.mjs verify <ws> --out <zip> --expect-manifest-hash <sha> --kind public --run-audit
+node scripts/board.mjs reconcile [--write]      # v2 board declared/derived 投影
+node scripts/campaign/create-governance.mjs     # 新战役不可变 governance（policy/lens/tool 哈希）
+node scripts/tools/replay-calibration.mjs TOOL-0001
+node tests/architecture/run.mjs                 # PR-00A..PR-06C 架构验收
 ```
+
+## 六点五、架构解耦后的硬边界
+
+- **engineRoot 可信、workspaceRoot 不可信**：Schema/policies/domains/release manifest 只从引擎根加载；工作区同名文件不得覆盖。
+- **legacy 不可自声明**：只有 `policies/legacy-p1.scope.json` 命中的历史 campaign 才能使用 legacy；新战役必须在承诺卡/governance 中声明已启用的 policy。
+- **board 是投影**：v2 board 的 open/closed debts 与 tasks 由 `ledger/`、`team/tasks/` 和 `history/` 派生；`board.mjs reconcile` 检查，不手改债务数组。
+- **写命令需要身份**：新工作区由 `history/WORKSPACE.json` 提供 `workspace_id`；没有身份的旧目录只能只读审计，不能 append/freeze/register。
+- **冻结幂等**：同字节重复签票不追加；不同字节拒绝；所有写链命令持有锁。
+- **校准语义**：报告 bytes hash 与 semantic digest 分离；重放只在临时目录，不覆盖原报告；TOOL-0002 明示 legacy_not_independently_replayable。
+- **新工具绑定**：registry v2 钉 card/artifact/report；full policy 护照必须有 `passport_protocol`、`tool_bindings`，且工具在冻结 allowed_tools 内。
+- **归档先对账**：manifest inventory/required_paths/链头/计数不通过时，judge PASS 也不能让归档过关。
 
 ## 八、不要做
 

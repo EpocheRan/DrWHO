@@ -27,7 +27,7 @@
  *
  * 网络契约：
  *   - 仅允许 https 且 host 在 allow-list（clinicaltrials.gov / www.ebi.ac.uk）内，防 SSRF。
- *   - 每次请求 AbortController 20s 超时；User-Agent: DrWHO-TOOL-0002/0.1。
+ *   - 每次请求 AbortController 20s 超时；User-Agent: DrWHO-TOOL-0002/1.1.1。
  *   - 网络错误、超时、HTTP 429/408/5xx、响应体不是 JSON：各重试 2 次（最多 3 次尝试），
  *     300ms/600ms 退避；其它 4xx 立即失败。
  *   - 原始响应体逐字节写入 tools/sandbox/cache/<NCT|query-<sha256前16位>>.json，
@@ -82,8 +82,8 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 export const TOOL_ID = 'TOOL-0002';
-export const TOOL_VERSION = '0.1.0';
-export const USER_AGENT = 'DrWHO-TOOL-0002/0.1';
+export const TOOL_VERSION = '1.1.1';
+export const USER_AGENT = 'DrWHO-TOOL-0002/1.1.1';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const FIXTURES_DIR = path.join(HERE, 'fixtures');
@@ -509,6 +509,9 @@ function normalizeOutcomeMeasure(measure) {
           categoryTitle,
           groupId: toStrOrNull(measurement && measurement.groupId),
           value: measurement && measurement.value !== undefined ? measurement.value : null,
+          spread: measurement && measurement.spread !== undefined ? measurement.spread : null,
+          lowerLimit: measurement && measurement.lowerLimit !== undefined ? measurement.lowerLimit : null,
+          upperLimit: measurement && measurement.upperLimit !== undefined ? measurement.upperLimit : null,
         });
       }
     }
@@ -516,8 +519,81 @@ function normalizeOutcomeMeasure(measure) {
   return {
     title: toStrOrNull(measure.title),
     units: toStrOrNull(measure.unitOfMeasure),
+    paramType: toStrOrNull(measure.paramType),
+    dispersionType: toStrOrNull(measure.dispersionType),
+    timeFrame: toStrOrNull(measure.timeFrame),
+    description: toStrOrNull(measure.description),
+    populationDescription: toStrOrNull(measure.populationDescription),
     groups,
     measurements,
+  };
+}
+
+/**
+ * v1.1：提取 outcomeMeasuresModule（主疗效/连续型结局表），不再只抽 AE。
+ * 返回所有已发布 measure 的标题、参数类型、离散度类型、时间窗与逐组测量值。
+ */
+export function extractOutcomeMeasures(raw) {
+  let study = raw;
+  if (study && Array.isArray(study.studies)) study = study.studies[0];
+  if (!study || typeof study !== 'object') throw new ToolError('api_schema_drift', 'study response is not an object', {});
+  const nct = toStrOrNull(study.protocolSection && study.protocolSection.identificationModule && study.protocolSection.identificationModule.nctId);
+  const module = study.resultsSection && study.resultsSection.outcomeMeasuresModule;
+  if (!module) throw new ToolError('no_outcome_module', `study ${nct || '?'} has no outcomeMeasuresModule`, { nct });
+  const measures = Array.isArray(module.outcomeMeasures) ? module.outcomeMeasures : [];
+  return {
+    nct,
+    measure_count: measures.length,
+    outcomes: measures.map(normalizeOutcomeMeasure),
+  };
+}
+
+/**
+ * v1.1：提取 participantFlowModule（退组/完成流），供红队检查差异退组。
+ */
+export function extractParticipantFlow(raw) {
+  let study = raw;
+  if (study && Array.isArray(study.studies)) study = study.studies[0];
+  if (!study || typeof study !== 'object') throw new ToolError('api_schema_drift', 'study response is not an object', {});
+  const nct = toStrOrNull(study.protocolSection && study.protocolSection.identificationModule && study.protocolSection.identificationModule.nctId);
+  const module = study.resultsSection && study.resultsSection.participantFlowModule;
+  if (!module) throw new ToolError('no_flow_module', `study ${nct || '?'} has no participantFlowModule`, { nct });
+  const milestones = (items) => (Array.isArray(items) ? items : []).map((m) => ({
+    type: toStrOrNull(m && m.type),
+    title: toStrOrNull(m && m.title),
+    description: toStrOrNull(m && m.description),
+    achievements: (Array.isArray(m && m.achievements) ? m.achievements : []).map((a) => ({
+      groupId: toStrOrNull(a && a.groupId),
+      numSubjects: a && a.numSubjects !== undefined ? a.numSubjects : null,
+      numUnits: a && a.numUnits !== undefined ? a.numUnits : null,
+      comment: toStrOrNull(a && a.comment),
+    })),
+  }));
+  const dropWithdraws = (items) => (Array.isArray(items) ? items : []).map((d) => ({
+    type: toStrOrNull(d && d.type),
+    reasons: (Array.isArray(d && d.reasons) ? d.reasons : []).map((r) => ({
+      groupId: toStrOrNull(r && r.groupId),
+      numSubjects: r && r.numSubjects !== undefined ? r.numSubjects : null,
+      reason: toStrOrNull(r && r.reason),
+    })),
+  }));
+  const periods = (Array.isArray(module.periods) ? module.periods : []).map((p) => ({
+    title: toStrOrNull(p && p.title),
+    milestones: milestones(p && p.milestones),
+    drop_withdraws: dropWithdraws(p && p.dropWithdraws),
+  }));
+  const allMilestones = [...milestones(module.recruitmentDetails), ...milestones(module.preAssignmentDetails), ...milestones(module.postAssignmentDetails), ...periods.flatMap((p) => p.milestones)];
+  const allDropWithdraws = [...dropWithdraws(module.dropWithdraws), ...periods.flatMap((p) => p.drop_withdraws)];
+  return {
+    nct,
+    recruiting: milestones(module.recruitmentDetails),
+    pre_assignment: milestones(module.preAssignmentDetails),
+    post_assignment: milestones(module.postAssignmentDetails),
+    groups: Array.isArray(module.groups) ? module.groups.map((g) => ({ id: toStrOrNull(g && g.id), title: toStrOrNull(g && g.title), description: toStrOrNull(g && g.description) })) : [],
+    period_count: periods.length,
+    periods,
+    milestones: allMilestones,
+    drop_withdraws: allDropWithdraws,
   };
 }
 
@@ -971,10 +1047,28 @@ async function runExtract(args) {
   return { ...result, provenance: provenanceOf(fetched) };
 }
 
+async function runExtractOutcome(args) {
+  const db = args.db === null || args.db === undefined ? null : String(args.db).trim().toLowerCase();
+  if (db !== 'ctgov') throw new ToolError('unsupported_db', 'extract-outcome is only implemented for --db ctgov', { db: toStrOrNull(args.db) });
+  const nct = normalizeNctInput(args.id);
+  const fetched = await fetchCtgovStudy(nct, 'extract-outcome');
+  return { ...extractOutcomeMeasures(fetched.json), provenance: provenanceOf(fetched) };
+}
+
+async function runExtractFlow(args) {
+  const db = args.db === null || args.db === undefined ? null : String(args.db).trim().toLowerCase();
+  if (db !== 'ctgov') throw new ToolError('unsupported_db', 'extract-flow is only implemented for --db ctgov', { db: toStrOrNull(args.db) });
+  const nct = normalizeNctInput(args.id);
+  const fetched = await fetchCtgovStudy(nct, 'extract-flow');
+  return { ...extractParticipantFlow(fetched.json), provenance: provenanceOf(fetched) };
+}
+
 async function runCommand(args) {
   if (args.command === 'search') return runSearch(args);
   if (args.command === 'study') return runStudy(args);
   if (args.command === 'extract') return runExtract(args);
+  if (args.command === 'extract-outcome') return runExtractOutcome(args);
+  if (args.command === 'extract-flow') return runExtractFlow(args);
   throw new ToolError('unknown_command', `unknown command ${JSON.stringify(args.command)}`, {
     command: toStrOrNull(args.command),
   });
@@ -1271,6 +1365,9 @@ function selftestCases() {
             categoryTitle: 'Gastric pain present',
             groupId: 'OG000',
             value: '18',
+            spread: null,
+            lowerLimit: null,
+            upperLimit: null,
           }),
         outcome.measurements[0],
       );
@@ -2002,6 +2099,8 @@ const USAGE = [
   '  node tools/sandbox/tool-0002.mjs study  --db ctgov --id NCT00000000 [--out <json>]',
   '  node tools/sandbox/tool-0002.mjs extract --db ctgov --id NCT00000000 --event "<substring>"',
   '                                       --exposed <group id|title> --control <group id|title> [--out <json>]',
+  '  node tools/sandbox/tool-0002.mjs extract-outcome --db ctgov --id NCT00000000 [--out <json>]',
+  '  node tools/sandbox/tool-0002.mjs extract-flow    --db ctgov --id NCT00000000 [--out <json>]',
   '  node tools/sandbox/tool-0002.mjs --selftest',
   '',
   'Defaults: --max 50 (1..10000); CT.gov pageSize 100; EPMC pageSize capped at 1000.',
@@ -2095,7 +2194,7 @@ async function main(argv) {
     return ok ? 0 : 1;
   }
   if (args.command === null) {
-    process.stderr.write(`TOOL-0002 usage error: no command given (use --selftest or search/study/extract)\n\n${USAGE}\n`);
+    process.stderr.write(`TOOL-0002 usage error: no command given (use --selftest or search/study/extract/extract-outcome/extract-flow)\n\n${USAGE}\n`);
     return 2;
   }
 

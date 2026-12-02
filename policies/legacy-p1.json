@@ -1,0 +1,20 @@
+{
+  "schema": "drwho.campaign_policy.v1",
+  "policy_id": "legacy-p1",
+  "version": "1.0.0",
+  "enabled": true,
+  "description": "Historical P0/P1 audit policy. Only usable through an exact engine-side legacy scope.",
+  "independence_required": false,
+  "allow_settlement": false,
+  "legacy": true,
+  "assurance_level": "legacy_unattested",
+  "accepted_versions": {
+    "evidence_passport": [null, 1],
+    "hypothesis": [null, 1, 2, 3],
+    "kill": [null, 1, 2, 3, 4, 5],
+    "commitment": [null, 1],
+    "discrimination_matrix": [null, 1, 2, 3],
+    "recon_snapshot": [null, 1, 2]
+  },
+  "gates": ["core.integrity", "legacy.compatibility"]
+}

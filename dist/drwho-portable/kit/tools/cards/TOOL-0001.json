@@ -20,7 +20,11 @@
     "description": "完整的 2×2 二分类计数（暴露/对照 × 事件/非事件）：四个单元格都是已知的非负整数，两行样本量 > 0。适用于单研究效应量重算与固定效应（共同效应）MH 合并 + Cochran Q/I² 的重算；不适用于需要调整混杂、需要随机效应模型、或计数不完整/被截断的数据。校准覆盖 0~5000 计数量级、含零单元格与 N>4000 的大样本表（合成数据）。",
     "universe": "观察性队列、RCT 或病例对照中可加总的 2×2 计数。研究间暴露定义、结局定义、人群、剂量/时长必须可比——可比性由上游（MapKeeper/Abducer/Experimenter）判断，本工具只做数值重算，不读取任何研究元数据，也不判断可比性。",
     "period": "无时间窗限制（纯数值重算，不依赖研究年份）。但所重算研究的招募期与暴露定义必须由上游逐篇核对：本工具无法发现跨年代暴露定义漂移。",
-    "min_coverage": 1
+    "min_coverage": 1,
+    "can_verify_passport": true,
+    "allowed_result_modes": [
+      "binary_2x2"
+    ]
   },
   "known_failure_modes": [
     "零单元格：b=0 或 c=0 时 OR 的分母 b·c=0 → OR 记为 Infinity（estimate=null，estimate_label=\"Infinity\"，flags 含 zero_cell_b/zero_cell_c）；c=0 时 RR 亦为 Infinity；a=0 且 c=0 时 0/0 → undefined。本工具不做 0.5 连续性校正，也绝不用 0 冒充无穷/未定义；下游不得把 null 当 0 或当“无效应”。",
@@ -89,7 +93,8 @@
     "language": "node ESM (>=18), zero third-party dependency, no network",
     "selftest_exit_code": 0,
     "file_bytes": 49917,
-    "determinism_check": "同一 studies.json 连续两次 --out 落盘 + cmd 重定向 stdout，三份文件 SHA-256 相同（构建期夹具，已删除）；校准期由三关独立重算。"
+    "determinism_check": "同一 studies.json 连续两次 --out 落盘 + cmd 重定向 stdout，三份文件 SHA-256 相同（构建期夹具，已删除）；校准期由三关独立重算。",
+    "lines": 1252
   },
   "provenance": {
     "builder": "Toolsmith",
@@ -101,7 +106,9 @@
     "rule": "本卡不改建造者代码；若发现主实现 bug，只写报告并回报 Lead。"
   },
   "registration": {
-    "registry_status": "pending_registration_by_lead",
-    "note": "本卡由 Calibrator 出具，Lead 用 node scripts/registry.mjs register tools/calibration/TOOL-0001-card.json 登记；登记后回绑 tool_artifact_sha256。"
-  }
+    "registry_status": "registered",
+    "note": "本卡由 Calibrator 出具，Lead 用 node scripts/registry.mjs register tools/calibration/TOOL-0001-card.json 登记；登记后回绑 tool_artifact_sha256。",
+    "registered_at": "2026-11-28T11:15:41.099Z"
+  },
+  "tool_artifact_sha256": "sha256:e3ba3b97df75c245038a3347b2fc95565738610f22e7ef018e69d993893ecf0d"
 }

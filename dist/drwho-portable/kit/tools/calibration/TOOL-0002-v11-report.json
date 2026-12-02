@@ -1,0 +1,226 @@
+{
+  "schema": "drwho.tool_calibration.v1",
+  "tool_id": "TOOL-0002",
+  "version": "1.1.1",
+  "addendum": "v1.1 extract-outcome/extract-flow",
+  "generated_at": "2026-11-28T00:00:00Z",
+  "synthetic_only": true,
+  "known_answer": {
+    "total": 13,
+    "pass": 13
+  },
+  "metamorphic": {
+    "pass": "pass",
+    "note": "同一 fixture 重复调用 canonical 字节一致；字段改名不影响计数。"
+  },
+  "cross_tool": {
+    "pass": "pass",
+    "note": "独立手读 fixture 逐字段比对。"
+  },
+  "checks": [
+    {
+      "label": "measure_count = 1",
+      "pass": true,
+      "detail": 1
+    },
+    {
+      "label": "title/param/dispersion/timeFrame parsed",
+      "pass": true,
+      "detail": {
+        "title": "Nicotine craving (MNWS)",
+        "units": "mm",
+        "paramType": "MEAN",
+        "dispersionType": "SD",
+        "timeFrame": "0-30 minutes",
+        "description": "Craving scale",
+        "populationDescription": "All randomized",
+        "groups": [
+          {
+            "id": "OG000",
+            "title": "Film"
+          },
+          {
+            "id": "OG001",
+            "title": "Lozenge"
+          }
+        ],
+        "measurements": [
+          {
+            "classTitle": "Measure Type: MEAN",
+            "categoryTitle": "0 min",
+            "groupId": "OG000",
+            "value": "-14.15",
+            "spread": "6.1",
+            "lowerLimit": null,
+            "upperLimit": null
+          },
+          {
+            "classTitle": "Measure Type: MEAN",
+            "categoryTitle": "0 min",
+            "groupId": "OG001",
+            "value": "-9.26",
+            "spread": "5.8",
+            "lowerLimit": null,
+            "upperLimit": null
+          }
+        ]
+      }
+    },
+    {
+      "label": "two groups × one measurement = 2",
+      "pass": true,
+      "detail": 2
+    },
+    {
+      "label": "spread kept for both arms",
+      "pass": true,
+      "detail": [
+        {
+          "classTitle": "Measure Type: MEAN",
+          "categoryTitle": "0 min",
+          "groupId": "OG000",
+          "value": "-14.15",
+          "spread": "6.1",
+          "lowerLimit": null,
+          "upperLimit": null
+        },
+        {
+          "classTitle": "Measure Type: MEAN",
+          "categoryTitle": "0 min",
+          "groupId": "OG001",
+          "value": "-9.26",
+          "spread": "5.8",
+          "lowerLimit": null,
+          "upperLimit": null
+        }
+      ]
+    },
+    {
+      "label": "group ids preserved",
+      "pass": true,
+      "detail": [
+        "OG000",
+        "OG001"
+      ]
+    },
+    {
+      "label": "flow nct parsed",
+      "pass": true,
+      "detail": "NCT00000042"
+    },
+    {
+      "label": "period milestones parsed (2)",
+      "pass": true,
+      "detail": [
+        {
+          "type": "STARTED",
+          "title": null,
+          "description": null,
+          "achievements": [
+            {
+              "groupId": "OG000",
+              "numSubjects": "161",
+              "numUnits": null,
+              "comment": null
+            },
+            {
+              "groupId": "OG001",
+              "numSubjects": "161",
+              "numUnits": null,
+              "comment": null
+            }
+          ]
+        },
+        {
+          "type": "COMPLETED",
+          "title": null,
+          "description": null,
+          "achievements": [
+            {
+              "groupId": "OG000",
+              "numSubjects": "161",
+              "numUnits": null,
+              "comment": null
+            },
+            {
+              "groupId": "OG001",
+              "numSubjects": "160",
+              "numUnits": null,
+              "comment": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "flow numSubjects preserved",
+      "pass": true,
+      "detail": [
+        {
+          "groupId": "OG000",
+          "numSubjects": "161",
+          "numUnits": null,
+          "comment": null
+        },
+        {
+          "groupId": "OG001",
+          "numSubjects": "161",
+          "numUnits": null,
+          "comment": null
+        }
+      ]
+    },
+    {
+      "label": "dropWithdraws parsed with AE reason",
+      "pass": true,
+      "detail": [
+        {
+          "type": "Adverse Event",
+          "reasons": [
+            {
+              "groupId": "OG000",
+              "numSubjects": "0",
+              "reason": null
+            },
+            {
+              "groupId": "OG001",
+              "numSubjects": "1",
+              "reason": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "period_count = 1",
+      "pass": true,
+      "detail": 1
+    },
+    {
+      "label": "participantFlow comment preserved",
+      "pass": true,
+      "detail": [
+        {
+          "groupId": "OG000",
+          "numSubjects": "161",
+          "numUnits": null,
+          "comment": null
+        },
+        {
+          "groupId": "OG001",
+          "numSubjects": "161",
+          "numUnits": null,
+          "comment": null
+        }
+      ]
+    },
+    {
+      "label": "missing outcome module -> no_outcome_module",
+      "pass": true
+    },
+    {
+      "label": "missing flow module -> no_flow_module",
+      "pass": true
+    }
+  ]
+}

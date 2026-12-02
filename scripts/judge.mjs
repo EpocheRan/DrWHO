@@ -13,15 +13,25 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import {
   ROOT, readJson, readJsonSafe, readText, sha256, canonical, walk, rel,
-  requireFields, isSha256, validate, inside,
+  requireFields, isSha256, validate, validateSchemaDefinition, inside,
 } from './lib.mjs';
-import { verifyToolCardSubstantive, detectResultMode } from './tool-card-verify.mjs';
+import { verifyToolCardSubstantive } from './tool-card-verify.mjs';
+import { resolvePolicy } from './contracts/policy.mjs';
+import { WorkspaceContext, verifyReleaseManifest } from './core/workspace.mjs';
+import { buildJudgeReport, writeReport } from './core/report.mjs';
+import { validateLensRulePack, handlerFor } from './lenses/registry.mjs';
+import { detectResultProtocol, validateV2Envelope } from './tools/protocol.mjs';
+import { validateToolBinding, findEntry, entryMatchesCard } from './tools/registry-v2.mjs';
+import { validateGovernance, checkBoardProjection } from './campaign/governance.mjs';
+import { semanticDigest } from './tools/calibration.mjs';
 
 const args = process.argv.slice(2);
 const taskFilter = valueOf('--task');
 const rootArg = valueOf('--root');
+const reportArg = valueOf('--report');
 const WS = rootArg ? path.resolve(rootArg) : ROOT;
 
 function valueOf(flag) {
@@ -31,11 +41,48 @@ function valueOf(flag) {
 
 const errors = [];
 const warnings = [];
+// Declared early: early artifact loops check policy versions before the full
+// policy resolver runs after the history chain has been parsed.
+let policyEntry = null;
 const counts = { evidence: 0, tools: 0, hypotheses: 0, tasks: 0, history: 0, sources: 0, probes: 0, commitments: 0, debts: 0, kills: 0, cracks: 0, reviews: 0, inferences: 0, domains: 0, drafts: 0, matrices: 0, fingerprints: 0, bridges: 0, predictions: 0, spaces: 0, recon: 0, jumps: 0, tickets: 0, prefreeze: 0 };
+
+let workspaceCtx = null;
+try {
+  workspaceCtx = WorkspaceContext.load({ engineRoot: ROOT, workspaceRoot: WS, mode: 'audit', reportPath: reportArg ? path.resolve(reportArg) : null });
+  for (const problem of verifyReleaseManifest(ROOT, workspaceCtx.release)) {
+    errors.push(`release/manifest.json: release_manifest_mismatch: ${problem}`);
+  }
+} catch (error) {
+  errors.push(`release/manifest.json: release_manifest_mismatch: ${error.code || 'load_failed'}: ${error.message}`);
+}
 const errorsAt = (where, list) => list.forEach((m) => errors.push(`${where}: ${m}`));
 
 const manifest = readJsonSafe(path.join(WS, 'team', 'manifest.json')) || { roles: {} };
 const roleScopes = manifest.roles || {};
+
+const schemaManifestPath = path.join(WS, 'schemas', 'manifest.json');
+const schemaManifest = readJsonSafe(schemaManifestPath);
+const schemaManifestFiles = new Map();
+if (!schemaManifest) {
+  errors.push('schemas/manifest.json: schema_missing_or_tampered — required schema manifest is missing or invalid');
+} else {
+  for (const entry of Array.isArray(schemaManifest.required) ? schemaManifest.required : []) {
+    if (!entry || typeof entry.file !== 'string' || !isSha256(entry.bytes_sha256)) {
+      errors.push('schemas/manifest.json: malformed required-schema entry');
+      continue;
+    }
+    schemaManifestFiles.set(entry.file, entry.bytes_sha256);
+    const abs = path.join(WS, 'schemas', entry.file);
+    if (!fs.existsSync(abs)) {
+      errors.push(`schemas/${entry.file}: schema_missing_or_tampered — required file is missing`);
+      continue;
+    }
+    const actualBytes = 'sha256:' + crypto.createHash('sha256').update(fs.readFileSync(abs)).digest('hex');
+    if (actualBytes !== entry.bytes_sha256) {
+      errors.push(`schemas/${entry.file}: schema_missing_or_tampered — bytes hash ${actualBytes} != manifest ${entry.bytes_sha256}`);
+    }
+  }
+}
 
 const schemas = {
   evidence: readJsonSafe(path.join(WS, 'schemas', 'evidence_passport.schema.json')),
@@ -54,12 +101,50 @@ const schemas = {
   prediction: readJsonSafe(path.join(WS, 'schemas', 'prediction.schema.json')),
   constructionSpace: readJsonSafe(path.join(WS, 'schemas', 'construction_space.schema.json')),
   reconSnapshot: readJsonSafe(path.join(WS, 'schemas', 'recon_snapshot.schema.json')),
+  clinicalReconV2: readJsonSafe(path.join(WS, 'schemas', 'clinical_recon_v2.schema.json')),
   jumpPortfolio: readJsonSafe(path.join(WS, 'schemas', 'jump_portfolio.schema.json')),
   freezeTicket: readJsonSafe(path.join(WS, 'schemas', 'freeze_ticket.schema.json')),
   prefreezeReview: readJsonSafe(path.join(WS, 'schemas', 'prefreeze_review.schema.json')),
+  campaignGovernance: readJsonSafe(path.join(WS, 'schemas', 'campaign_governance.schema.json')),
+};
+const SCHEMA_FILES = {
+  evidence: 'evidence_passport.schema.json',
+  hypothesis: 'hypothesis.schema.json',
+  tool: 'tool_card.schema.json',
+  task: 'task_card.schema.json',
+  commitment: 'commitment.schema.json',
+  debt: 'debt.schema.json',
+  kill: 'kill.schema.json',
+  crack: 'crack.schema.json',
+  review: 'review.schema.json',
+  inference: 'inference.schema.json',
+  domainLens: 'domain_lens.schema.json',
+  matrix: 'discrimination_matrix.schema.json',
+  bridge: 'bridge.schema.json',
+  prediction: 'prediction.schema.json',
+  constructionSpace: 'construction_space.schema.json',
+  reconSnapshot: 'recon_snapshot.schema.json',
+  clinicalReconV2: 'clinical_recon_v2.schema.json',
+  jumpPortfolio: 'jump_portfolio.schema.json',
+  freezeTicket: 'freeze_ticket.schema.json',
+  prefreezeReview: 'prefreeze_review.schema.json',
+  campaignGovernance: 'campaign_governance.schema.json',
 };
 for (const [name, schema] of Object.entries(schemas)) {
-  if (!schema) warnings.push(`schemas: ${name} schema is missing; falling back to field checks only`);
+  const file = SCHEMA_FILES[name];
+  if (!schema) {
+    errors.push(`schemas/${file || name}: schema_missing_or_tampered — schema is missing or invalid JSON`);
+    continue;
+  }
+  if (!schemaManifestFiles.has(file)) {
+    errors.push(`schemas/${file}: schema_missing_or_tampered — schema is not declared in schemas/manifest.json`);
+  }
+  validateSchemaDefinition(schema, `schemas/${file}`, errors);
+}
+for (const file of schemaManifestFiles.keys()) {
+  if (!Object.values(SCHEMA_FILES).includes(file)) {
+    errors.push(`schemas/manifest.json: declares unknown required schema ${file}`);
+  }
 }
 
 const registry = readJsonSafe(path.join(WS, 'tools', 'registry.json'));
@@ -124,13 +209,14 @@ function negativeControlCount(dm) {
   const spec = dm.operational_grouping_spec;
   return spec && Array.isArray(spec.negative_control_terms) ? spec.negative_control_terms.length : 0;
 }
-for (const file of walk(path.join(WS, 'domains'), (p) => /^[a-z][a-z0-9_]*\.json$/.test(path.basename(p)))) {
+for (const file of walk(path.join(ROOT, 'domains'), (p) => /^[a-z][a-z0-9_]*\.json$/.test(path.basename(p)))) {
   counts.domains++;
   const where = rel(file, WS);
   const doc = readJsonSafe(file);
   if (!doc) { errors.push(`${where}: invalid JSON`); continue; }
   if (schemas.domainLens) validate(schemas.domainLens, doc, where, errors);
   requireFields(doc, ['schema', 'domain_id', 'name', 'causal_ceiling', 'required_hypothesis_slots', 'scout_policy', 'evidence_hygiene', 'required_kill_checks'], where, errors);
+  validateLensRulePack(doc, where, errors);
   if (doc.domain_id) {
     if (path.basename(file, '.json') !== doc.domain_id) errors.push(`${where}: file name must be ${doc.domain_id}.json`);
     if (lensIndex.has(doc.domain_id)) errors.push(`${where}: duplicate domain_id ${doc.domain_id}`);
@@ -179,7 +265,12 @@ for (const file of walk(path.join(WS, 'sources', 'recon'), (p) => /-recon\.json$
   const where = rel(file, WS);
   const doc = readJsonSafe(file);
   if (!doc) { errors.push(`${where}: invalid JSON`); continue; }
+  requireAcceptedVersion('recon_snapshot', doc, where);
   if (schemas.reconSnapshot) validate(schemas.reconSnapshot, doc, where, errors);
+  const reconDomain = doc.domain_id || (doc.campaign_id === (board && board.campaign_id) ? board.domain_id : null);
+  if (Number(doc.schema_version) >= 2 && reconDomain === 'clinical_rct' && schemas.clinicalReconV2) {
+    validate(schemas.clinicalReconV2, doc, where, errors);
+  }
   requireFields(doc, ['schema', 'recon_id', 'campaign_id', 'inspected_at', 'records', 'outcome_counts_inspected'], where, errors);
   if (doc.outcome_counts_inspected !== false) {
     errors.push(`${where}: outcome_counts_inspected must be false — the recon layer may only read headers`);
@@ -300,6 +391,42 @@ historyLines.forEach((line, i) => {
   try { historyEvents.push(JSON.parse(line)); } catch { historyEvents.push(null); }
 });
 
+/* ---------- campaign policy resolution（PR-03A） ----------
+ * Legacy eligibility is engine-side only. A workspace that writes
+ * campaign_policy: "legacy-p1" does not gain any authority.
+ */
+policyEntry = null;
+try {
+  policyEntry = resolvePolicy({ engineRoot: WS, board, historyEvents });
+} catch (error) {
+  errors.push(`team/board.json: ${error.code || 'policy_resolution_failed'}: ${error.message}`);
+  policyEntry = {
+    policy: { policy_id: 'unresolved', legacy: false, independence_required: false, allow_settlement: false, assurance_level: 'unknown' },
+    source: 'unresolved',
+    legacy_scope: null,
+  };
+}
+if (policyEntry && policyEntry.policy && policyEntry.policy.legacy === true) {
+  warnings.push(`policy: ${policyEntry.policy.policy_id} is a legacy audit policy; independence is degraded and settlement is not authorized by this report`);
+}
+function requireAcceptedVersion(kind, doc, where) {
+  if (!policyEntry || !policyEntry.policy || policyEntry.source === 'unresolved') return;
+  const accepted = policyEntry.policy.accepted_versions && policyEntry.policy.accepted_versions[kind];
+  if (!Array.isArray(accepted)) {
+    errors.push(`${where}: policy ${policyEntry.policy.policy_id} declares no accepted_versions for ${kind}`);
+    return;
+  }
+  const version = doc && doc.schema_version !== undefined ? Number(doc.schema_version) : null;
+  if (!accepted.includes(version)) {
+    errors.push(`${where}: unsupported_artifact_version — ${kind} version ${version === null ? 'unversioned' : version} is not accepted by policy ${policyEntry.policy.policy_id}`);
+  }
+}
+let frozenAllowedTools = null;
+if (board && board.campaign_id) {
+  const activeTicket = readJsonSafe(path.join(WS, 'judge', 'freeze-tickets', `${board.campaign_id}.json`));
+  if (activeTicket && Array.isArray(activeTicket.allowed_tools)) frozenAllowedTools = activeTicket.allowed_tools;
+}
+
 /* ---------- evidence passports ---------- */
 const evidenceIndex = new Map();
 const evidenceToolUses = [];
@@ -313,6 +440,7 @@ for (const file of walk(path.join(WS, 'evidence'), (p) => /^CL-[0-9]{4}\.json$/.
   const where = rel(file, WS);
   const doc = readJsonSafe(file);
   if (!doc) { errors.push(`${where}: invalid JSON`); continue; }
+  requireAcceptedVersion('evidence_passport', doc, where);
   if (schemas.evidence) validate(schemas.evidence, doc, where, errors);
 
   requireFields(doc, ['claim_id', 'text_span', 'locator', 'source_type', 'reliability', 'credibility', 'status'], where, errors);
@@ -381,7 +509,31 @@ for (const file of walk(path.join(WS, 'evidence'), (p) => /^CL-[0-9]{4}\.json$/.
       errors.push(`${where}: recompute.result_path is required for verified evidence (D-0001)`);
     }
     if (doc.tool_id && doc.recompute && typeof doc.recompute.result_path === 'string') {
-      evidenceToolUses.push({ where, toolId: doc.tool_id, resultPath: doc.recompute.result_path });
+      evidenceToolUses.push({ where, toolId: doc.tool_id, resultPath: doc.recompute.result_path, doc });
+    }
+    const bindingRequired = policyEntry && policyEntry.policy && policyEntry.policy.independence_required === true;
+    if (bindingRequired) {
+      if (doc.passport_protocol !== 'drwho.evidence.tool-bindings.v1') {
+        errors.push(`${where}: passport_protocol_missing — full campaigns require drwho.evidence.tool-bindings.v1`);
+      }
+      if (!Array.isArray(doc.tool_bindings) || doc.tool_bindings.length === 0) {
+        errors.push(`${where}: tool_bindings_missing — full campaigns may not fall back to legacy tool identity`);
+      } else {
+        const roles = new Set();
+        for (const binding of doc.tool_bindings) {
+          for (const problem of validateToolBinding(ROOT, binding)) errors.push(`${where}: tool_binding_invalid: ${problem}`);
+          if (binding && binding.role) roles.add(binding.role);
+          if (frozenAllowedTools && !frozenAllowedTools.some((a) => a && a.tool_id === binding.tool_id
+            && String(a.version) === String(binding.tool_version)
+            && a.card_sha256 === binding.card_sha256
+            && String(a.registry_epoch) === String(binding.registry_epoch))) {
+            errors.push(`${where}: tool_epoch_outside_freeze_allowed_set — ${binding.tool_id}@${binding.tool_version} is not in the frozen allowed_tools`);
+          }
+        }
+        if (!roles.has('inference') && !roles.has('verification')) {
+          errors.push(`${where}: tool_bindings_need_verifier — extraction alone may not sign verified evidence`);
+        }
+      }
     }
   }
 
@@ -408,31 +560,22 @@ for (const file of walk(path.join(WS, 'evidence'), (p) => /^CL-[0-9]{4}\.json$/.
     const hygiene = passportLens && passportLens.evidence_hygiene ? passportLens.evidence_hygiene : null;
     const mode = hygiene ? hygiene.mode : 'legacy_v61';
     if (mode === 'clinical_2x2' || mode === 'legacy_v61') {
-      // 稀疏/重度混杂降权（C-0006）：单臂 n<min_arm_n 或 RR CI 上下限比值 >max_ci_ratio 的护照必须显式标 sparse_underpowered。
       const minArmN = hygiene && typeof hygiene.min_arm_n === 'number' ? hygiene.min_arm_n : 20;
       const maxCiRatio = hygiene && typeof hygiene.max_ci_ratio === 'number' ? hygiene.max_ci_ratio : 10;
-      let expectedSparse = null;
+      const handler = handlerFor('clinical.sparse_2x2');
+      let result = null;
       if (doc.recompute && typeof doc.recompute.result_path === 'string') {
         const resultFile = readInside(WS, doc.recompute.result_path);
-        if (resultFile) {
-          const res = readJsonSafe(resultFile.abs);
-          const inputStudy = res && res.input && Array.isArray(res.input.studies) ? res.input.studies[0] : null;
-          const rrCi = res && res.results && Array.isArray(res.results.studies) && res.results.studies[0]
-            ? res.results.studies[0].rr && res.results.studies[0].rr.ci95 : null;
-          if (inputStudy && ['a', 'b', 'c', 'd'].every((k) => Number.isInteger(inputStudy[k]))) {
-            evidenceWithResult++;
-            const n1 = inputStudy.a + inputStudy.b;
-            const n2 = inputStudy.c + inputStudy.d;
-            const ratio = Array.isArray(rrCi) && rrCi[0] > 0 ? rrCi[1] / rrCi[0] : null;
-            expectedSparse = Math.min(n1, n2) < minArmN || (ratio !== null && ratio > maxCiRatio);
-          }
-        }
+        if (resultFile) result = readJsonSafe(resultFile.abs);
       }
-      if (expectedSparse !== null) {
-        if (doc.sparse_underpowered !== expectedSparse) {
-          errors.push(`${where}: sparse_underpowered must be ${expectedSparse} (single arm n<${minArmN} or RR CI upper/lower >${maxCiRatio}) — got ${doc.sparse_underpowered} (C-0006)`);
-        }
-        if (expectedSparse === true) verifiedSparseCount++;
+      const findingsOut = handler ? handler.run({
+        result, passport: doc, params: { min_arm_n: minArmN, max_ci_ratio: maxCiRatio },
+      }) : [];
+      const metadata = findingsOut.metadata || {};
+      if (metadata.applicable) {
+        evidenceWithResult++;
+        if (metadata.expectedSparse === true) verifiedSparseCount++;
+        for (const f of findingsOut) errors.push(`${where}: ${f.message}`);
       } else if (doc.sparse_underpowered !== undefined && typeof doc.sparse_underpowered !== 'boolean') {
         errors.push(`${where}: sparse_underpowered must be boolean when present`);
       }
@@ -478,6 +621,8 @@ for (const file of walk(path.join(WS, 'evidence'), (p) => /^CL-[0-9]{4}\.json$/.
 /* ---------- tool cards ---------- */
 const toolIds = new Set();
 const toolCardIndex = new Map();
+const calibrationContracts = readJsonSafe(path.join(WS, 'tools', 'calibration', 'contracts.json')) || { contracts: [] };
+const contractByTool = new Map((Array.isArray(calibrationContracts.contracts) ? calibrationContracts.contracts : []).map((c) => [c.tool_id, c]));
 for (const file of walk(path.join(WS, 'tools', 'cards'), (p) => p.endsWith('.json'))) {
   counts.tools++;
   const where = rel(file, WS);
@@ -515,6 +660,21 @@ for (const file of walk(path.join(WS, 'tools', 'cards'), (p) => p.endsWith('.jso
     for (const issue of verifyToolCardSubstantive(doc, WS, { requireRegistered: true })) {
       errors.push(`${where}: ${issue}`);
     }
+    if (policyEntry && policyEntry.policy && policyEntry.policy.independence_required === true) {
+      const contract = contractByTool.get(doc.tool_id);
+      if (!contract) errors.push(`${where}: calibration_contract_missing — full campaigns require a semantic calibration contract`);
+      else {
+        if (contract.report !== doc.provenance?.calibration_report) errors.push(`${where}: calibration_contract_mismatch: report path`);
+        if (contract.report_bytes_sha256 !== doc.provenance?.calibration_report_sha256) errors.push(`${where}: calibration_contract_mismatch: report bytes`);
+        const reportAbs = path.join(WS, contract.report);
+        if (!fs.existsSync(reportAbs)) errors.push(`${where}: calibration_contract_mismatch: report missing ${contract.report}`);
+        else {
+          const report = readJsonSafe(reportAbs);
+          if (!report) errors.push(`${where}: calibration_contract_mismatch: report invalid JSON`);
+          else if (semanticDigest(report) !== contract.report_semantic_digest) errors.push(`${where}: calibration_contract_mismatch: semantic digest`);
+        }
+      }
+    }
   }
 }
 
@@ -539,11 +699,33 @@ for (const use of evidenceToolUses) {
   const resultFile = readInside(WS, use.resultPath);
   if (!resultFile) continue;
   const resultJson = readJsonSafe(resultFile.abs);
-  const mode = detectResultMode(resultJson);
-  if (mode === null) continue; // unclassified custom script: explicit legacy escape hatch, not a synthetic pass
+  const protocol = detectResultProtocol(resultJson);
+  if (resultJson && resultJson.tool_id && resultJson.tool_id !== use.toolId) {
+    errors.push(`${use.where}: result_tool_id_mismatch — result says ${resultJson.tool_id}, passport says ${use.toolId}`);
+  }
+  const bindingRequired = policyEntry && policyEntry.policy && policyEntry.policy.independence_required === true;
+  if (protocol.error) {
+    if (bindingRequired) errors.push(`${use.where}: ${protocol.error} — new campaigns require an identifiable v2 result protocol or registered legacy adapter`);
+    else warnings.push(`${use.where}: legacy_result_mode_unknown — ${protocol.error}`);
+    continue;
+  }
   const allowed = Array.isArray(card.validity_domain?.allowed_result_modes) ? card.validity_domain.allowed_result_modes : [];
-  if (!allowed.includes(mode)) {
-    errors.push(`${use.where}: tool_validity_domain_mismatch — result structure "${mode}" is outside ${use.toolId} allowed_result_modes [${allowed.join(', ')}] (V641-TOOL-DOMAIN)`);
+  if (!allowed.includes(protocol.mode)) {
+    errors.push(`${use.where}: tool_validity_domain_mismatch — result structure "${protocol.mode}" is outside ${use.toolId} allowed_result_modes [${allowed.join(', ')}] (V641-TOOL-DOMAIN)`);
+  }
+  if (bindingRequired && protocol.legacy) {
+    errors.push(`${use.where}: result_protocol_legacy_for_new_campaign — wrap the v1 result through a registered legacy-result-adapter`);
+  }
+  if (protocol.protocol === 'v2') {
+    for (const problem of validateV2Envelope(resultJson, { tool_id: use.toolId, result_mode: protocol.mode })) {
+      errors.push(`${use.where}: v2_result_envelope_invalid: ${problem}`);
+    }
+    const bindings = Array.isArray(use.doc.tool_bindings) ? use.doc.tool_bindings : [];
+    const matching = bindings.find((b) => b && b.tool_id === use.toolId);
+    if (bindingRequired && matching) {
+      if (matching.result_mode !== resultJson.result_mode) errors.push(`${use.where}: binding_result_mode_mismatch`);
+      if (matching.result_schema !== resultJson.result_schema) errors.push(`${use.where}: binding_result_schema_mismatch`);
+    }
   }
 }
 
@@ -554,6 +736,7 @@ for (const file of walk(path.join(WS, 'hypotheses'), (p) => /^H-[0-9]{4}\.json$/
   const where = rel(file, WS);
   const doc = readJsonSafe(file);
   if (!doc) { errors.push(`${where}: invalid JSON`); continue; }
+  requireAcceptedVersion('hypothesis', doc, where);
   const isV2 = doc.schema_version === 2 || doc.schema_version === 3; // v6.2/v6.4 的结构化假说
   if (schemas.hypothesis) validate(schemas.hypothesis, doc, where, errors);
   requireFields(doc, ['hypothesis_id', 'statement', 'falsifiers', 'falsifier_hash'], where, errors);
@@ -753,6 +936,7 @@ for (const file of walk(path.join(WS, 'hypotheses', 'matrices'), (p) => /^DM-.+\
   const where = rel(file, WS);
   const dm = readJsonSafe(file);
   if (!dm) { errors.push(`${where}: invalid JSON`); continue; }
+  requireAcceptedVersion('discrimination_matrix', dm, where);
   if (schemas.matrix) validate(schemas.matrix, dm, where, errors);
   dmDocs.push({ doc: dm, where, file });
   requireFields(dm, ['schema', 'matrix_id', 'campaign_id', 'draft_count', 'regimes', 'rows', 'matrix_hash'], where, errors);
@@ -996,7 +1180,13 @@ for (const { file, doc } of taskDocs) {
     if (!inside(WS, abs)) { errors.push(`${where}: input artifact ${a.path} is outside the workspace`); continue; }
     if (!fs.existsSync(abs)) { errors.push(`${where}: input artifact ${a.path} does not exist`); continue; }
     if (a.hash !== null && a.hash !== undefined && a.hash !== '') {
-      if (sha256(readText(abs)) !== a.hash) errors.push(`${where}: input artifact ${a.path} hash does not match its content`);
+      if (sha256(readText(abs)) !== a.hash) {
+        const legacyAllowed = policyEntry && policyEntry.legacy_scope
+          && Array.isArray(policyEntry.legacy_scope.allowed_findings)
+          && policyEntry.legacy_scope.allowed_findings.includes('legacy_task_artifact_drift');
+        if (legacyAllowed) warnings.push(`${where}: legacy_task_artifact_drift — input artifact ${a.path} changed after this historical task was closed; not rewritten`);
+        else errors.push(`${where}: input artifact ${a.path} hash does not match its content`);
+      }
     }
   }
   for (const dep of doc.blocked_by || []) {
@@ -1056,6 +1246,7 @@ for (const file of walk(path.join(WS, 'ledger', 'commitments'), (p) => p.endsWit
   const doc = readJsonSafe(file);
   if (!doc) { errors.push(`${where}: invalid JSON`); continue; }
   commitmentDocs.push({ doc, where });
+  requireAcceptedVersion('commitment', doc, where);
   if (schemas.commitment) validate(schemas.commitment, doc, where, errors);
   if (doc.status === 'settled' && !doc.settled_by) {
     errors.push(`${where}: settled commitment needs settled_by (外部结算) — 自开自结不算结算`);
@@ -1743,6 +1934,7 @@ for (const file of walk(path.join(WS, 'kills'), (p) => /^K-[0-9]{4}\.json$/.test
   const doc = readJsonSafe(file);
   if (!doc) { errors.push(`${where}: invalid JSON`); continue; }
   killDocs.push({ doc, where, file });
+  requireAcceptedVersion('kill', doc, where);
   if (schemas.kill) validate(schemas.kill, doc, where, errors);
   requireFields(doc, ['kill_id', 'target', 'verdict', 'findings'], where, errors);
   if (!['kill', 'survive'].includes(doc.verdict)) errors.push(`${where}: verdict must be kill/survive`);
@@ -1902,6 +2094,13 @@ if (!board) {
   }
 }
 
+/* ---------- campaign governance + board projection（full policies only） ---------- */
+if (board && policyEntry && policyEntry.policy && policyEntry.policy.independence_required === true) {
+  const governance = validateGovernance(WS, ROOT, board, errors);
+  checkBoardProjection(WS, board, errors);
+  if (governance && schemas.campaignGovernance) validate(schemas.campaignGovernance, governance, 'campaign/governance.json', errors);
+}
+
 /* ---------- 异构双模型编队（v6.2 改造六 / D-0002） ----------
  * manifest.independence.enforce_heterogeneous_critic 打开后：
  *  - 同一战役的 Skeptic / Reader 任务必须记录 model_route，且 provider+model 不得
@@ -1909,7 +2108,8 @@ if (!board) {
  *  - 若环境暂时只有一条路由，board 必须显式声明 degraded_single_model=true 并
  *    关联一张未结债务卡（严禁静默同模型互审）。
  */
-if (board && manifest.independence && manifest.independence.enforce_heterogeneous_critic === true) {
+if (board && manifest.independence && manifest.independence.enforce_heterogeneous_critic === true
+    && policyEntry && policyEntry.policy && policyEntry.policy.independence_required === true) {
   const campaignTasks = taskDocs.filter((t) => (board.tasks || []).includes(t.doc.task_id));
   if (board.degraded_single_model === true) {
     const ref = board.degraded_single_model_ref;
@@ -2082,13 +2282,34 @@ for (const { doc: c, where } of commitmentDocs) {
     continue;
   }
   const freezeAt = Date.parse(freezeEv.at);
-  const bindings = [ticket.commitment, ticket.jump_portfolio, ticket.discrimination_matrix, ...(Array.isArray(ticket.hypotheses) ? ticket.hypotheses : [])];
+  if (policyEntry && policyEntry.policy && policyEntry.policy.independence_required === true && verifiedCount > 0) {
+    const outcomeEvents = historyEvents.filter((ev) => ev && ev.type === 'outcome-extracted' && ev.seq > freezeEv.seq);
+    if (outcomeEvents.length === 0) {
+      errors.push(`${ticketWhere}: outcome_extraction_not_on_chain — verified evidence exists but no outcome-extracted event follows the freeze`);
+    }
+  }
+  const bindings = [ticket.commitment, ticket.jump_portfolio, ticket.discrimination_matrix, ticket.governance, ...(Array.isArray(ticket.hypotheses) ? ticket.hypotheses : [])];
   for (const b of bindings) {
     if (!b || typeof b.path !== 'string' || typeof b.sha256 !== 'string') continue;
     const abs = path.join(WS, b.path);
     if (!fs.existsSync(abs)) { errors.push(`${ticketWhere}: bound artifact ${b.path} is missing (v6.3)`); continue; }
     if (sha256(readText(abs)) !== b.sha256) {
       errors.push(`${ticketWhere}: mutated_after_campaign_freeze: ${b.path} bytes changed since FT-${camp} (v6.3)`);
+    }
+  }
+  if (policyEntry && policyEntry.policy && policyEntry.policy.independence_required === true) {
+    if (!Array.isArray(ticket.allowed_tools) || ticket.allowed_tools.length === 0) {
+      errors.push(`${ticketWhere}: tool_epoch_outside_freeze_allowed_set — full campaign ticket must bind frozen allowed_tools[]`);
+    } else {
+      for (const allowed of ticket.allowed_tools) {
+        const entry = findEntry(ROOT, allowed.tool_id, allowed.version);
+        if (!entry) errors.push(`${ticketWhere}: allowed tool ${allowed.tool_id}@${allowed.version} has no registry entry`);
+        else {
+          if (entry.card_sha256 !== allowed.card_sha256) errors.push(`${ticketWhere}: allowed tool card hash mismatch for ${allowed.tool_id}`);
+          if (String(entry.registry_epoch) !== String(allowed.registry_epoch)) errors.push(`${ticketWhere}: allowed tool epoch mismatch for ${allowed.tool_id}`);
+          if (!entryMatchesCard(ROOT, entry)) errors.push(`${ticketWhere}: allowed tool card no longer matches its registry snapshot`);
+        }
+      }
     }
   }
   const campaignKill = killDocs.filter((k) => k.doc && k.doc.campaign_id === camp);
@@ -2319,18 +2540,14 @@ for (const { doc: dm, where: mw } of dmDocs) {
       errors.push(`${mw}: datasets_grouping dataset ${bucket.dataset_id} has no recon record`);
       continue;
     }
-    const terms = Array.isArray(found.record.adverse_event_terms_present) ? found.record.adverse_event_terms_present : [];
-    const accounted = new Map();
-    for (const t of Array.isArray(bucket.term_assignments) ? bucket.term_assignments : []) accounted.set(String(t && t.term).toLowerCase(), 'assigned');
-    for (const t of Array.isArray(bucket.negative_control_terms) ? bucket.negative_control_terms : []) accounted.set(String(t).toLowerCase(), 'negative_control');
-    for (const t of Array.isArray(bucket.excluded_with_reason) ? bucket.excluded_with_reason : []) accounted.set(String(t && t.term).toLowerCase(), 'excluded');
-    const targetOrgan = terms.length <= 40 || terms.some((t) => /gastro|respir|oropharyn/i.test(String(t && t.organ_system)));
-    if (!targetOrgan) continue;
-    for (const t of terms) {
-      const name = String(t && t.term);
-      if (!accounted.has(name.toLowerCase())) {
-        errors.push(`${mw}: unaccounted_recon_endpoint_term: ${bucket.dataset_id} recon lists "${name}" but datasets_grouping neither assigns nor excludes it with a reason (V64-05)`);
-      }
+    const campaignLens = lensIndex.get(dm.domain_id || (commitByCampaign.get(camp) && commitByCampaign.get(camp).doc.domain_id) || '');
+    const coverageRule = campaignLens && Array.isArray(campaignLens.rule_pack)
+      ? campaignLens.rule_pack.find((r) => r.id === 'clinical.source_term_coverage') : null;
+    if (!coverageRule) continue;
+    const handler = handlerFor('clinical.source_term_coverage');
+    if (!handler) { errors.push(`${mw}: lens handler clinical.source_term_coverage is not registered`); continue; }
+    for (const fi of handler.run({ reconRecord: found.record, bucket, params: coverageRule.params || {} })) {
+      errors.push(`${mw}: ${fi.message}`);
     }
   }
 }
@@ -2357,6 +2574,13 @@ for (const { doc: c, where: cw } of commitmentDocs) {
   if (pf.campaign_id !== camp) errors.push(`${pfWhere}: campaign_id ${pf.campaign_id} != ${camp}`);
   if (pf.verdict !== 'ready_to_freeze') {
     errors.push(`${pfWhere}: missing_or_failed_prefreeze_review: verdict=${pf.verdict} — a campaign may not freeze with a defective contract (V64-06)`);
+  }
+  const pfLens = lensIndex.get(c.domain_id || board.domain_id || '');
+  if (pfLens && Array.isArray(pfLens.rule_pack) && pfLens.rule_pack.some((x) => x.id === 'clinical.prefreeze_checks')) {
+    const handler = handlerFor('clinical.prefreeze_checks');
+    if (handler) {
+      for (const fi of handler.run({ prefreeze: pf })) errors.push(`${pfWhere}: ${fi.message}`);
+    }
   }
   for (const [name, state] of Object.entries(pf.checks || {})) {
     if (state !== 'pass') errors.push(`${pfWhere}: missing_or_failed_prefreeze_review: checks.${name}=${state} (V64-06)`);
@@ -2418,11 +2642,14 @@ for (const [, { doc: h, where: hw }] of hypothesisIndex.entries()) {
 /* 闸门 6 · 全模态 recon / 源内漏挖 / 摘要回读（V64-08 / 09 / 10） */
 for (const { doc: r, where: rw } of reconDocs) {
   if (!(Number(r.schema_version) >= 2)) continue;
-  for (const rec of Array.isArray(r.records) ? r.records : []) {
-    for (const field of ['adverse_event_terms_present', 'outcome_measures_headers', 'participant_flow_headers']) {
-      if (rec && rec[field] === undefined) errors.push(`${rw}: v6.4 recon record ${rec.dataset_id || '?'} is missing ${field} — full-modal headers must be recorded before the matrix is written (V64-08)`);
-    }
-  }
+  const campaignLens = lensIndex.get(r.domain_id || (r.campaign_id === (board && board.campaign_id) ? board.domain_id : null)
+    || (commitByCampaign.get(r.campaign_id) && commitByCampaign.get(r.campaign_id).doc.domain_id) || '');
+  const fullModalRule = campaignLens && Array.isArray(campaignLens.rule_pack)
+    ? campaignLens.rule_pack.find((x) => x.id === 'clinical.recon_full_modal') : null;
+  if (!fullModalRule) continue;
+  const handler = handlerFor('clinical.recon_full_modal');
+  if (!handler) { errors.push(`${rw}: lens handler clinical.recon_full_modal is not registered`); continue; }
+  for (const fi of handler.run({ recon: r })) errors.push(`${rw}: ${fi.message}`);
 }
 function deepFind(value, key, seen = new Set()) {
   if (!value || typeof value !== 'object') return undefined;
@@ -2437,10 +2664,13 @@ function deepFind(value, key, seen = new Set()) {
 }
 for (const { doc: k, where: kw, file: kf } of killDocs) {
   if (!(Number(k.schema_version) >= 5)) continue;
-  if (!k.checks || !k.checks.intra_source_completeness || typeof k.checks.intra_source_completeness !== 'object') {
-    errors.push(`${kw}: intra_source_completeness missing — v6.4 red team must audit outcomeMeasuresModule/participantFlowModule inside already-fetched src-*.json (V64-09)`);
-  } else if (!['pass', 'fail', 'blocked', 'weaken'].includes(String(k.checks.intra_source_completeness.verdict))) {
-    errors.push(`${kw}: checks.intra_source_completeness.verdict must be pass/fail/blocked/weaken (V64-09)`);
+  const killLens = lensIndex.get(k.domain_id || '');
+  const intraRule = killLens && Array.isArray(killLens.rule_pack)
+    ? killLens.rule_pack.find((x) => x.id === 'clinical.intra_source_completeness') : null;
+  if (intraRule) {
+    const handler = handlerFor('clinical.intra_source_completeness');
+    if (!handler) errors.push(`${kw}: lens handler clinical.intra_source_completeness is not registered`);
+    else for (const fi of handler.run({ kill: k })) errors.push(`${kw}: ${fi.message}`);
   }
   const recPath = typeof k.recompute_result_path === 'string'
     ? path.join(WS, k.recompute_result_path)
@@ -2474,18 +2704,25 @@ for (const { doc: k, where: kw, file: kf } of killDocs) {
 
 
 const reportFor = taskFilter ? `report.${taskFilter}` : 'report';
-const report = {
-  schema: 'drwho.judge_report.v1',
-  at: new Date().toISOString(),
+const selectedPolicy = policyEntry && policyEntry.policy ? policyEntry.policy : {};
+const independenceStatus = !selectedPolicy.independence_required
+  ? 'degraded_single_model'
+  : (board && board.degraded_single_model === true ? 'degraded_single_model' : 'heterogeneous_required');
+const report = buildJudgeReport({
   workspace: WS === ROOT ? '.' : WS,
   scope: taskFilter ? `task:${taskFilter}` : 'workspace',
   status: errors.length === 0 ? 'pass' : 'fail',
   counts,
   errors,
   warnings,
-};
-fs.mkdirSync(path.join(WS, 'judge'), { recursive: true });
-fs.writeFileSync(path.join(WS, 'judge', `${reportFor}.json`), JSON.stringify(report, null, 2) + '\n', 'utf8');
+  policyEntry,
+  independenceStatus,
+  assuranceLevel: selectedPolicy.assurance_level,
+});
+const defaultReportAbs = path.join(WS, 'judge', `${reportFor}.json`);
+const reportAbs = reportArg ? path.resolve(reportArg) : defaultReportAbs;
+writeReport(report, reportAbs);
+report.output = reportAbs;
 
 console.log(`judge: ${report.status.toUpperCase()}  scope=${report.scope}  evidence=${counts.evidence} tools=${counts.tools} hypotheses=${counts.hypotheses} tasks=${counts.tasks} history=${counts.history} sources=${counts.sources} probes=${counts.probes} commitments=${counts.commitments} debts=${counts.debts} kills=${counts.kills} cracks=${counts.cracks} reviews=${counts.reviews} inferences=${counts.inferences} domains=${counts.domains} drafts=${counts.drafts} matrices=${counts.matrices} fingerprints=${counts.fingerprints} bridges=${counts.bridges} predictions=${counts.predictions} spaces=${counts.spaces} recon=${counts.recon} jumps=${counts.jumps} tickets=${counts.tickets}`);
 for (const w of warnings) console.log('  warn  ' + w);
