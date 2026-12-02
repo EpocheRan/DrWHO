@@ -2277,7 +2277,8 @@ for (const file of walk(path.join(WS, 'inferences'), (p) => p.endsWith('.json'))
         errors.push(`${where}: ${e.code || 'residual_error'} at ${r.contrast_id || '?'}`);
       }
     }
-    if (doc.derivation_hash !== sha256(canonical({ contrasts: doc.contrasts, residuals: doc.residuals }))) {
+    if (Array.isArray(doc.contrasts) && Array.isArray(doc.residuals)
+      && doc.derivation_hash !== sha256(canonical({ contrasts: doc.contrasts, residuals: doc.residuals }))) {
       errors.push(`${where}: derivation_hash mismatch (v2 residual tensor changed?)`);
     }
   }
@@ -2788,6 +2789,22 @@ for (const { doc: dm, where: mw } of dmDocs) {
   else if (mask.campaign_id !== camp) errors.push(`${mw}: power_mask_campaign_mismatch`);
 }
 
+/* 闸门 0a · v7 工件版本准入（只有策略显式声明该 kind 时才检查，避免 full-v641 误伤） */
+{
+  const accepted = (policyEntry && policyEntry.policy && policyEntry.policy.accepted_versions) || {};
+  const check = (kind, doc, where) => {
+    if (!Array.isArray(accepted[kind])) return;
+    const version = doc && doc.schema_version !== undefined ? Number(doc.schema_version) : null;
+    if (!accepted[kind].includes(version)) {
+      errors.push(`${where}: unsupported_artifact_version — ${kind} version ${version === null ? 'unversioned' : version} is not accepted by policy ${policyEntry.policy.policy_id}`);
+    }
+  };
+  for (const [doc, where] of jumpDocs.map((j) => [j.doc, j.where])) check('jump_portfolio', doc, where);
+  for (const [doc, where] of reconDocs.map((r) => [r.doc, r.where])) check('recon_snapshot', doc, where);
+  for (const [doc, where] of inferenceDocs.map((i) => [i.doc, i.where])) check('inference', doc, where);
+  for (const [, entry] of spaceIndex) check('construction_space', entry.doc, entry.where);
+}
+
 /* 闸门 0b · JP v2 DIGR（PR-09B / V7D）：全部因子由 judge 从 divergence/recon/SP/CR 重算 */
 for (const { doc: jp, where: jw } of jumpDocs) {
   if (!(Number(jp.schema_version) >= 2)) continue;
@@ -2836,6 +2853,12 @@ for (const { doc: jp, where: jw } of jumpDocs) {
       : power.power < 0.10 ? 'pruned_underpowered_wall'
         : hSplit === 0 ? 'pruned_consensus_no_information' : null;
     if (pruned && String(cand.disposition) !== pruned) errors.push(`${jw}: candidate ${cand.question_id} should be ${pruned}, declared ${cand.disposition}`);
+    if (!pruned && cand.question_id === jp.selected_question_id && cand.disposition !== 'selected_primary') {
+      errors.push(`${jw}: selected candidate ${cand.question_id} disposition must be selected_primary`);
+    }
+    if (!pruned && cand.question_id !== jp.selected_question_id && cand.disposition === 'selected_primary') {
+      errors.push(`${jw}: non-selected candidate ${cand.question_id} may not claim selected_primary`);
+    }
     if (!pruned) scored.push({ id: cand.question_id, eigr });
   }
   const selected = candidates.find((c) => c && c.question_id === jp.selected_question_id);

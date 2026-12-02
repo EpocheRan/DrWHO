@@ -1,7 +1,7 @@
 {
   "schema": "drwho.release_manifest.v1",
   "engine_version": "6.5.0-dev",
-  "engine_commit": "299d2dae5801c75dc98d439477111feeab89c0f0",
+  "engine_commit": "be014380548ba1b211888d4cbe4226e0e2eb13f5",
   "hash_policy": "bytes-v1",
   "files": [
     {
@@ -281,8 +281,8 @@
     },
     {
       "path": "scripts/judge.mjs",
-      "size": 185279,
-      "bytes_sha256": "sha256:59820ac974fc87bc904ddbad7d4d4a1e6fd8e1ba9ce1ad22efc0c6b1a6139213"
+      "size": 186847,
+      "bytes_sha256": "sha256:8debc922b49903219ef4ec2bbf5ccc6ac1c4c210cac8aeecfeabe9155fed8afa"
     },
     {
       "path": "scripts/lenses/handlers/case.mjs",
@@ -381,8 +381,8 @@
     },
     {
       "path": "scripts/test-judge.mjs",
-      "size": 118264,
-      "bytes_sha256": "sha256:33260f19b8d08968c704bf3cd0894768c748920c380c1a9e463d1b1aebb7e2a1"
+      "size": 129524,
+      "bytes_sha256": "sha256:492a7b5e46e7a85be9cfb042bba818d0a9ac5ba127e637c63d71a4310030cf18"
     },
     {
       "path": "scripts/testing/campaign-fixture.mjs",

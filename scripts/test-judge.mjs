@@ -1816,7 +1816,7 @@ add('V7A-07', 'must-fail', 'v3 前瞻护照重算结果 mtime 早于冻结必须
 const WIDE = { hypothesis_id: 'H-0001', spec_id: 'F-1', regime_id: 'R1', primary: true, theta_hat: -6.5, ci_low: -18.51, ci_high: 5.51, unit: 'g/m2', polarity: 'lower_is_better', predicted: 'benefit', null_band: { delta0: 1, delta1: 2 }, reachability: 'exists_now' };
 const REFUTED_DIR = { hypothesis_id: 'H-0002', spec_id: 'F-2', regime_id: 'R9', primary: true, theta_hat: 3.9, ci_low: 0.32, ci_high: 7.48, unit: 'mg/L', polarity: 'lower_is_better', predicted: 'benefit', null_band: { delta0: 0.25, delta1: 0.5 }, reachability: 'exists_now' };
 
-function v7KillCard(dir, inputs, { boundary = false, tweak = null } = {}) {
+function v7KillCard(dir, inputs, { boundary = false, tweak = null, skipSnapshot = false } = {}) {
   // 清掉测试基座自带的 T-* 任务卡，使 board.tasks=[] 与 team/tasks 投影一致。
   const tasksDir = path.join(dir, 'team/tasks');
   if (fs.existsSync(tasksDir)) {
@@ -1838,7 +1838,7 @@ function v7KillCard(dir, inputs, { boundary = false, tweak = null } = {}) {
     fs.writeFileSync(releasePath, JSON.stringify(release, null, 2) + '\n', 'utf8');
   }
   seedV641Campaign(dir);
-  const snap = computeRateSnapshot(inputs);
+  const snap = skipSnapshot ? null : computeRateSnapshot(inputs);
   const doc = {
     schema: 'drwho.kill.v5', schema_version: 6, kill_id: 'K-0099', campaign_id: 'P99-test',
     domain_id: 'clinical_rct', target: 'H-0001', verdict: 'kill', findings: [],
@@ -1853,8 +1853,8 @@ function v7KillCard(dir, inputs, { boundary = false, tweak = null } = {}) {
     recomputed: { fixture: 1 },
     recompute_result_path: 'kills/recompute-K0099.json',
     decision_inputs: inputs,
-    hypothesis_states: snap.states,
-    discriminative_rates: { formula_version: 2, contrast: snap.contrast, hypothesis: snap.hypothesis },
+    hypothesis_states: snap ? snap.states : {},
+    discriminative_rates: snap ? { formula_version: 2, contrast: snap.contrast, hypothesis: snap.hypothesis } : { formula_version: 2, contrast: { not_estimable: true }, hypothesis: { not_estimable: true } },
     boundary_refs: boundary ? ['B-0001'] : [],
   };
   if (tweak) tweak(doc, snap);
@@ -1928,6 +1928,169 @@ add('V7D-06', 'must-fail', '被剪枝候选不得被选为主攻', (d) => {
   jp.selected_question_id = victim.question_id;
   writeJson(d, 'ledger/jumps/JP-0001.json', jp);
 }, /pruned|selected_question_id/);
+add('V7D-07', 'must-fail', 'divergence 文件哈希不符', (d) => {
+  seedV7Artifacts(d);
+  const p = path.join(d, 'ledger/jumps/JP-0001.json');
+  const jp = JSON.parse(fs.readFileSync(p, 'utf8'));
+  jp.divergence_sha256 = 'sha256:' + '0'.repeat(64);
+  writeJson(d, 'ledger/jumps/JP-0001.json', jp);
+}, /divergence_sha256_mismatch/);
+add('V7D-08', 'must-fail', 'divergence 未覆盖全部草稿符号', (d) => {
+  seedV7Artifacts(d);
+  const p = path.join(d, 'ledger/jumps/v7-divergence.json');
+  const div = JSON.parse(fs.readFileSync(p, 'utf8'));
+  div.questions[0].signs.pop();
+  writeJson(d, 'ledger/jumps/v7-divergence.json', div);
+  const jpPath = path.join(d, 'ledger/jumps/JP-0001.json');
+  const jp = JSON.parse(fs.readFileSync(jpPath, 'utf8'));
+  jp.divergence_sha256 = sha256(fs.readFileSync(p, 'utf8'));
+  writeJson(d, 'ledger/jumps/JP-0001.json', jp);
+}, /missing sign for/);
+add('V7D-09', 'must-fail', 'selected 不是非剪枝候选的最高 DIGR', (d) => {
+  seedV7Artifacts(d);
+  const p = path.join(d, 'ledger/jumps/JP-0001.json');
+  const jp = JSON.parse(fs.readFileSync(p, 'utf8'));
+  const ranked = [...jp.candidates].sort((a, b) => Number(a.eigr) - Number(b.eigr));
+  jp.selected_question_id = ranked[0].question_id;
+  for (const c of jp.candidates) c.disposition = c.question_id === ranked[0].question_id ? 'selected_primary' : 'parked_frontier';
+  writeJson(d, 'ledger/jumps/JP-0001.json', jp);
+}, /not the highest non-pruned DIGR/);
+add('V7D-10', 'must-fail', 'leverage 的 linked_crack_refs 虚增/抹除导致 eigr 不符', (d) => {
+  seedV7Artifacts(d);
+  const p = path.join(d, 'ledger/jumps/JP-0001.json');
+  const jp = JSON.parse(fs.readFileSync(p, 'utf8'));
+  for (const c of jp.candidates) c.linked_crack_refs = [];
+  writeJson(d, 'ledger/jumps/JP-0001.json', jp);
+}, /eigr_mismatch/);
+add('V7D-11', 'must-fail', 'f_recon 非 0/1 必须判红', (d) => {
+  seedV7Artifacts(d);
+  const p = path.join(d, 'ledger/jumps/JP-0001.json');
+  const jp = JSON.parse(fs.readFileSync(p, 'utf8'));
+  jp.candidates[0].f_recon = 2;
+  writeJson(d, 'ledger/jumps/JP-0001.json', jp);
+}, /f_recon must be 0\/1/);
+add('V7D-12', 'must-fail', 'prior_sd_reference 的 source 未抓取必须判红', (d) => {
+  seedV7Artifacts(d);
+  const p = path.join(d, 'sources/src-0001.json');
+  const src = JSON.parse(fs.readFileSync(p, 'utf8'));
+  src.source_status = 'blocked';
+  writeJson(d, 'sources/src-0001.json', src);
+}, /missing or not fetched/);
+add('V7D-13', 'must-fail', 'SP 演化 before 状态不链式', (d) => {
+  seedV7Artifacts(d);
+  const p = path.join(d, 'map/spaces/SP-0001.json');
+  const sp = JSON.parse(fs.readFileSync(p, 'utf8'));
+  sp.evolution_log.push({
+    ...sp.evolution_log[0],
+    before: { axis_ids: ['A1', 'A2', 'A3'], cell_ids: ['C99'] },
+  });
+  writeJson(d, 'map/spaces/SP-0001.json', sp);
+}, /space_topology_invalid/);
+add('V7-POLICY-03', 'must-fail', 'full-v70 下 v1 JP 必须被版本门拒绝', (d) => {
+  seedV7Artifacts(d);
+  const p = path.join(d, 'ledger/jumps/JP-0001.json');
+  const jp = JSON.parse(fs.readFileSync(p, 'utf8'));
+  delete jp.schema_version;
+  writeJson(d, 'ledger/jumps/JP-0001.json', jp);
+}, /unsupported_artifact_version.*jump_portfolio|jump_portfolio version/);
+add('V7-POLICY-04', 'must-fail', 'full-v70 下 v1 IN 必须被版本门拒绝', (d) => {
+  seedV7ConvergenceArtifacts(d);
+  const p = path.join(d, 'inferences/IN-0001.json');
+  const inf = JSON.parse(fs.readFileSync(p, 'utf8'));
+  delete inf.schema_version;
+  writeJson(d, 'inferences/IN-0001.json', inf);
+}, /unsupported_artifact_version.*inference|inference version/);
+add('V7B-15', 'must-fail', 'kill v6 比率点估计手改', (d) => {
+  v7KillCard(d, [WIDE, REFUTED_DIR], { boundary: true, tweak: (doc) => { doc.discriminative_rates.contrast.point = 0.123; } });
+}, /discriminative_rates\.contrast\.point/);
+add('V7B-16', 'must-fail', 'kill v6 比率缺 CI 必须判红', (d) => {
+  v7KillCard(d, [WIDE, REFUTED_DIR], { boundary: true, tweak: (doc) => { delete doc.discriminative_rates.hypothesis.ci95_low; } });
+}, /must carry ci95_low/);
+add('V7B-17', 'must-fail', '边界卡类别必须是样本量墙', (d) => {
+  v7KillCard(d, [WIDE], { boundary: true });
+  const p = path.join(d, 'map/boundaries/B-0001.json');
+  const b = JSON.parse(fs.readFileSync(p, 'utf8'));
+  b.boundary_class = 'outcome_window_and_endpoint_gap';
+  writeJson(d, 'map/boundaries/B-0001.json', b);
+}, /no sample_size_wall boundary card/);
+add('V7B-18', 'must-fail', 'kill v6 decision_inputs 缺 spec_id', (d) => {
+  v7KillCard(d, [WIDE], { boundary: true, tweak: (doc) => { delete doc.decision_inputs[0].spec_id; } });
+}, /spec_id/);
+add('V7A-11', 'must-fail', 'v3 护照缺 epistemic_role 必须被判红', (d) => {
+  seedV641Campaign(d);
+  const doc = addV3Passport(d, { claimId: 'CL-9901' });
+  delete doc.epistemic_role;
+  writeJson(d, 'evidence/CL-9901.json', doc);
+}, /epistemic_role/);
+add('V7A-12', 'must-fail', 'v3 护照缺 contrast_key 必须被判红', (d) => {
+  seedV641Campaign(d);
+  const doc = addV3Passport(d, { claimId: 'CL-9901' });
+  delete doc.contrast_key;
+  writeJson(d, 'evidence/CL-9901.json', doc);
+}, /contrast_key/);
+add('V7B-19', 'must-fail', 'kill v6 缺 boundary_refs 字段', (d) => {
+  v7KillCard(d, [WIDE, REFUTED_DIR], { boundary: true, tweak: (doc) => { delete doc.boundary_refs; } });
+}, /boundary_refs/);
+add('V7B-20', 'must-fail', 'null_band 的 delta1 必须大于 delta0', (d) => {
+  v7KillCard(d, [{ ...WIDE, null_band: { delta0: 2, delta1: 1 } }, REFUTED_DIR], { boundary: true, skipSnapshot: true });
+}, /invalid_null_band/);
+add('V7B-21', 'must-fail', 'decision_inputs 的 predicted 不得为 non_monotone', (d) => {
+  v7KillCard(d, [{ ...WIDE, predicted: 'non_monotone' }, REFUTED_DIR], { boundary: true, skipSnapshot: true });
+}, /non_monotone|predicted/);
+add('V7D-14', 'must-fail', 'divergence 符号必须是 +\/-\/0', (d) => {
+  seedV7Artifacts(d);
+  const p = path.join(d, 'ledger/jumps/v7-divergence.json');
+  const div = JSON.parse(fs.readFileSync(p, 'utf8'));
+  div.questions[0].signs[0].sign = 'X';
+  writeJson(d, 'ledger/jumps/v7-divergence.json', div);
+  const jpPath = path.join(d, 'ledger/jumps/JP-0001.json');
+  const jp = JSON.parse(fs.readFileSync(jpPath, 'utf8'));
+  jp.divergence_sha256 = sha256(fs.readFileSync(p, 'utf8'));
+  writeJson(d, 'ledger/jumps/JP-0001.json', jp);
+}, /invalid draft sign/);
+add('V7D-15', 'must-fail', 'candidate disposition 与重算剪枝状态不符', (d) => {
+  seedV7Artifacts(d);
+  const p = path.join(d, 'ledger/jumps/JP-0001.json');
+  const jp = JSON.parse(fs.readFileSync(p, 'utf8'));
+  const selected = jp.candidates.find((c) => c.question_id === jp.selected_question_id);
+  selected.disposition = 'parked_frontier';
+  writeJson(d, 'ledger/jumps/JP-0001.json', jp);
+}, /should be selected_primary|disposition/);
+add('V7D-16', 'must-fail', 'candidate c_compute 不得为 0', (d) => {
+  seedV7Artifacts(d);
+  const p = path.join(d, 'ledger/jumps/JP-0001.json');
+  const jp = JSON.parse(fs.readFileSync(p, 'utf8'));
+  jp.candidates[0].c_compute = 0;
+  writeJson(d, 'ledger/jumps/JP-0001.json', jp);
+}, /c_compute/);
+add('V7E-17', 'must-fail', 'IN contrast 的 se 必须为正', (d) => {
+  seedV7ConvergenceArtifacts(d);
+  const p = path.join(d, 'inferences/IN-0001.json');
+  const inf = JSON.parse(fs.readFileSync(p, 'utf8'));
+  inf.contrasts[0].se = 0;
+  writeJson(d, 'inferences/IN-0001.json', inf);
+}, /se_not_positive|se/);
+add('V7E-18', 'must-fail', 'residual 引用不存在的 contrast', (d) => {
+  seedV7ConvergenceArtifacts(d);
+  const p = path.join(d, 'inferences/IN-0001.json');
+  const inf = JSON.parse(fs.readFileSync(p, 'utf8'));
+  inf.residuals[0].contrast_id = 'C99';
+  writeJson(d, 'inferences/IN-0001.json', inf);
+}, /unknown contrast/);
+add('V7E-19', 'must-fail', 'IN v2 缺 contrasts 字段', (d) => {
+  seedV7ConvergenceArtifacts(d);
+  const p = path.join(d, 'inferences/IN-0001.json');
+  const inf = JSON.parse(fs.readFileSync(p, 'utf8'));
+  delete inf.contrasts;
+  writeJson(d, 'inferences/IN-0001.json', inf);
+}, /contrasts/);
+add('V7-POLICY-05', 'must-fail', 'full-v70 下 v2 recon 必须被版本门拒绝', (d) => {
+  seedV7Artifacts(d);
+  const p = path.join(d, 'sources/recon/v7-recon.json');
+  const r = JSON.parse(fs.readFileSync(p, 'utf8'));
+  r.schema_version = 2;
+  writeJson(d, 'sources/recon/v7-recon.json', r);
+}, /unsupported_artifact_version.*recon_snapshot|recon_snapshot version/);
 
 /* ---------------- v7 / PR-10：IN v2 残差 / 抗噪 / ECS ---------------- */
 add('V7E-01', 'must-pass', '合法 IN v2 + supersedes + ECS progressive 通过判卷', (d) => {
@@ -1962,6 +2125,60 @@ add('V7E-11', 'must-fail', '无证据却自报 progressive_synthesis 必须判�
   inf.derivation_hash = sha256(canonical({ contrasts: inf.contrasts, residuals: inf.residuals }));
   writeJson(d, 'inferences/IN-0001.json', inf);
 }, /false_progressive_claim/);
+add('V7E-12', 'must-fail', 'IN v2 log_bf 手改必须判红', (d) => {
+  seedV7ConvergenceArtifacts(d);
+  const p = path.join(d, 'inferences/IN-0001.json');
+  const inf = JSON.parse(fs.readFileSync(p, 'utf8'));
+  inf.residuals[0].log_bf = 99;
+  writeJson(d, 'inferences/IN-0001.json', inf);
+}, /log_bf_mismatch/);
+add('V7E-13', 'must-fail', 'IN v2 derivation_hash 手改必须判红', (d) => {
+  seedV7ConvergenceArtifacts(d);
+  const p = path.join(d, 'inferences/IN-0001.json');
+  const inf = JSON.parse(fs.readFileSync(p, 'utf8'));
+  inf.derivation_hash = 'sha256:' + '0'.repeat(64);
+  writeJson(d, 'inferences/IN-0001.json', inf);
+}, /derivation_hash mismatch/);
+add('V7E-14', 'must-fail', 'IN v2 freeze_seq 必须等于链上 campaign-freeze seq', (d) => {
+  seedV7ConvergenceArtifacts(d);
+  const p = path.join(d, 'inferences/IN-0001.json');
+  const inf = JSON.parse(fs.readFileSync(p, 'utf8'));
+  inf.freeze_seq = 999;
+  writeJson(d, 'inferences/IN-0001.json', inf);
+}, /freeze_seq must equal/);
+add('V7E-15', 'must-fail', 'v4 supersedes 没有 IN v2 必须判红', (d) => {
+  seedV7ConvergenceArtifacts(d);
+  fs.rmSync(path.join(d, 'inferences/IN-0001.json'));
+}, /requires inference v2/);
+add('V7E-16', 'must-fail', '反常卡缺 regime_refs 时不得作为 supersedes 依据', (d) => {
+  seedV7ConvergenceArtifacts(d);
+  const p = path.join(d, 'map/cracks/CR-0001.json');
+  const cr = JSON.parse(fs.readFileSync(p, 'utf8'));
+  delete cr.regime_refs;
+  writeJson(d, 'map/cracks/CR-0001.json', cr);
+}, /supersedes_on_underpowered_noise/);
+add('V7-POLICY-01', 'must-fail', 'full-v70 未启用时必须拒绝其战役', (d) => {
+  seedV7Artifacts(d);
+  const p = path.join(d, 'policies/full-v70.json');
+  const policy = JSON.parse(fs.readFileSync(p, 'utf8'));
+  policy.enabled = false;
+  writeJson(d, 'policies/full-v70.json', policy);
+  const rel = path.join(d, 'release/manifest.json');
+  const manifest = JSON.parse(fs.readFileSync(rel, 'utf8'));
+  const entry = (manifest.files || []).find((f) => f.path === 'policies/full-v70.json');
+  if (entry) {
+    entry.bytes_sha256 = 'sha256:' + crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');
+    writeJson(d, 'release/manifest.json', manifest);
+  }
+}, /policy_disabled|not activated/);
+add('V7-POLICY-02', 'must-fail', 'full-v70 下 v1 构造空间必须被版本门拒绝', (d) => {
+  seedV7Artifacts(d);
+  const p = path.join(d, 'map/spaces/SP-0001.json');
+  const sp = JSON.parse(fs.readFileSync(p, 'utf8'));
+  delete sp.schema_version;
+  delete sp.evolution_log;
+  writeJson(d, 'map/spaces/SP-0001.json', sp);
+}, /unsupported_artifact_version.*construction_space|construction_space version/);
 
 /* ---------------- runner ---------------- */
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'drwho-negative-'));
