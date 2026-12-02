@@ -1,9 +1,129 @@
 {
-  "schema": "drwho.tool_registry.v1",
+  "schema": "drwho.tool_registry.v2",
+  "epoch": "EPOCH-0",
   "tools": [
     "TOOL-0001",
     "TOOL-0002",
     "TOOL-0003",
     "TOOL-0004"
-  ]
+  ],
+  "entries": [
+    {
+      "tool_id": "TOOL-0001",
+      "version": "0.1.0",
+      "card": "tools/cards/TOOL-0001.json",
+      "card_sha256": "sha256:ee27c0b4b55b510dc82c7ad158e68c059bb70a58d1d234c3f038b1d549bc202e",
+      "artifact": "tools/sandbox/tool-0001.mjs",
+      "artifact_sha256": "sha256:e3ba3b97df75c245038a3347b2fc95565738610f22e7ef018e69d993893ecf0d",
+      "report": "tools/calibration/TOOL-0001-report.json",
+      "report_sha256": "sha256:d7ee1f0dd131078de83271746699d66d370a0e64365ae6278e905d416f430fed",
+      "result_modes": [
+        "binary_2x2"
+      ],
+      "can_verify_passport": true,
+      "registry_epoch": "EPOCH-0",
+      "binding_seq": 1,
+      "assurance": "retroactive_snapshot",
+      "source_baseline": "main@c79acc5",
+      "registered_at": "2026-11-28T11:15:41.099Z",
+      "report_semantic_digest": "sha256:a4133b742d173f410001d6f78355c1985661f3897bfdff708b958d111b7a638c",
+      "replayable": true,
+      "runtime_dependencies": [
+        "scripts/lib.mjs",
+        "tools/sandbox/tool-0001.mjs"
+      ],
+      "calibration_dependencies": [
+        "tools/calibration/TOOL-0001-calibrate.mjs",
+        "tools/calibration/TOOL-0001-independent.mjs"
+      ]
+    },
+    {
+      "tool_id": "TOOL-0002",
+      "version": "1.1.1",
+      "card": "tools/cards/TOOL-0002.json",
+      "card_sha256": "sha256:c026bbb49d882be61cb7e38726f572e2215c1e7c382ec9d02b431c1c6b0220fb",
+      "artifact": "tools/sandbox/tool-0002.mjs",
+      "artifact_sha256": "sha256:ffdfc30c66a5f07f721371285f9984b05407d104cfdd7cf330eef9d2108c37fb",
+      "report": "tools/calibration/TOOL-0002-combined-report.json",
+      "report_sha256": "sha256:aa5e6f99a04f9215ac3e7b21ca3b7469e8d1f3b3ba67c0536ea7918df6dd3e01",
+      "result_modes": [],
+      "can_verify_passport": false,
+      "registry_epoch": "EPOCH-0",
+      "binding_seq": 1,
+      "assurance": "retroactive_snapshot",
+      "source_baseline": "main@c79acc5",
+      "registered_at": "2026-11-28T11:15:41.157Z",
+      "report_semantic_digest": "sha256:15be1d3a054870edb078b27c679b39061b8e06de47421856e62a52b2f45eee6c",
+      "replayable": false,
+      "runtime_dependencies": [
+        "tools/sandbox/tool-0002.mjs"
+      ],
+      "calibration_dependencies": [
+        "tools/sandbox/fixtures/ctgov-search-page1.json",
+        "tools/sandbox/fixtures/ctgov-search-page2.json",
+        "tools/sandbox/fixtures/ctgov-study-sample.json",
+        "tools/sandbox/fixtures/ctgov-study-no-results.json",
+        "tools/sandbox/fixtures/epmc-sample.json",
+        "tools/sandbox/TOOL-0002-card-draft.json"
+      ]
+    },
+    {
+      "tool_id": "TOOL-0003",
+      "version": "0.1.0",
+      "card": "tools/cards/TOOL-0003.json",
+      "card_sha256": "sha256:170533c29fc264004f82439b4250547b0560cfab32b38600a5e94d206bd9c62e",
+      "artifact": "tools/sandbox/tool-0003.mjs",
+      "artifact_sha256": "sha256:a95e936c75f1e2ebc76f6c573896a867636799c135ec35a072baae1bb3b6bb77",
+      "report": "tools/calibration/TOOL-0003-report.json",
+      "report_sha256": "sha256:77266dde8cc4f2bff84e1cf178095dfe7194a5649da713553dc10f55266691a8",
+      "result_modes": [
+        "aggregate_scalar"
+      ],
+      "can_verify_passport": true,
+      "registry_epoch": "EPOCH-0",
+      "binding_seq": 1,
+      "assurance": "retroactive_snapshot",
+      "source_baseline": "main@c79acc5",
+      "registered_at": "2026-11-28T11:15:41.202Z",
+      "report_semantic_digest": "sha256:682f77d89facd3ffd771402e45e2eab96eae951e33edf5f23f3d745e7954c651",
+      "replayable": true,
+      "runtime_dependencies": [
+        "scripts/lib.mjs",
+        "tools/sandbox/tool-0003.mjs"
+      ],
+      "calibration_dependencies": [
+        "tools/calibration/TOOL-0003-calibrate.mjs",
+        "tools/calibration/TOOL-0003-independent.mjs"
+      ]
+    },
+    {
+      "tool_id": "TOOL-0004",
+      "version": "1.0.0",
+      "card": "tools/cards/TOOL-0004.json",
+      "card_sha256": "sha256:e73c2422b3e401e004a48ac6f956a389449fed9b2d43c3f1f246767a692028d1",
+      "artifact": "tools/sandbox/tool-0004.mjs",
+      "artifact_sha256": "sha256:86d1df82103ff26426ccf0079862737364391c65ef0a935c74a815917d21ac64",
+      "report": "tools/calibration/TOOL-0004-report.json",
+      "report_sha256": "sha256:5cf7cc2f58b1e58c9dac58dc7c4b97841bc656eb2a11624253363dc9fa7d3e0c",
+      "result_modes": [
+        "continuous_or_curve"
+      ],
+      "can_verify_passport": true,
+      "registry_epoch": "EPOCH-0",
+      "binding_seq": 1,
+      "assurance": "retroactive_snapshot",
+      "source_baseline": "main@c79acc5",
+      "registered_at": "2026-11-28T11:15:41.245Z",
+      "report_semantic_digest": "sha256:a42dc9455d5098ddc6331fe6c5b222cc3edf59e411799a59e0d7456bd3fdcbc0",
+      "replayable": true,
+      "runtime_dependencies": [
+        "scripts/lib.mjs",
+        "tools/sandbox/tool-0004.mjs"
+      ],
+      "calibration_dependencies": [
+        "tools/calibration/TOOL-0004-calibrate.mjs"
+      ]
+    }
+  ],
+  "epoch_note": "Epoch 0 is a migration-time retroactive snapshot. It is not proof of the original issuance-time card state."
 }

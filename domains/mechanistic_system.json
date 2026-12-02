@@ -22,5 +22,6 @@
     "mode": "intervention_curve",
     "require_ablation_baseline": true
   },
-  "required_kill_checks": ["ablation_and_control", "regime_invariance"]
+  "required_kill_checks": ["ablation_and_control", "regime_invariance"],
+  "rule_pack": []
 }

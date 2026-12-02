@@ -1,1 +1,0 @@
-{"cache_path":"cache/query-d767714ba22db784.json","command":"search-epmc","fetched_at":"2026-11-22T07:46:37.162Z","raw_sha256":"sha256:9d8ab2482fb5268371eef1508b71bcb77d10665361b03d9a88b3e5c3ea266a55","url":"https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=%22snus%22+AND+%22peptic+ulcer%22&format=json&pageSize=30"}

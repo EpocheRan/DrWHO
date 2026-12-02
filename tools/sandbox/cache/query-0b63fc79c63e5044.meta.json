@@ -1,1 +1,0 @@
-{"cache_path":"cache/query-0b63fc79c63e5044.json","command":"search-epmc","fetched_at":"2026-11-22T07:32:23.802Z","raw_sha256":"sha256:d797014ea764040d39cdcc26910b4a553e1fb0068c63036f1d17a075d602d6e5","url":"https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=%22nicotine+patch%22+AND+%22vomiting%22&format=json&pageSize=30"}

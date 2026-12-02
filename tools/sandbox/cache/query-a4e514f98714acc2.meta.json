@@ -1,1 +1,0 @@
-{"cache_path":"cache/query-a4e514f98714acc2.json","command":"search-epmc","fetched_at":"2026-11-22T07:39:44.237Z","raw_sha256":"sha256:d03cbba34f6a540646e9ab0cd4f431d70a36e2f9ec0972af63ac24e13edf99ae","url":"https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=%22nicotine%22+AND+%22ulcer+healing%22&format=json&pageSize=60"}

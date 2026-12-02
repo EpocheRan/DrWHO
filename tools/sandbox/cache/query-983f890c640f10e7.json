@@ -1,8 +1,0 @@
-{"studies":[
-{"protocolSection":{"identificationModule":{"nctId":"NCT02564315","briefTitle":"The Long-Term Quitting (Smoking Cessation) Study"},"statusModule":{"overallStatus":"COMPLETED"},"designModule":{"enrollmentInfo":{"count":1154}}},"hasResults":false},
-{"protocolSection":{"identificationModule":{"nctId":"NCT05311085","briefTitle":"Cytisine and E-cigarettes With Supportive Text-messaging for Smoking Cessation (Cess@Tion)"},"statusModule":{"overallStatus":"COMPLETED"},"designModule":{"enrollmentInfo":{"count":807}}},"hasResults":false},
-{"protocolSection":{"identificationModule":{"nctId":"NCT02351167","briefTitle":"Genetically Informed Smoking Cessation Trial"},"statusModule":{"overallStatus":"COMPLETED"},"designModule":{"enrollmentInfo":{"count":822}}},"hasResults":true},
-{"protocolSection":{"identificationModule":{"nctId":"NCT04188873","briefTitle":"Cessation Screening Project"},"statusModule":{"overallStatus":"COMPLETED"},"designModule":{"enrollmentInfo":{"count":538}}},"hasResults":true},
-{"protocolSection":{"identificationModule":{"nctId":"NCT02681510","briefTitle":"UW-CTRI Triple Medication Smoking Cessation Study"},"statusModule":{"overallStatus":"COMPLETED"},"designModule":{"enrollmentInfo":{"count":36}}},"hasResults":true},
-{"protocolSection":{"identificationModule":{"nctId":"NCT01553084","briefTitle":"A Comparative Effectiveness & Long Term Health Study in Wisconsin Smokers"},"statusModule":{"overallStatus":"COMPLETED"},"designModule":{"enrollmentInfo":{"count":1086}}},"hasResults":true}
-]}

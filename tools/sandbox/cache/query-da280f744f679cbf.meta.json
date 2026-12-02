@@ -1,1 +1,0 @@
-{"cache_path":"cache/query-da280f744f679cbf.json","command":"search-epmc","fetched_at":"2026-11-22T07:48:05.868Z","raw_sha256":"sha256:91d6fc1e38d5addfe70596d9f0ee67f3ea81442f9b392a5cda657bf3f3cc731d","url":"https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=%22snus%22+AND+%22reflux%22&format=json&pageSize=30"}

@@ -29,10 +29,14 @@ import { spawnSync } from 'node:child_process';
 import {
   ROOT, sha256, canonical,
 } from './lib.mjs';
+import { createFixtureBase, copyFixture } from './testing/fixture-builder.mjs';
+import { isWorkspaceRoot } from './core/workspace.mjs';
 
 const args = process.argv.slice(2);
 const onlyAt = args.indexOf('--only');
 const onlyFilter = onlyAt >= 0 ? args[onlyAt + 1] : null;
+const outAt = args.indexOf('--out');
+const outFilter = outAt >= 0 ? args[outAt + 1] : null;
 
 const CASES = [];
 const add = (id, kind, name, mutate, expect) => CASES.push({ id, kind, name, mutate, expect });
@@ -300,6 +304,25 @@ function anchoredDryrunFixture(dir, opts = {}) {
 
 /* ---------------- cases ---------------- */
 add('baseline-empty', 'must-pass', '干净工作区不得误报', null);
+add('schema-required-missing', 'must-fail', '必需 Schema 被删除时不得降级为字段检查', (d) => {
+  fs.rmSync(path.join(d, 'schemas/evidence_passport.schema.json'));
+}, /schema_missing_or_tampered/);
+add('schema-hash-tampered', 'must-fail', 'Schema 文件字节与清单不符必须失败', (d) => {
+  const p = path.join(d, 'schemas/crack.schema.json');
+  fs.writeFileSync(p, fs.readFileSync(p, 'utf8').replace('"title"', '"title"  '), 'utf8');
+}, /schema_missing_or_tampered/);
+add('schema-unknown-keyword', 'must-fail', 'Schema 使用不支持的关键字必须失败关闭', (d) => {
+  const rel = 'schemas/crack.schema.json';
+  const p = path.join(d, rel);
+  const doc = JSON.parse(fs.readFileSync(p, 'utf8'));
+  doc.oneOf = [];
+  fs.writeFileSync(p, JSON.stringify(doc, null, 2) + '\n', 'utf8');
+  const mp = path.join(d, 'schemas/manifest.json');
+  const manifest = JSON.parse(fs.readFileSync(mp, 'utf8'));
+  const entry = manifest.required.find((x) => x.file === 'crack.schema.json');
+  entry.bytes_sha256 = sha256(fs.readFileSync(p, 'utf8'));
+  fs.writeFileSync(mp, JSON.stringify(manifest, null, 2) + '\n', 'utf8');
+}, /unsupported schema keyword "oneOf"/);
 
 // —— 历史链（P0）——
 add('history-payload-missing', 'must-fail', '已锚定文件被删除，链校验必须失败', (d) => {
@@ -674,15 +697,15 @@ add('evidence-verified-no-source-id', 'must-fail', 'verified 护照没有 source
 }, /must name source_id/);
 add('evidence-recompute-script-missing', 'must-fail', '重算脚本文件不存在', (d) => {
   verifiedEvidence(d);
-  const doc = JSON.parse(fs.readFileSync(path.join(d, 'evidence/CL-0001.json'), 'utf8'));
+  const doc = JSON.parse(fs.readFileSync(path.join(d, 'evidence/CL-9901.json'), 'utf8'));
   doc.recompute.script_path = 'evidence/does-not-exist.mjs';
-  writeJson(d, 'evidence/CL-0001.json', doc);
+  writeJson(d, 'evidence/CL-9901.json', doc);
 }, /script_path .* is missing/);
 add('evidence-recompute-hash-mismatch', 'must-fail', '重算脚本哈希与文件不符', (d) => {
   verifiedEvidence(d);
-  const doc = JSON.parse(fs.readFileSync(path.join(d, 'evidence/CL-0001.json'), 'utf8'));
+  const doc = JSON.parse(fs.readFileSync(path.join(d, 'evidence/CL-9901.json'), 'utf8'));
   doc.recompute.script_hash = hex(9);
-  writeJson(d, 'evidence/CL-0001.json', doc);
+  writeJson(d, 'evidence/CL-9901.json', doc);
 }, /script_hash does not match/);
 add('evidence-absolute-path', 'must-fail', '证据里出现本机绝对路径', (d) => {
   verifiedEvidence(d, { locator: { url: 'D:\\data\\paper.pdf', fetched_at: '2026-11-22T00:00:00Z' } });
@@ -692,9 +715,9 @@ add('evidence-admiralty-inconsistent', 'must-fail', 'source_type 与 Admiralty �
 }, /inconsistent with reliability/);
 add('source-fetched-without-text', 'must-fail', '抓取成功的来源没有正文', (d) => {
   verifiedEvidence(d);
-  const src = JSON.parse(fs.readFileSync(path.join(d, 'sources/src-0001.json'), 'utf8'));
+  const src = JSON.parse(fs.readFileSync(path.join(d, 'sources/src-9901.json'), 'utf8'));
   delete src.text;
-  writeJson(d, 'sources/src-0001.json', src);
+  writeJson(d, 'sources/src-9901.json', src);
 }, /must carry non-empty text/);
 add('dryrun-gatepass-contradicts-diagnostics', 'must-fail', 'gate_pass 自报通过但诊断数值不达标', (d) => {
   buildAnchoredProbe(d, { corruptGatePass: true });
@@ -861,6 +884,17 @@ function v2Hypothesis(over = {}, specs = null) {
   };
   return { ...base, ...over };
 }
+/** V62-05/06 need a real parent hypothesis with a real anomaly and support set. */
+function seedV62Parent(dir) {
+  verifiedEvidence(dir);
+  writeJson(dir, 'map/cracks/CR-0001.json', {
+    schema: 'drwho.crack.v1', crack_id: 'CR-0001',
+    claim_a: 'fixture claim A', claim_b: 'fixture claim B',
+    statement: 'fixture contradiction used by the supersedes tests',
+    evidence_refs: ['CL-9901'], status: 'open', bridge_ref: null,
+  });
+  writeJson(dir, 'hypotheses/H-0001.json', v2Hypothesis({ hypothesis_id: 'H-0001', support_refs: ['CL-9901'] }));
+}
 function writeDraftPool(dir, campaign = 'P99-test', slots = ['mainstream', 'counter_consensus', 'unit_shift', 'artifact_or_selection']) {
   for (let i = 0; i < 6; i++) {
     const slot = slots[i % slots.length];
@@ -1000,6 +1034,7 @@ add('V62-04', 'must-fail', '假说陈述内嵌事后点估计', (d) => {
   }));
 }, /statement leaks posterior point estimates/);
 add('V62-05', 'must-fail', '特设打补丁伪装进化', (d) => {
+  seedV62Parent(d);
   writeJson(d, 'hypotheses/H-0034.json', v2Hypothesis({
     hypothesis_id: 'H-0034',
     supersedes: 'H-0001',
@@ -1010,6 +1045,7 @@ add('V62-05', 'must-fail', '特设打补丁伪装进化', (d) => {
   }));
 }, /degenerating_ad_hoc_patch|novel_predictions/);
 add('V62-06', 'must-fail', '进化链丢弃父假说已证包袱', (d) => {
+  seedV62Parent(d);
   writeJson(d, 'hypotheses/H-0035.json', v2Hypothesis({
     hypothesis_id: 'H-0035',
     supersedes: 'H-0001',
@@ -1063,7 +1099,11 @@ add('V62-12', 'must-fail', '同模型伪装异构红队', (d) => {
   const m = JSON.parse(fs.readFileSync(mp, 'utf8'));
   m.independence = { ...(m.independence || {}), enforce_heterogeneous_critic: true };
   fs.writeFileSync(mp, JSON.stringify(m, null, 2) + '\n', 'utf8');
-  setBoard(d, { degraded_single_model: false, campaign_id: 'P99-test' });
+  const policyPath = path.join(d, 'policies/full-v641.json');
+  const policy = JSON.parse(fs.readFileSync(policyPath, 'utf8'));
+  policy.enabled = true;
+  writeJson(d, 'policies/full-v641.json', policy);
+  setBoard(d, { degraded_single_model: false, campaign_id: 'P99-test', campaign_policy: 'full-v641' });
   addTask(d, 'T-0901', { owner_role: 'Abducer', type: 'abduce', write_scopes: ['hypotheses/'], model_route: { provider: 'deepseek-official', model: 'deepseek-flash' } });
   addTask(d, 'T-0902', { owner_role: 'Skeptic', type: 'redteam', write_scopes: ['kills/'], model_route: { provider: 'deepseek-official', model: 'deepseek-flash' } });
 }, /heterogeneous critic violation/);
@@ -1718,10 +1758,24 @@ add('V641-11', 'must-fail', '工具有效域与结果结构不匹配', (d) => {
   writeJson(d, 'evidence/CL-9901.json', doc);
 }, /tool_validity_domain_mismatch/);
 add('V641-12', 'bootstrap', '便携初始化必须预建 inferences 与合法作用域', () => {}, null);
+add('ARCH-T11-freeze-idempotency', 'freeze-idempotent', '同字节重复冻结必须幂等且不追加事件', (d) => {
+  v64PreFreeze(d);
+}, null);
+add('ARCH-T11-freeze-conflict', 'freeze-conflict', '已签票据字节被改后不得覆盖或重签', (d) => {
+  v64PreFreeze(d);
+}, null);
 
 /* ---------------- runner ---------------- */
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'drwho-negative-'));
 let copyNo = 0;
+let BASE_FIXTURE;
+try {
+  BASE_FIXTURE = createFixtureBase(ROOT, path.join(tmp, 'base-fixture'));
+} catch (error) {
+  console.error(`ABORT: cannot build fixture base: ${error.message}`);
+  fs.rmSync(tmp, { recursive: true, force: true });
+  process.exit(1);
+}
 
 /** 在副本里补种最小夹具，使负向测试不依赖主仓库的 campaign 历史工件。 */
 function ensureTask(dir, id, over = {}) {
@@ -1758,31 +1812,10 @@ function seedFixtures(dir) {
 }
 
 function fresh() {
+  // A case starts from a pristine self-bootstrapped engine fixture, never from
+  // the live workspace. A red live workspace must not make attacks look caught.
   const dir = path.join(tmp, 'ws-' + (++copyNo));
-  fs.cpSync(ROOT, dir, {
-    recursive: true,
-    preserveTimestamps: true,
-    filter: (src) => {
-      const relPath = path.relative(ROOT, src);
-      if (relPath.startsWith('.git')) return false;
-      if (relPath.split(path.sep).includes('node_modules')) return false;
-      // 大体积侦察原始输出与工具缓存不参与判卷，复制时跳过以保持负向测试速度。
-      if (relPath.split(path.sep)[0] === 'sources' && relPath.split(path.sep)[1] === 'raw') return false;
-      if (relPath.split(path.sep)[0] === 'sources' && relPath.split(path.sep)[1] === 'scout') {
-        const second = relPath.split(path.sep)[2];
-        if (second && !/-scout\.json$/.test(second)) return false;
-      }
-      if (relPath.split(path.sep)[0] === 'tools' && relPath.split(path.sep)[1] === 'sandbox' && relPath.split(path.sep)[2] === 'cache') return false;
-      const base = path.basename(relPath);
-      if (/^report(\..+)?\.json$/.test(base) && relPath.split(path.sep)[0] === 'judge') return false;
-      if (base === 'negative-tests.json') return false;
-      // 判卷不读的产物跳过：便携发行包、临时脚本、二进制文档（只影响拷贝耗时，不影响断言）。
-      const top = relPath.split(path.sep)[0];
-      if (top === 'dist' || top === 'tmp') return false;
-      if (/\.(docx|xlsx|pdf|png|jpe?g|zip)$/i.test(base)) return false;
-      return true;
-    },
-  });
+  copyFixture(BASE_FIXTURE, dir);
   seedFixtures(dir);
   return dir;
 }
@@ -1813,6 +1846,8 @@ function freezeCli(dir) {
     status: proc.status,
     output: `${proc.stdout || ''}\n${proc.stderr || ''}`,
     ticketExists: fs.existsSync(ticket),
+    ticketHash: fs.existsSync(ticket) ? sha256(fs.readFileSync(ticket, 'utf8')) : null,
+    eventCount: events.filter((ev) => ev && ev.type === 'campaign-freeze').length,
     chainEvent: events.some((ev) => ev && ev.type === 'campaign-freeze' && ev.payload_path === `judge/freeze-tickets/${V64_CAMP}.json`),
   };
 }
@@ -1865,7 +1900,24 @@ for (const item of CASES) {
   let result;
   let detail = '';
 
-  if (item.kind === 'task-scope') {
+  if (item.kind === 'freeze-idempotent') {
+    const first = freezeCli(dir);
+    const second = freezeCli(dir);
+    result = (first.status === 0 && first.eventCount === 1 && second.status === 0
+      && second.eventCount === 1 && first.ticketHash === second.ticketHash) ? 'ok' : 'FAILED';
+    detail = `first=${first.status}/${first.eventCount} second=${second.status}/${second.eventCount} sameTicket=${first.ticketHash === second.ticketHash}`;
+  } else if (item.kind === 'freeze-conflict') {
+    const first = freezeCli(dir);
+    const ticket = path.join(dir, 'judge', 'freeze-tickets', `${V64_CAMP}.json`);
+    if (!fs.existsSync(ticket)) {
+      result = 'FAILED'; detail = 'first freeze did not produce a ticket';
+    } else {
+      fs.writeFileSync(ticket, fs.readFileSync(ticket, 'utf8') + '\n', 'utf8');
+      const second = freezeCli(dir);
+      result = (first.status === 0 && second.status !== 0 && second.eventCount === first.eventCount) ? 'ok' : 'FAILED';
+      detail = `first=${first.status} second=${second.status} events=${first.eventCount}->${second.eventCount}`;
+    }
+  } else if (item.kind === 'task-scope') {
     const r = runJudge(dir, ['--task', 'T-0001']);
     const globalExists = fs.existsSync(path.join(dir, 'judge', 'report.json'));
     result = (r.exit === 0 && r.report?.status === 'pass' && !globalExists) ? 'ok' : 'FAILED';
@@ -1944,8 +1996,11 @@ const exitOk = summary.baseline === true
   && summary.false_alarms === 0
   && summary.engineering.every((r) => r.result === 'ok');
 
-fs.mkdirSync(path.join(ROOT, 'judge'), { recursive: true });
-fs.writeFileSync(path.join(ROOT, 'judge', 'negative-tests.json'), JSON.stringify({
+const reportOutPath = outFilter
+  ? path.resolve(outFilter)
+  : (isWorkspaceRoot(ROOT) ? path.join(ROOT, 'judge', 'negative-tests.json') : path.join(os.tmpdir(), 'drwho-negative-tests.json'));
+fs.mkdirSync(path.dirname(reportOutPath), { recursive: true });
+fs.writeFileSync(reportOutPath, JSON.stringify({
   schema: 'drwho.judge_negative_tests.v1',
   at: new Date().toISOString(),
   judge: 'scripts/judge.mjs',
@@ -1977,5 +2032,5 @@ console.log(`基线误报: ${summary.baseline ? '无' : '有'}`);
 console.log(`已知盲点: ${summary.leaks} 项仍可通过` + (summary.gap_closed ? `，${summary.gap_closed} 项已收窄` : ''));
 console.log(`工程性 case: ${summary.engineering.map((r) => `${r.id}=${r.result}`).join(', ')}`);
 console.log(`overall: ${exitOk ? 'PASS' : 'FAIL'}`);
-console.log('报告: judge/negative-tests.json');
+console.log(`报告: ${isWorkspaceRoot(ROOT) && !outFilter ? 'judge/negative-tests.json' : reportOutPath}`);
 process.exit(exitOk ? 0 : 1);

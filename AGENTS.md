@@ -79,7 +79,7 @@ v6.2 把「学科方言」搬出内核（`domains/`）、把猜想语境与辩�
 扩展角色（按触发器加，不按计划加）：`Toolsmith`、`Calibrator`、`Instrument Scout`、`Taste Auditor`、`Auditor`。
 
 - 任务卡必须写 `model_route: { provider, model }`（v6.2）；同一战役内 `Skeptic`/`Reader` 的 `provider+model` 不得等于 `Abducer`/`Experimenter`。
-- 当前环境只有 `deepseek-official/deepseek-flash` 一条路由：`board.degraded_single_model=true` + `degraded_single_model_ref="D-0014"`。D-0002（模型独立性只有一半）已按 resolution_criteria 第 3 条结案（把「模型独立性」从 Phase 1 准出条件显式降级）；残余环境阻断由 **D-0014** 继续跟踪。
+- 当前 DSH 默认路由为 `deepseek-official/deepseek-flash`，另有候选独立模型 `kimi-coding/k3.1-pro`（已实测）与 `aliyun/qwen4-max`。**任何新研究/战役开工前，Lead 必须按 `team/conventions.md` C-10 请 Sponsor 选定独立模型并留痕；未选定不得开 full 战役，也不得静默同模型互审。** 历史 P0/P1 的 D-0002/D-0006 已随 `archives/P0-P1-legacy` 封存留档。
 
 ## 三、任务板协议（DSH 共享任务）
 
@@ -160,7 +160,8 @@ v6.2 把「学科方言」搬出内核（`domains/`）、把猜想语境与辩�
 ## 七、命令
 
 ```powershell
-node scripts/judge.mjs                          # 全量校验，exit 0 = 通过
+# 在战役工作区内直接运行；若在纯引擎根运行工作区脚本，须加 --root <workspace>（或用 studies.mjs）
+node scripts/judge.mjs [--root <ws>]            # 全量校验，exit 0 = 通过
 node scripts/judge.mjs --task T-0001            # 只校验一个任务（写 judge/report.T-0001.json）
 node scripts/test-judge.mjs                     # 判卷反向测试：100 个 must-fail 全抓，must-pass 误报即失败
 node scripts/test-judge.mjs --only V63-         # 只跑 v6.3 新增的 10 个时序/跳跃/去重用例
@@ -176,8 +177,33 @@ node scripts/registry.mjs list
 node scripts/registry.mjs check <tool_id>
 node scripts/registry.mjs register <card.json>
 node scripts/predictions.mjs list|due|verify    # 预言账本：到期巡检（写 judge/predictions-due.json）
-node scripts/build-portable.mjs                 # 封存便携发行包 dist/drwho-portable/
+node scripts/build-portable.mjs                 # staging、实跑 bootstrap/judge/registry 后原子发布
+node scripts/build-portable.mjs --check         # 实际 dist 与 release manifest 一致性
+node scripts/archive.mjs pack <ws> --out <zip> --kind public
+node scripts/archive.mjs verify <ws> --out <zip> --expect-manifest-hash <sha> --kind public --run-audit
+node scripts/board.mjs reconcile [--write]      # v2 board declared/derived 投影
+node scripts/campaign/create-governance.mjs     # 新战役不可变 governance（policy/lens/tool 哈希）
+node scripts/tools/replay-calibration.mjs TOOL-0001
+node tests/architecture/run.mjs                 # PR-00A..PR-06C 架构验收
+node scripts/studies.mjs list                    # 研究库总账：campaign / exploration / archive
+node scripts/studies.mjs dashboard               # 生成 ../DrWho-studies/dashboard.html
+node scripts/studies.mjs init <id> --kind campaign|exploration [--from <id>]
+node scripts/studies.mjs verify <id>             # 跨 --root 调 engineRoot 的 judge/historian
+node scripts/studies.mjs archive <id> [--reason <text>]
+node tests/studies/run.mjs                      # 研究库 init/append/verify/archive/dashboard 集成测试
 ```
+
+## 六点五、架构解耦后的硬边界
+
+- **engineRoot 可信、workspaceRoot 不可信**：Schema/policies/domains/release manifest 只从引擎根加载；工作区同名文件不得覆盖。
+- **legacy 不可自声明**：只有 `policies/legacy-p1.scope.json` 命中的历史 campaign 才能使用 legacy；新战役必须在承诺卡/governance 中声明已启用的 policy。
+- **board 是投影**：v2 board 的 open/closed debts 与 tasks 由 `ledger/`、`team/tasks/` 和 `history/` 派生；`board.mjs reconcile` 检查，不手改债务数组。
+- **写命令需要身份**：新工作区由 `history/WORKSPACE.json` 提供 `workspace_id`；没有身份的旧目录只能只读审计，不能 append/freeze/register。
+- **冻结幂等**：同字节重复签票不追加；不同字节拒绝；所有写链命令持有锁。
+- **校准语义**：报告 bytes hash 与 semantic digest 分离；重放只在临时目录，不覆盖原报告；TOOL-0002 明示 legacy_not_independently_replayable。
+- **新工具绑定**：registry v2 钉 card/artifact/report；full policy 护照必须有 `passport_protocol`、`tool_bindings`，且工具在冻结 allowed_tools 内。
+- **归档先对账**：manifest inventory/required_paths/链头/计数不通过时，judge PASS 也不能让归档过关。
+- **研究库与引擎分家**：引擎根只放代码/契约/工具/测试；研究资产统一放相对路径 `../DrWho-studies/`（`campaigns/`、`explorations/`、`archives/`、`shared-data/`）。不要在本仓库根重新创建 `research/` 或 `DrWho-runs/`。正式战役仍使用自包含工作区（不启用 thin workspace）；`studies.mjs` 只做编排，不替代 `judge` / `historian`。`archives/` 只读，不得改链、重签或删除锚定 payload。
 
 ## 八、不要做
 

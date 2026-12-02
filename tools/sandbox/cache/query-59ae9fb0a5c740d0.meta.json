@@ -1,1 +1,0 @@
-{"cache_path":"cache/query-59ae9fb0a5c740d0.json","command":"search-epmc","fetched_at":"2026-11-22T07:36:19.893Z","raw_sha256":"sha256:66837958d834bd07d1aadc47f61891383e9c6b7971c2550593acba4b9af2e16c","url":"https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=%22nicotine+lozenge%22+AND+%22abdominal+pain%22&format=json&pageSize=30"}

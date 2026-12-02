@@ -63,3 +63,28 @@
 - **反测自身可信**：`test-judge.mjs` 只在完整基线绿、must-fail 全抓、must-pass 无误报、fixture/工程性 case 全过时 exit 0；报告必须写明 `scope=all` 或 `scope=only:*`，子集运行不得冒充全量。
 - **工具准入实质化**：工具卡必须绑定源码字节哈希、源码导出版本、真实校准报告及哈希；Judge 交叉校验重算结果模态和 `allowed_result_modes`，纯提取器不得单独签 verified。
 - **自举可继续**：`init-workspace` 必须预建 `inferences/` 并把写作用域赋给 Experimenter；bootstrap 反测必须实际初始化并跑 Judge，而不是只检查目录存在。
+
+## C-10 · 研究/战役开工前的人工模型选择（2026-12-02，Human Sponsor 裁决）
+
+- **触发**：任何新研究或 full 战役，在写承诺卡/创建 campaign governance 之前，Lead 必须停一次并向 Sponsor 提问，不得替选、不得默认：
+  「本轮独立模型（Skeptic / Reader / PreFreezeAuditor / BridgeScout）用哪条路由？
+   A) `kimi-coding/k3.1-pro`（已实测，推荐）
+   B) `aliyun/qwen4-max`（需先烟测）
+   C) 其他（需先配置 provider/key）
+   建造者固定 `deepseek-official/deepseek-flash`。」
+- **留痕**：Sponsor 的选择写入该战役 `team/manifest.json` 的 `model_routing`、承诺卡/任务卡 `model_route`，并在 `writing/` 留一条 selection record。没有记录不得开 full 战役。
+- **执行通道**（按本机 DSH 现状）：
+  1. 若 `subagent` 显式 `provider/model` 被接受，直接传 Sponsor 选定的路由；
+  2. 若显式路由被拒（本机 DSH 未开会话级子代理模型授权时的现状），用 `subagent_model_admin defaults_set` 把默认路由切到选定模型，派完独立角色再切回 `deepseek-official/deepseek-flash`；一批只派一个角色，禁止混批；
+  3. 每次切换后用 `subagent_model_admin children_list` 或 Settings → Subagent models 的实时列表核对实际路由；任务卡必须与实跑一致，不一致按失败任务重派。
+- **禁止**：Lead 自选；把「用户没回答」当默认 deepseek；静默同模型互审；战役期间在其它会话派子代理（默认路由是全局的，会被同一份设置带走）。
+- **降级**：Sponsor 明确选择「没有第二模型/不开」时，本轮不得声称异构独立性；按旧降级程序（未结债务卡 + Sponsor attestation + 引擎降级白名单）处理，否则不开 full 战役。
+- **升格**：若后续 DSH 设置页提供「允许 Agent 为子智能体选择模型」，优先用它打开会话级授权，显式路由优先；本约定的「人工选择」仍是前置闸门。
+
+## C-11 · 研究库与引擎分家（2026-12-02，Phase 1–3 落地）
+
+- **唯一研究库**：所有研究资产放在引擎根的相对路径 `../DrWho-studies/`；`campaigns/` 放受 judge/historian 约束的正式战役，`explorations/` 放明确非预注册的直接研究，`archives/` 只读，`shared-data/` 只存可共享的外部数据。引擎根不再新建 `research/` 或 `DrWho-runs/`。
+- **自包含战役**：正式战役继续使用自包含工作区（`release/manifest.json` 全量复制 + `--with-core-tools`），不启用 thin workspace；引擎升级不得悄悄替换战役内的 frozen 工具/校准快照。
+- **跨根校验**：`studies.mjs verify` 只从引擎根调用 `judge.mjs` / `historian.mjs --root <ws>`；Schema/policies/domains 只从 engineRoot 读取，工作区同名文件不得覆盖。
+- **归档诚实**：`studies.mjs archive` 只保证 inventory 与链验证可追溯，**不要求 judge PASS**；允许红链原样封存并记录 `judge_status`。任何归档都不得修改、重签或删除已锚定 payload。
+- **不入库**：`../DrWho-studies` 不进入本仓库 Git；迁移到该目录前先做 archive manifest 与链校验，迁移后不得把旧 `research/` 或 `DrWho-runs/` 作为活入口。

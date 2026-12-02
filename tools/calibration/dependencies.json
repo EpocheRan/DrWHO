@@ -1,0 +1,40 @@
+{
+  "schema": "drwho.calibration_dependencies.v1",
+  "tools": {
+    "TOOL-0001": {
+      "replayable": true,
+      "replay_command": ["node", "tools/calibration/TOOL-0001-calibrate.mjs"],
+      "runtime_dependencies": ["scripts/lib.mjs", "tools/sandbox/tool-0001.mjs"],
+      "calibration_dependencies": ["tools/calibration/TOOL-0001-calibrate.mjs", "tools/calibration/TOOL-0001-independent.mjs"],
+      "reason": "Synthetic known-answer cases; replay runs entirely offline."
+    },
+    "TOOL-0002": {
+      "replayable": false,
+      "replay_command": ["node", "tools/calibration/TOOL-0002-calibrate.mjs"],
+      "runtime_dependencies": ["tools/sandbox/tool-0002.mjs"],
+      "calibration_dependencies": [
+        "tools/sandbox/fixtures/ctgov-search-page1.json",
+        "tools/sandbox/fixtures/ctgov-search-page2.json",
+        "tools/sandbox/fixtures/ctgov-study-sample.json",
+        "tools/sandbox/fixtures/ctgov-study-no-results.json",
+        "tools/sandbox/fixtures/epmc-sample.json",
+        "tools/sandbox/TOOL-0002-card-draft.json"
+      ],
+      "reason": "Historical calibration reads a cache whose raw responses overlap research sources and is not isolated in the portable kit; mark legacy_not_independently_replayable until a synthetic calibration set exists."
+    },
+    "TOOL-0003": {
+      "replayable": true,
+      "replay_command": ["node", "tools/calibration/TOOL-0003-calibrate.mjs"],
+      "runtime_dependencies": ["scripts/lib.mjs", "tools/sandbox/tool-0003.mjs"],
+      "calibration_dependencies": ["tools/calibration/TOOL-0003-calibrate.mjs", "tools/calibration/TOOL-0003-independent.mjs"],
+      "reason": "Seeded synthetic/known-answer cases; offline."
+    },
+    "TOOL-0004": {
+      "replayable": true,
+      "replay_command": ["node", "tools/calibration/TOOL-0004-calibrate.mjs"],
+      "runtime_dependencies": ["scripts/lib.mjs", "tools/sandbox/tool-0004.mjs"],
+      "calibration_dependencies": ["tools/calibration/TOOL-0004-calibrate.mjs"],
+      "reason": "Synthetic continuous/curve cases; offline."
+    }
+  }
+}

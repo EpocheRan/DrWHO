@@ -1,1 +1,0 @@
-{"cache_path":"cache/query-a8f9925241acde90.json","command":"search-epmc","fetched_at":"2026-11-22T07:46:00.987Z","raw_sha256":"sha256:d5deff9d9a5695193ed312fc64f61282e7c84abe61e4b9f4c04fed242870b0ac","url":"https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=%22oral+nicotine%22+AND+%22abdominal+pain%22&format=json&pageSize=30"}

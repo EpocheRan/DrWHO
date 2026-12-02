@@ -1,1 +1,0 @@
-{"cache_path":"cache/query-d94b46277ee8c00e.json","command":"search-epmc","fetched_at":"2026-11-22T07:45:49.663Z","raw_sha256":"sha256:d7a66c84f57da3f5c14f577065ba72cdefce16859e912720127a6e30801fc923","url":"https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=%22oral+nicotine%22+AND+%22nausea%22&format=json&pageSize=30"}

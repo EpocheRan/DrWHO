@@ -1,0 +1,471 @@
+#!/usr/bin/env node
+/**
+ * DrWHO research-library manager.
+ *
+ * Layout:
+ *   ../DrWho-studies/
+ *     campaigns/<study-id>/          self-contained DrWHO campaign workspaces
+ *     explorations/<study-id>/       direct research, explicitly non-preregistered
+ *     archives/<...>                 read-only historical workspaces
+ *     shared-data/                   optional externally referenced data
+ *
+ * The command is intentionally small: it does not replace judge/historian and
+ * never mutates an archived history chain.
+ *
+ * Usage:
+ *   node scripts/studies.mjs init <id> --kind campaign|exploration [--from <id>] [--title <text>]
+ *   node scripts/studies.mjs list
+ *   node scripts/studies.mjs verify <id>
+ *   node scripts/studies.mjs archive <id> [--reason <text>]
+ *   node scripts/studies.mjs dashboard
+ *   node scripts/studies.mjs catalog
+ */
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const args = process.argv.slice(2);
+const valueOf = (flag, fallback = null) => {
+  const i = args.indexOf(flag);
+  return i >= 0 ? args[i + 1] : fallback;
+};
+const positions = args.filter((a, i) => !a.startsWith('--') && !(i > 0 && args[i - 1].startsWith('--')));
+const command = positions[0] || 'list';
+
+function findDefaultLibrary(engineRoot) {
+  let cursor = path.resolve(engineRoot);
+  for (let i = 0; i < 5; i++) {
+    const parent = path.dirname(cursor);
+    const base = path.basename(parent);
+    if (['campaigns', 'explorations', 'archives'].includes(base)) return path.resolve(parent, '..');
+    if (['campaigns', 'explorations', 'archives'].every((d) => fs.existsSync(path.join(cursor, d)))) return cursor;
+    if (parent === cursor) break;
+    cursor = parent;
+  }
+  return path.resolve(engineRoot, '..', 'DrWho-studies');
+}
+
+const LIB = path.resolve(valueOf('--library') || process.env.DRWHO_STUDIES_DIR || findDefaultLibrary(ROOT));
+const KINDS = { campaign: 'campaigns', exploration: 'explorations' };
+const ARCHIVE_DIR = 'archives';
+
+function inside(root, child) {
+  const rel = path.relative(path.resolve(root), path.resolve(child));
+  return rel === '' || (!path.isAbsolute(rel) && rel.split(path.sep)[0] !== '..');
+}
+function relLib(p) { return path.relative(LIB, p).split(path.sep).join('/'); }
+function ensureInsideLibrary(p) {
+  if (!inside(LIB, p)) throw new Error(`refused: path escapes ${LIB}: ${p}`);
+  return p;
+}
+function ensureLibrary() {
+  for (const d of ['campaigns', 'explorations', 'archives', 'shared-data']) {
+    fs.mkdirSync(path.join(LIB, d), { recursive: true });
+  }
+}
+function readJsonSafe(file) {
+  try { return JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '')); } catch { return null; }
+}
+function writeJson(file, value) {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, JSON.stringify(value, null, 2) + '\n', 'utf8');
+}
+function sha256Bytes(bytes) { return 'sha256:' + crypto.createHash('sha256').update(bytes).digest('hex'); }
+function walkFiles(dir, out = []) {
+  if (!fs.existsSync(dir)) return out;
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (entry.name === '.git' || entry.name === 'node_modules') continue;
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) walkFiles(full, out);
+    else if (entry.isFile()) out.push(full);
+  }
+  return out;
+}
+function runNode(script, argv, cwd = ROOT) {
+  const proc = spawnSync(process.execPath, [script, ...argv], { cwd, encoding: 'utf8', timeout: 180000 });
+  return { status: proc.status, stdout: proc.stdout || '', stderr: proc.stderr || '' };
+}
+function safeId(value) {
+  const id = String(value || '');
+  if (!/^[A-Za-z0-9][A-Za-z0-9._-]{1,80}$/.test(id)) throw new Error(`invalid study id: ${id}`);
+  return id;
+}
+function reportPathFor(dir, study) {
+  const candidates = [];
+  if (study && typeof study.report === 'string') candidates.push(study.report);
+  for (const sub of ['writing', 'report']) {
+    const d = path.join(dir, sub);
+    if (!fs.existsSync(d)) continue;
+    const names = fs.readdirSync(d).sort().reverse();
+    for (const name of names) if (/-report\.html$/.test(name) || /^report\.html$/.test(name)) candidates.push(path.join(sub, name));
+    for (const name of names) if (/-onepager\.md$/.test(name) || /^REPORT\.md$/.test(name)) candidates.push(path.join(sub, name));
+  }
+  for (const c of candidates) {
+    const abs = path.join(dir, c);
+    if (fs.existsSync(abs)) return relLib(abs);
+  }
+  return null;
+}
+function studyInfo(dir, kind) {
+  const study = readJsonSafe(path.join(dir, 'study.json'));
+  const board = readJsonSafe(path.join(dir, 'team', 'board.json'));
+  const workspace = readJsonSafe(path.join(dir, 'history', 'WORKSPACE.json'));
+  const identity = workspace || readJsonSafe(path.join(dir, 'history', 'HEAD.json'));
+  const id = (study && study.study_id) || (board && board.campaign_id && board.campaign_id !== 'idle' ? board.campaign_id : path.basename(dir));
+  const judge = readJsonSafe(path.join(dir, 'judge', 'report.json'));
+  const debts = [];
+  for (const file of walkFiles(path.join(dir, 'ledger', 'debts')).filter((p) => /D-[0-9]{4}\.json$/.test(path.basename(p)))) {
+    const d = readJsonSafe(file);
+    if (d && d.status === 'open') debts.push({ id: d.debt_id, title: d.title || '', owner: d.owner_role || '' });
+  }
+  const predictions = [];
+  for (const file of walkFiles(path.join(dir, 'ledger', 'predictions')).filter((p) => /PR-[0-9]{4}\.json$/.test(path.basename(p)))) {
+    const d = readJsonSafe(file);
+    if (d && d.status === 'pending') predictions.push({ id: d.prediction_id, due: d.due_date || '', family: d.family_id || '' });
+  }
+  const contrasts = new Set();
+  let anomalies = 0;
+  for (const file of walkFiles(path.join(dir, 'evidence')).filter((p) => /^CL-[0-9]{4}\.json$/.test(path.basename(p)))) {
+    const d = readJsonSafe(file);
+    if (!d) continue;
+    if (d.contrast_key) contrasts.add(JSON.stringify(d.contrast_key));
+    if (Array.isArray(d.inherited_anomalies)) anomalies += d.inherited_anomalies.length;
+  }
+  return {
+    id,
+    display_id: id,
+    kind: (study && study.kind) || (kind === 'archive' ? 'campaign' : kind),
+    archived: kind === 'archive',
+    path: dir,
+    rel_path: relLib(dir),
+    title: (study && study.title) || (board && board.campaign_id) || path.basename(dir),
+    status: (study && study.status) || (judge ? (judge.status === 'pass' ? 'judged_pass' : 'judged_fail') : 'unverified'),
+    preregistered: study ? study.preregistered === true : Boolean(workspace),
+    workspace_id: identity && identity.workspace_id ? identity.workspace_id : null,
+    campaign_id: (board && board.campaign_id) || null,
+    board_state: (board && board.state) || null,
+    judge_status: judge ? judge.status : null,
+    judge_errors: judge && Array.isArray(judge.errors) ? judge.errors.length : null,
+    report: reportPathFor(dir, study),
+    debts,
+    predictions,
+    contrast_keys: contrasts.size,
+    contrast_key_values: [...contrasts],
+    design_anomalies: anomalies,
+  };
+}
+function isWorkspace(dir) {
+  return fs.existsSync(path.join(dir, 'history', 'WORKSPACE.json'))
+    || fs.existsSync(path.join(dir, 'study.json'))
+    || (fs.existsSync(path.join(dir, 'history', 'HEAD.json')) && fs.existsSync(path.join(dir, 'team', 'board.json')));
+}
+function activeDirs(kind) {
+  const base = path.join(LIB, KINDS[kind]);
+  if (!fs.existsSync(base)) return [];
+  return fs.readdirSync(base, { withFileTypes: true })
+    .filter((e) => e.isDirectory() && !e.name.startsWith('.'))
+    .map((e) => path.join(base, e.name))
+    .filter(isWorkspace);
+}
+function archiveDirs() {
+  const base = path.join(LIB, ARCHIVE_DIR);
+  const out = [];
+  const walk = (dir, depth) => {
+    if (depth > 4 || !fs.existsSync(dir)) return;
+    if (isWorkspace(dir)) { out.push(dir); return; }
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (!entry.isDirectory() || entry.name.startsWith('.')) continue;
+      walk(path.join(dir, entry.name), depth + 1);
+    }
+  };
+  walk(base, 0);
+  return out;
+}
+function discover() {
+  const rows = [
+    ...activeDirs('campaign').map((d) => studyInfo(d, 'campaign')),
+    ...activeDirs('exploration').map((d) => studyInfo(d, 'exploration')),
+    ...archiveDirs().map((d) => studyInfo(d, 'archive')),
+  ];
+  const seen = new Map();
+  for (const row of rows) {
+    const key = row.id;
+    const group = seen.get(key) || [];
+    group.push(row);
+    seen.set(key, group);
+  }
+  for (const group of seen.values()) {
+    if (group.length < 2) continue;
+    for (const row of group) row.display_id = `${row.id} [${path.basename(row.path)}]`;
+  }
+  return rows.sort((a, b) => a.rel_path.localeCompare(b.rel_path));
+}
+function findRow(rows, query) {
+  const q = String(query || '').replace(/\\/g, '/');
+  return rows.find((r) => r.id === q || r.display_id === q || r.rel_path === q || path.basename(r.path) === q);
+}
+function aggregate(rows) {
+  const debtMap = new Map();
+  const predictionMap = new Map();
+  for (const r of rows) {
+    for (const d of r.debts) {
+      const cur = debtMap.get(d.id);
+      if (cur) { if (!cur.studies.includes(r.id)) cur.studies.push(r.id); }
+      else debtMap.set(d.id, { ...d, study_id: r.id, studies: [r.id], path: r.rel_path });
+    }
+    for (const p of r.predictions) {
+      const cur = predictionMap.get(p.id);
+      if (cur) { if (!cur.studies.includes(r.id)) cur.studies.push(r.id); }
+      else predictionMap.set(p.id, { ...p, study_id: r.id, studies: [r.id], path: r.rel_path });
+    }
+  }
+  return {
+    open_debts: [...debtMap.values()],
+    pending_predictions: [...predictionMap.values()],
+    contrast_keys: new Set(rows.flatMap((r) => r.contrast_key_values || [])).size,
+    design_anomalies: rows.reduce((n, r) => n + r.design_anomalies, 0),
+  };
+}
+function buildCatalog(rows) {
+  return {
+    schema: 'drwho.study_catalog.v1',
+    generated_at: new Date().toISOString(),
+    library: LIB,
+    counts: {
+      campaigns: rows.filter((r) => r.kind === 'campaign' && !r.archived).length,
+      explorations: rows.filter((r) => r.kind === 'exploration' && !r.archived).length,
+      archives: rows.filter((r) => r.archived).length,
+      open_debts: aggregate(rows).open_debts.length,
+      pending_predictions: aggregate(rows).pending_predictions.length,
+    },
+    studies: rows.map(({ path: _path, ...rest }) => rest),
+    ...aggregate(rows),
+  };
+}
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function renderDashboard(catalog) {
+  const rows = (kind, archived) => catalog.studies.filter((r) => r.kind === kind && r.archived === archived);
+  const statusPill = (r) => {
+    const label = r.archived ? `archived${r.judge_status ? ` · ${r.judge_status}` : ''}` : (r.judge_status || r.status);
+    const cls = r.judge_status === 'pass' ? 'ok' : r.judge_status === 'fail' ? 'bad' : 'muted';
+    return `<span class="pill ${cls}">${esc(label)}</span>`;
+  };
+  const table = (items) => items.length ? `<table><thead><tr><th>研究</th><th>状态</th><th>报告</th><th>未结债</th><th>路径</th></tr></thead><tbody>${items.map((r) => `<tr>
+    <td><b>${esc(r.display_id)}</b><div class="muted">${esc(r.title)}</div></td>
+    <td>${statusPill(r)}${r.judge_errors ? `<div class="muted">${r.judge_errors} error</div>` : ''}</td>
+    <td>${r.report ? `<a href="${esc(r.report)}">打开</a>` : '<span class="muted">—</span>'}</td>
+    <td>${r.debts.length ? r.debts.map((d) => esc(d.id)).join(', ') : '<span class="muted">—</span>'}</td>
+    <td class="mono">${esc(r.rel_path)}</td>
+  </tr>`).join('')}</tbody></table>` : '<p class="muted">暂无。</p>';
+  const debtRows = catalog.open_debts.length ? `<table><thead><tr><th>债务</th><th>所属研究</th><th>标题</th></tr></thead><tbody>${catalog.open_debts.map((d) => `<tr><td class="mono">${esc(d.id)}</td><td>${esc(d.study_id)}</td><td>${esc(d.title)}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">无未结债务。</p>';
+  const predRows = catalog.pending_predictions.length ? `<table><thead><tr><th>预言</th><th>研究</th><th>到期</th></tr></thead><tbody>${catalog.pending_predictions.map((p) => `<tr><td class="mono">${esc(p.id)}</td><td>${esc(p.study_id)}</td><td>${esc(p.due)}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">无待收预言。</p>';
+  return `<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DrWHO 研究库总览</title>
+<style>
+:root{--ink:#1b1b1b;--muted:#6c6c6c;--line:#e4dfd4;--paper:#f7f5ef;--blue:#1f4e79;--red:#a13d2d;--green:#3f6b4f}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif}
+main{max-width:1120px;margin:0 auto;padding:36px 24px 70px}h1{font:700 32px/1.2 Georgia,"Noto Serif SC",serif;margin:0 0 8px}
+.sub{color:var(--muted);margin:0 0 24px}.cards{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:20px 0 30px}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:13px}.num{font-size:24px;font-weight:750;color:var(--blue)}.lbl{font-size:12px;color:var(--muted)}
+section{margin:28px 0} h2{font:700 20px/1.3 Georgia,"Noto Serif SC",serif;border-bottom:1px solid var(--ink);padding-bottom:6px}
+table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);font-size:13px}th{background:#f0ede5;text-align:left;padding:8px}td{padding:8px;border-top:1px solid #eee9df;vertical-align:top}
+.mono{font-family:ui-monospace,Consolas,monospace;font-size:11px;color:#555}.muted{color:var(--muted);font-size:11px}
+.pill{display:inline-block;padding:1px 7px;border-radius:99px;font-size:11px;font-weight:650}.pill.ok{background:#e2efe5;color:#2f5a3d}.pill.bad{background:#f7e2dd;color:#8d3324}.pill.muted{background:#ececeb;color:#4b4b4b}
+a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}.footer{margin-top:44px;border-top:1px solid var(--line);padding-top:12px;font-size:12px;color:var(--muted)}
+@media(max-width:800px){.cards{grid-template-columns:repeat(2,1fr)}main{padding:22px 14px}}
+</style></head><body><main>
+<div class="muted">DrWHO · research library</div><h1>研究库总览</h1>
+<p class="sub">${esc(LIB)}<br>生成于 ${esc(catalog.generated_at)}。campaign 受 judge/historian 约束；exploration 明确非预注册；archive 只读，勿改链。</p>
+<div class="cards">
+<div class="card"><div class="num">${catalog.counts.campaigns}</div><div class="lbl">进行中 campaign</div></div>
+<div class="card"><div class="num">${catalog.counts.explorations}</div><div class="lbl">exploration</div></div>
+<div class="card"><div class="num">${catalog.counts.archives}</div><div class="lbl">archive</div></div>
+<div class="card"><div class="num">${catalog.counts.open_debts}</div><div class="lbl">未结债务</div></div>
+<div class="card"><div class="num">${catalog.counts.pending_predictions}</div><div class="lbl">待收预言</div></div>
+</div>
+<section><h2>进行中的 campaign</h2>${table(rows('campaign', false))}</section>
+<section><h2>Explorations（非预注册）</h2>${table(rows('exploration', false))}</section>
+<section><h2>Archives（只读）</h2>${table(rows('campaign', true).concat(rows('exploration', true)))}</section>
+<section><h2>未结债务</h2>${debtRows}</section>
+<section><h2>待收预言</h2>${predRows}</section>
+<div class="footer">由 <code>scripts/studies.mjs</code> 生成；不要手改 catalog.json / dashboard.html。Contrast keys：${catalog.contrast_keys} · design anomalies：${catalog.design_anomalies}。</div>
+</main></body></html>
+`;
+}
+function writeCatalog(rows = discover()) {
+  ensureLibrary();
+  const catalog = buildCatalog(rows);
+  writeJson(path.join(LIB, 'catalog.json'), catalog);
+  fs.writeFileSync(path.join(LIB, 'dashboard.html'), renderDashboard(catalog), 'utf8');
+  return catalog;
+}
+function printRows(rows) {
+  if (!rows.length) { console.log('(no studies)'); return; }
+  console.log('ID'.padEnd(34) + 'KIND'.padEnd(13) + 'STATUS'.padEnd(15) + 'JUDGE'.padEnd(9) + 'PATH');
+  for (const r of rows) console.log(String(r.display_id).padEnd(34) + String(r.kind).padEnd(13) + String(r.status).padEnd(15) + String(r.judge_status || '-').padEnd(9) + r.rel_path);
+}
+function copyInherited(target, source, force) {
+  const copied = [];
+  for (const sub of ['map/spaces', 'map/cracks', 'map/boundaries', 'ledger/debts']) {
+    const srcDir = path.join(source.path, sub);
+    if (!fs.existsSync(srcDir)) continue;
+    const names = fs.readdirSync(srcDir).filter((n) => n.endsWith('.json'));
+    for (const name of names) {
+      const src = path.join(srcDir, name);
+      if (sub === 'ledger/debts') {
+        const d = readJsonSafe(src);
+        if (!d || d.status !== 'open') continue;
+      }
+      const dst = path.join(target, sub, name);
+      if (fs.existsSync(dst) && !force) continue;
+      fs.mkdirSync(path.dirname(dst), { recursive: true });
+      fs.copyFileSync(src, dst);
+      copied.push(`${sub}/${name}`);
+    }
+  }
+  writeJson(path.join(target, 'inheritance.json'), {
+    schema: 'drwho.inheritance.v1',
+    from_study: source.id,
+    from_path: source.rel_path,
+    copied_at: new Date().toISOString(),
+    copied,
+  });
+  if (copied.some((p) => p.startsWith('ledger/debts/'))) {
+    runNode(path.join(ROOT, 'scripts', 'board.mjs'), ['reconcile', '--write', '--root', target], target);
+  }
+  return copied;
+}
+function initStudy() {
+  const id = safeId(positions[1]);
+  const kind = valueOf('--kind', 'campaign');
+  if (!KINDS[kind]) throw new Error('--kind must be campaign or exploration');
+  const title = valueOf('--title', id);
+  ensureLibrary();
+  const target = ensureInsideLibrary(path.join(LIB, KINDS[kind], id));
+  if (fs.existsSync(target) && kind === 'campaign') throw new Error(`refused: campaign workspace already exists: ${target}`);
+  if (fs.existsSync(target) && kind === 'exploration' && !args.includes('--force')) throw new Error(`refused: exploration exists (use --force): ${target}`);
+  if (kind === 'campaign') {
+    const proc = runNode(path.join(ROOT, 'scripts', 'init-workspace.mjs'), ['--target', target, '--with-core-tools']);
+    if (proc.status !== 0) throw new Error(`init-workspace failed (exit ${proc.status}): ${proc.stderr || proc.stdout}`);
+    writeJson(path.join(target, 'study.json'), {
+      schema: 'drwho.study.v1', study_id: id, title, kind: 'campaign',
+      preregistered: true, status: 'initialized', created_at: new Date().toISOString(),
+      report: null,
+    });
+  } else {
+    for (const d of ['data', 'scripts', 'results', 'report']) fs.mkdirSync(path.join(target, d), { recursive: true });
+    writeJson(path.join(target, 'study.json'), {
+      schema: 'drwho.study.v1', study_id: id, title, kind: 'exploration',
+      preregistered: false, status: 'active', created_at: new Date().toISOString(),
+      report: null,
+    });
+  }
+  const fromId = valueOf('--from');
+  if (fromId) {
+    const rows = discover();
+    const source = findRow(rows, fromId);
+    if (!source) throw new Error(`--from study not found: ${fromId}`);
+    const copied = copyInherited(target, source, args.includes('--force'));
+    console.log(`inherited ${copied.length} artifact(s) from ${source.rel_path}`);
+  }
+  console.log(`initialized ${kind}: ${id}`);
+  console.log(`  path: ${target}`);
+  writeCatalog();
+}
+function verifyStudy(row) {
+  if (row.kind === 'exploration') {
+    const study = readJsonSafe(path.join(row.path, 'study.json'));
+    const reportOk = row.report ? fs.existsSync(path.join(LIB, row.report)) : false;
+    console.log(`exploration ${row.display_id}: study.json=${study ? 'ok' : 'MISSING'} report=${reportOk ? 'ok' : 'none'}`);
+    return { ok: Boolean(study), judge: null, historian: null };
+  }
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'drwho-studies-verify-'));
+  const reportPath = path.join(tmp, 'judge-report.json');
+  const judge = runNode(path.join(ROOT, 'scripts', 'judge.mjs'), ['--root', row.path, '--report', reportPath]);
+  const report = readJsonSafe(reportPath);
+  const hist = runNode(path.join(ROOT, 'scripts', 'historian.mjs'), ['verify', '--root', row.path]);
+  fs.rmSync(tmp, { recursive: true, force: true });
+  console.log(`campaign ${row.display_id}: judge=${judge.status}${report && report.status ? ` (${report.status})` : ''} historian=${hist.status}`);
+  if (judge.status !== 0) {
+    for (const err of (report && report.errors) || []) console.log(`  - ${String(err).slice(0, 240)}`);
+  }
+  return { ok: judge.status === 0 && hist.status === 0, judge, historian: hist, report };
+}
+function archiveStudy() {
+  const rows = discover();
+  const row = findRow(rows, positions[1]);
+  if (!row) throw new Error(`study not found: ${positions[1]}`);
+  if (row.archived) throw new Error(`already archived: ${row.rel_path}`);
+  if (row.kind !== 'campaign' && row.kind !== 'exploration') throw new Error('only campaign/exploration can be archived');
+  const target = ensureInsideLibrary(path.join(LIB, ARCHIVE_DIR, row.id));
+  if (fs.existsSync(target)) throw new Error(`archive target exists: ${target}`);
+  const verification = row.kind === 'campaign' ? verifyStudy(row) : { ok: true, judge: null, historian: null };
+  const files = walkFiles(row.path);
+  const inventory = files.map((f) => ({ path: path.relative(row.path, f).split(path.sep).join('/'), bytes: fs.statSync(f).size, sha256: sha256Bytes(fs.readFileSync(f)) }));
+  fs.mkdirSync(path.dirname(target), { recursive: true });
+  fs.renameSync(row.path, target);
+  const note = {
+    schema: 'drwho.archive_note.v1',
+    archive_id: row.id,
+    kind: row.kind,
+    archived_at: new Date().toISOString(),
+    reason: valueOf('--reason', 'manual archive through scripts/studies.mjs'),
+    source_rel_path: row.rel_path,
+    archive_rel_path: relLib(target),
+    judge_status: verification.judge ? verification.judge.status : null,
+    historian_status: verification.historian ? verification.historian.status : null,
+    judge_pass_required: false,
+    inventory_count: inventory.length,
+    inventory_sha256: sha256Bytes(Buffer.from(JSON.stringify(inventory))),
+    inventory,
+  };
+  const notePath = path.join(LIB, ARCHIVE_DIR, `${row.id}.archive.json`);
+  if (fs.existsSync(notePath)) throw new Error(`archive note exists: ${notePath}`);
+  writeJson(notePath, note);
+  console.log(`archived ${row.id} -> ${target}`);
+  console.log(`  judge=${note.judge_status} historian=${note.historian_status} files=${inventory.length}`);
+  writeCatalog();
+}
+function listStudies() {
+  ensureLibrary();
+  const rows = discover();
+  printRows(rows);
+  writeCatalog(rows);
+}
+function dashboard() {
+  ensureLibrary();
+  const catalog = writeCatalog();
+  console.log(`catalog: ${path.join(LIB, 'catalog.json')}`);
+  console.log(`dashboard: ${path.join(LIB, 'dashboard.html')}`);
+  console.log(`campaigns=${catalog.counts.campaigns} explorations=${catalog.counts.explorations} archives=${catalog.counts.archives} open_debts=${catalog.counts.open_debts}`);
+}
+try {
+  if (command === 'init') initStudy();
+  else if (command === 'list') listStudies();
+  else if (command === 'verify') {
+    ensureLibrary();
+    const row = findRow(discover(), positions[1]);
+    if (!row) throw new Error(`study not found: ${positions[1]}`);
+    const result = verifyStudy(row);
+    process.exit(result.ok ? 0 : 1);
+  } else if (command === 'archive') archiveStudy();
+  else if (command === 'dashboard') dashboard();
+  else if (command === 'catalog') {
+    ensureLibrary();
+    const catalog = writeCatalog();
+    console.log(JSON.stringify(catalog.counts));
+  } else {
+    console.error('usage: node scripts/studies.mjs <init|list|verify|archive|dashboard|catalog> ...');
+    process.exit(2);
+  }
+} catch (error) {
+  console.error(`studies: ${error.message}`);
+  process.exit(1);
+}

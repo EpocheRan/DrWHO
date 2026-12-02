@@ -1,1 +1,0 @@
-{"cache_path":"cache/query-6e4b428b84ffcd98.json","command":"search-epmc","fetched_at":"2026-11-22T07:34:39.897Z","raw_sha256":"sha256:af6c64a53189f76c9c5cdaa6b5cc8351069ae411548240c72e30467da97ce893","url":"https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=%22nicotine+gum%22+AND+%22abdominal+pain%22&format=json&pageSize=30"}

@@ -63,6 +63,28 @@
           "sha256": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" }
         }
       }
+    },
+    "governance": {
+      "type": "object",
+      "required": ["path", "sha256"],
+      "properties": {
+        "path": { "type": "string" },
+        "sha256": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" }
+      }
+    },
+    "allowed_tools": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["tool_id", "version", "card_sha256", "registry_epoch"],
+        "properties": {
+          "tool_id": { "type": "string", "pattern": "^TOOL-[0-9]{4}$" },
+          "version": { "type": "string" },
+          "card_sha256": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+          "artifact_sha256": { "type": "string" },
+          "registry_epoch": { "type": "string" }
+        }
+      }
     }
   }
 }

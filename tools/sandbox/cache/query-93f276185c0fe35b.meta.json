@@ -1,1 +1,0 @@
-{"cache_path":"cache/query-93f276185c0fe35b.json","command":"search-epmc","fetched_at":"2026-11-22T07:47:43.346Z","raw_sha256":"sha256:ff2ece626755848402d1cf0d4f80e607cfee4f5c72cbc70da2f4bbaee6abfa30","url":"https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=%22snus%22+AND+%22abdominal+pain%22&format=json&pageSize=30"}

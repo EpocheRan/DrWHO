@@ -21,14 +21,16 @@
 /history/
 /failures/
 /audit/
-/judge/freeze-tickets/
-/judge/prefreeze-reviews/
+!/audit/protected-files.v1.json
+/judge/
 /team/tasks/
 /team/board.json
+/team/manifest.json
 
 # ---------- 生成物 / 本地说明 / 发行副本 ----------
 /dist/
 /docs/
+!/docs/v6-dsh-blueprint.html
 /tools/sandbox/*-selftest.txt
 /tools/calibration/*-card.json
 

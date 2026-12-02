@@ -126,6 +126,47 @@ function matchesCondition(cond, doc) {
   return true;
 }
 
+/**
+ * Fail-closed schema-definition audit (PR-00B).
+ *
+ * The hand-written validator supports a deliberately small JSON Schema subset.
+ * Unknown keywords used to be ignored silently, which meant a schema could look
+ * protective while enforcing nothing. Unknown keywords are now load-time errors.
+ */
+const SUPPORTED_SCHEMA_KEYS = new Set([
+  '$schema', '$id', 'title', 'description', 'type', 'required', 'properties',
+  'additionalProperties', 'items', 'minItems', 'enum', 'const', 'pattern',
+  'minLength', 'minimum', 'maximum', 'allOf', 'if', 'then', 'else',
+]);
+
+export function validateSchemaDefinition(schema, where, errors, at = '$') {
+  if (!schema || typeof schema !== 'object' || Array.isArray(schema)) {
+    errors.push(`${where}: ${at} schema definition must be an object`);
+    return;
+  }
+  for (const key of Object.keys(schema)) {
+    if (!SUPPORTED_SCHEMA_KEYS.has(key)) {
+      errors.push(`${where}: ${at} uses unsupported schema keyword "${key}" (fail-closed; add support or remove it)`);
+    }
+  }
+  if (schema.properties && typeof schema.properties === 'object' && !Array.isArray(schema.properties)) {
+    for (const [name, child] of Object.entries(schema.properties)) {
+      validateSchemaDefinition(child, where, errors, `${at}.properties.${name}`);
+    }
+  }
+  if (schema.items && typeof schema.items === 'object' && !Array.isArray(schema.items)) {
+    validateSchemaDefinition(schema.items, where, errors, `${at}.items`);
+  }
+  for (let i = 0; i < (Array.isArray(schema.allOf) ? schema.allOf.length : 0); i++) {
+    validateSchemaDefinition(schema.allOf[i], where, errors, `${at}.allOf[${i}]`);
+  }
+  for (const branch of ['if', 'then', 'else']) {
+    if (schema[branch] && typeof schema[branch] === 'object') {
+      validateSchemaDefinition(schema[branch], where, errors, `${at}.${branch}`);
+    }
+  }
+}
+
 export function validate(schema, doc, where, errors, at = '$') {
   if (!schema || typeof schema !== 'object') return;
 

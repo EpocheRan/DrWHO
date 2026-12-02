@@ -1,1 +1,0 @@
-{"cache_path":"cache/query-a68c3c76ff7e804a.json","command":"search-epmc","fetched_at":"2026-11-22T07:35:36.930Z","raw_sha256":"sha256:e2afd74c8a369c0d39b56892745403856be6f3f26f5387116edb2e6b895b2c2c","url":"https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=%22nicotine+gum%22+AND+%22heartburn%22&format=json&pageSize=30"}

@@ -1,1 +1,0 @@
-{"cache_path":"cache/query-bab2733a2235184f.json","command":"search-epmc","fetched_at":"2026-11-22T07:38:56.884Z","raw_sha256":"sha256:e766ef990dca7719859615c0c66088dbbd8baa98e14dfcf229eedfb385ec56cd","url":"https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=%22nicotine+pouch%22+AND+%22dyspepsia%22&format=json&pageSize=30"}

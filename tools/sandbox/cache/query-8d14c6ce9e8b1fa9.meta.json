@@ -1,1 +1,0 @@
-{"cache_path":"cache/query-8d14c6ce9e8b1fa9.json","command":"search-epmc","fetched_at":"2026-11-22T07:33:29.718Z","raw_sha256":"sha256:f0810c24ad318b3a5949ac8c6a7046b95aea15fa6b75c860c8fe570dcdcd813e","url":"https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=%22nicotine+patch%22+AND+%22heartburn%22&format=json&pageSize=30"}

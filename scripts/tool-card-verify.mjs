@@ -9,6 +9,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { readText, readJsonSafe, sha256, inside, isSha256 } from './lib.mjs';
+import { detectResultProtocol } from './tools/protocol.mjs';
+import { verifyCalibrationReport } from './tools/calibration.mjs';
 
 export const RESULT_MODES = ['binary_2x2', 'continuous_or_curve', 'aggregate_scalar'];
 export const TOOL_LEVELS = ['A_new_data', 'B_reencoding', 'C_inference', 'D_verification'];
@@ -194,6 +196,7 @@ export function verifyToolCardSubstantive(card, wsRoot, options = {}) {
     }
   }
 
+  for (const issue of verifyCalibrationReport(wsRoot, card)) problems.push(`calibration_semantics: ${issue}`);
   if (requireRegistered && card.registration?.registry_status !== 'registered') {
     problems.push('registration.registry_status must be "registered"');
   }
@@ -276,18 +279,7 @@ function refreshPathHashPairs(value, wsRoot, artifactHash = null) {
   }
 }
 
-/** Resolve a result file's structural mode from its internal tool id/schema first, then shape. */
+/** Resolve a result file's structural mode: explicit v2 protocol, legacy adapter, or null. */
 export function detectResultMode(result) {
-  if (!result || typeof result !== 'object') return null;
-  if (result.tool_id === 'TOOL-0001') return 'binary_2x2';
-  if (result.tool_id === 'TOOL-0003') return 'aggregate_scalar';
-  if (result.tool_id === 'TOOL-0004') return 'continuous_or_curve';
-  if (result.tool_id === 'TOOL-0002') return 'extraction_only';
-  if (result.schema === 'drwho.tool0001.result.v1') return 'binary_2x2';
-  if (result.schema === 'drwho.tool0003.result.v1') return 'aggregate_scalar';
-  if (result.schema === 'drwho.tool0004.result.v1') return 'continuous_or_curve';
-  if (result.results && Array.isArray(result.results.studies)) return 'binary_2x2';
-  if ('auc_a' in result || 'auc_diff' in result || 'md' in result) return 'continuous_or_curve';
-  if ('tauMean' in result || 'results' in result) return 'aggregate_scalar';
-  return null;
+  return detectResultProtocol(result).mode;
 }

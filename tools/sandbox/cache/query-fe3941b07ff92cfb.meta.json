@@ -1,1 +1,0 @@
-{"cache_path":"cache/query-fe3941b07ff92cfb.json","command":"search-epmc","fetched_at":"2026-11-22T07:37:35.630Z","raw_sha256":"sha256:6f450cbe3614f24aadbc5258383162036767ec7b6e6070ef529cf87d670356b9","url":"https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=%22sublingual%22+AND+%22nicotine%22+AND+%22patch%22+AND+%22nausea%22&format=json&pageSize=100"}

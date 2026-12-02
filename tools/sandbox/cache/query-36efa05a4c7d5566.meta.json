@@ -1,1 +1,0 @@
-{"cache_path":"cache/query-36efa05a4c7d5566.json","command":"search-epmc","fetched_at":"2026-11-22T07:38:42.179Z","raw_sha256":"sha256:15206dd69c7951d19f323be4cfe388a57197b3ff9bda1efaf7f38eabd784de22","url":"https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=%22nicotine+pouch%22+AND+%22nausea%22&format=json&pageSize=30"}

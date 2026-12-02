@@ -1,1 +1,0 @@
-{"cache_path":"cache/query-8424829889951861.json","command":"search-epmc","fetched_at":"2026-11-22T07:40:07.522Z","raw_sha256":"sha256:4de07581f99f003be89fd7dd6d707dcc23d73bb17b804b11962ad3f2c974ce82","url":"https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=%22snus%22+AND+%22nausea%22&format=json&pageSize=30"}

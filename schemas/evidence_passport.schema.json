@@ -12,6 +12,24 @@
     "schema_version": { "type": "integer", "minimum": 1 },
     "claim_id": { "type": "string", "pattern": "^CL-[0-9]{4}$" },
     "tool_id": { "type": "string", "pattern": "^TOOL-[0-9]{4}$" },
+    "passport_protocol": { "type": "string", "minLength": 4 },
+    "tool_bindings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["role", "tool_id", "tool_version", "card_sha256", "artifact_sha256", "registry_epoch", "result_schema", "result_mode"],
+        "properties": {
+          "role": { "type": "string", "enum": ["extraction", "inference", "verification"] },
+          "tool_id": { "type": "string", "pattern": "^TOOL-[0-9]{4}$" },
+          "tool_version": { "type": "string" },
+          "card_sha256": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+          "artifact_sha256": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+          "registry_epoch": { "type": "string" },
+          "result_schema": { "type": "string" },
+          "result_mode": { "type": "string" }
+        }
+      }
+    },
     "source_id": { "type": "string", "minLength": 1 },
     "domain_id": { "type": "string", "pattern": "^[a-z][a-z0-9_]{2,31}$" },
     "epistemic_role": {
