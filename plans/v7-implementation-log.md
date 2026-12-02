@@ -140,5 +140,8 @@
 
 **遗留（非阻塞，Sponsor 复核项）**：v7.1 的严格 MDL/BF、曲线形状检验（non_monotone）、跨战役只读快照、C-10 模型独立性债务，均记录在方案 §17.2 与本日志前文。
 
+**测试矩阵差距（下一轮继续）**：方案 §11.3 目标 must-fail ≥150，当前实测 120（含基线 103）；缺的 30 条主要是：V7A/V7B 边界细分、V7C 的 compile→PF→freeze 判卷 integration、V7D 的 MDE/JP/SP 细分负测、V7E 的 Maximin freeze-reject 与 full-v70 激活行为、V7B 的 promote 11b/12 判卷化。代码闸门已实现，补齐的是判卷级断言与计数目标；不得用 `--only` 冒充全量。
+
+
 
 
