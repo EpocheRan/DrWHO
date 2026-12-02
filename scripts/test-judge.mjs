@@ -30,10 +30,13 @@ import {
   ROOT, sha256, canonical,
 } from './lib.mjs';
 import { createFixtureBase, copyFixture } from './testing/fixture-builder.mjs';
+import { isWorkspaceRoot } from './core/workspace.mjs';
 
 const args = process.argv.slice(2);
 const onlyAt = args.indexOf('--only');
 const onlyFilter = onlyAt >= 0 ? args[onlyAt + 1] : null;
+const outAt = args.indexOf('--out');
+const outFilter = outAt >= 0 ? args[outAt + 1] : null;
 
 const CASES = [];
 const add = (id, kind, name, mutate, expect) => CASES.push({ id, kind, name, mutate, expect });
@@ -1993,8 +1996,11 @@ const exitOk = summary.baseline === true
   && summary.false_alarms === 0
   && summary.engineering.every((r) => r.result === 'ok');
 
-fs.mkdirSync(path.join(ROOT, 'judge'), { recursive: true });
-fs.writeFileSync(path.join(ROOT, 'judge', 'negative-tests.json'), JSON.stringify({
+const reportOutPath = outFilter
+  ? path.resolve(outFilter)
+  : (isWorkspaceRoot(ROOT) ? path.join(ROOT, 'judge', 'negative-tests.json') : path.join(os.tmpdir(), 'drwho-negative-tests.json'));
+fs.mkdirSync(path.dirname(reportOutPath), { recursive: true });
+fs.writeFileSync(reportOutPath, JSON.stringify({
   schema: 'drwho.judge_negative_tests.v1',
   at: new Date().toISOString(),
   judge: 'scripts/judge.mjs',
@@ -2026,5 +2032,5 @@ console.log(`基线误报: ${summary.baseline ? '无' : '有'}`);
 console.log(`已知盲点: ${summary.leaks} 项仍可通过` + (summary.gap_closed ? `，${summary.gap_closed} 项已收窄` : ''));
 console.log(`工程性 case: ${summary.engineering.map((r) => `${r.id}=${r.result}`).join(', ')}`);
 console.log(`overall: ${exitOk ? 'PASS' : 'FAIL'}`);
-console.log('报告: judge/negative-tests.json');
+console.log(`报告: ${isWorkspaceRoot(ROOT) && !outFilter ? 'judge/negative-tests.json' : reportOutPath}`);
 process.exit(exitOk ? 0 : 1);

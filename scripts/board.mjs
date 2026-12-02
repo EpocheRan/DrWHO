@@ -4,11 +4,17 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT } from './lib.mjs';
 import { projectBoard } from './campaign/governance.mjs';
-import { assertWritableWorkspace } from './core/workspace.mjs';
+import { assertWritableWorkspace, resolveCliWorkspace } from './core/workspace.mjs';
 
 const args = process.argv.slice(2);
 const rootAt = args.indexOf('--root');
-const WS = rootAt >= 0 ? path.resolve(args[rootAt + 1]) : ROOT;
+let WS;
+try {
+  WS = resolveCliWorkspace({ rootArg: rootAt >= 0 ? args[rootAt + 1] : null, engineRoot: ROOT });
+} catch (error) {
+  console.error(`refused: ${error.code || 'workspace_required'}: ${error.message}`);
+  process.exit(2);
+}
 const write = args.includes('--write');
 const boardPath = path.join(WS, 'team', 'board.json');
 if (!fs.existsSync(boardPath)) {

@@ -20,7 +20,7 @@ import {
 } from './lib.mjs';
 import { verifyToolCardSubstantive } from './tool-card-verify.mjs';
 import { resolvePolicy } from './contracts/policy.mjs';
-import { WorkspaceContext, verifyReleaseManifest } from './core/workspace.mjs';
+import { WorkspaceContext, verifyReleaseManifest, resolveCliWorkspace } from './core/workspace.mjs';
 import { buildJudgeReport, writeReport } from './core/report.mjs';
 import { validateLensRulePack, handlerFor } from './lenses/registry.mjs';
 import { detectResultProtocol, validateV2Envelope } from './tools/protocol.mjs';
@@ -32,7 +32,13 @@ const args = process.argv.slice(2);
 const taskFilter = valueOf('--task');
 const rootArg = valueOf('--root');
 const reportArg = valueOf('--report');
-const WS = rootArg ? path.resolve(rootArg) : ROOT;
+let WS;
+try {
+  WS = resolveCliWorkspace({ rootArg, engineRoot: ROOT });
+} catch (error) {
+  console.error(`refused: ${error.code || 'workspace_required'}: ${error.message}`);
+  process.exit(2);
+}
 
 function valueOf(flag) {
   const i = args.indexOf(flag);
@@ -60,7 +66,7 @@ const errorsAt = (where, list) => list.forEach((m) => errors.push(`${where}: ${m
 const manifest = readJsonSafe(path.join(WS, 'team', 'manifest.json')) || { roles: {} };
 const roleScopes = manifest.roles || {};
 
-const schemaManifestPath = path.join(WS, 'schemas', 'manifest.json');
+const schemaManifestPath = path.join(ROOT, 'schemas', 'manifest.json');
 const schemaManifest = readJsonSafe(schemaManifestPath);
 const schemaManifestFiles = new Map();
 if (!schemaManifest) {
@@ -72,7 +78,7 @@ if (!schemaManifest) {
       continue;
     }
     schemaManifestFiles.set(entry.file, entry.bytes_sha256);
-    const abs = path.join(WS, 'schemas', entry.file);
+    const abs = path.join(ROOT, 'schemas', entry.file);
     if (!fs.existsSync(abs)) {
       errors.push(`schemas/${entry.file}: schema_missing_or_tampered — required file is missing`);
       continue;
@@ -85,27 +91,27 @@ if (!schemaManifest) {
 }
 
 const schemas = {
-  evidence: readJsonSafe(path.join(WS, 'schemas', 'evidence_passport.schema.json')),
-  hypothesis: readJsonSafe(path.join(WS, 'schemas', 'hypothesis.schema.json')),
-  tool: readJsonSafe(path.join(WS, 'schemas', 'tool_card.schema.json')),
-  task: readJsonSafe(path.join(WS, 'schemas', 'task_card.schema.json')),
-  commitment: readJsonSafe(path.join(WS, 'schemas', 'commitment.schema.json')),
-  debt: readJsonSafe(path.join(WS, 'schemas', 'debt.schema.json')),
-  kill: readJsonSafe(path.join(WS, 'schemas', 'kill.schema.json')),
-  crack: readJsonSafe(path.join(WS, 'schemas', 'crack.schema.json')),
-  review: readJsonSafe(path.join(WS, 'schemas', 'review.schema.json')),
-  inference: readJsonSafe(path.join(WS, 'schemas', 'inference.schema.json')),
-  domainLens: readJsonSafe(path.join(WS, 'schemas', 'domain_lens.schema.json')),
-  matrix: readJsonSafe(path.join(WS, 'schemas', 'discrimination_matrix.schema.json')),
-  bridge: readJsonSafe(path.join(WS, 'schemas', 'bridge.schema.json')),
-  prediction: readJsonSafe(path.join(WS, 'schemas', 'prediction.schema.json')),
-  constructionSpace: readJsonSafe(path.join(WS, 'schemas', 'construction_space.schema.json')),
-  reconSnapshot: readJsonSafe(path.join(WS, 'schemas', 'recon_snapshot.schema.json')),
-  clinicalReconV2: readJsonSafe(path.join(WS, 'schemas', 'clinical_recon_v2.schema.json')),
-  jumpPortfolio: readJsonSafe(path.join(WS, 'schemas', 'jump_portfolio.schema.json')),
-  freezeTicket: readJsonSafe(path.join(WS, 'schemas', 'freeze_ticket.schema.json')),
-  prefreezeReview: readJsonSafe(path.join(WS, 'schemas', 'prefreeze_review.schema.json')),
-  campaignGovernance: readJsonSafe(path.join(WS, 'schemas', 'campaign_governance.schema.json')),
+  evidence: readJsonSafe(path.join(ROOT, 'schemas', 'evidence_passport.schema.json')),
+  hypothesis: readJsonSafe(path.join(ROOT, 'schemas', 'hypothesis.schema.json')),
+  tool: readJsonSafe(path.join(ROOT, 'schemas', 'tool_card.schema.json')),
+  task: readJsonSafe(path.join(ROOT, 'schemas', 'task_card.schema.json')),
+  commitment: readJsonSafe(path.join(ROOT, 'schemas', 'commitment.schema.json')),
+  debt: readJsonSafe(path.join(ROOT, 'schemas', 'debt.schema.json')),
+  kill: readJsonSafe(path.join(ROOT, 'schemas', 'kill.schema.json')),
+  crack: readJsonSafe(path.join(ROOT, 'schemas', 'crack.schema.json')),
+  review: readJsonSafe(path.join(ROOT, 'schemas', 'review.schema.json')),
+  inference: readJsonSafe(path.join(ROOT, 'schemas', 'inference.schema.json')),
+  domainLens: readJsonSafe(path.join(ROOT, 'schemas', 'domain_lens.schema.json')),
+  matrix: readJsonSafe(path.join(ROOT, 'schemas', 'discrimination_matrix.schema.json')),
+  bridge: readJsonSafe(path.join(ROOT, 'schemas', 'bridge.schema.json')),
+  prediction: readJsonSafe(path.join(ROOT, 'schemas', 'prediction.schema.json')),
+  constructionSpace: readJsonSafe(path.join(ROOT, 'schemas', 'construction_space.schema.json')),
+  reconSnapshot: readJsonSafe(path.join(ROOT, 'schemas', 'recon_snapshot.schema.json')),
+  clinicalReconV2: readJsonSafe(path.join(ROOT, 'schemas', 'clinical_recon_v2.schema.json')),
+  jumpPortfolio: readJsonSafe(path.join(ROOT, 'schemas', 'jump_portfolio.schema.json')),
+  freezeTicket: readJsonSafe(path.join(ROOT, 'schemas', 'freeze_ticket.schema.json')),
+  prefreezeReview: readJsonSafe(path.join(ROOT, 'schemas', 'prefreeze_review.schema.json')),
+  campaignGovernance: readJsonSafe(path.join(ROOT, 'schemas', 'campaign_governance.schema.json')),
 };
 const SCHEMA_FILES = {
   evidence: 'evidence_passport.schema.json',
@@ -211,7 +217,7 @@ function negativeControlCount(dm) {
 }
 for (const file of walk(path.join(ROOT, 'domains'), (p) => /^[a-z][a-z0-9_]*\.json$/.test(path.basename(p)))) {
   counts.domains++;
-  const where = rel(file, WS);
+  const where = rel(file, ROOT);
   const doc = readJsonSafe(file);
   if (!doc) { errors.push(`${where}: invalid JSON`); continue; }
   if (schemas.domainLens) validate(schemas.domainLens, doc, where, errors);
@@ -397,7 +403,7 @@ historyLines.forEach((line, i) => {
  */
 policyEntry = null;
 try {
-  policyEntry = resolvePolicy({ engineRoot: WS, board, historyEvents });
+  policyEntry = resolvePolicy({ engineRoot: ROOT, board, historyEvents });
 } catch (error) {
   errors.push(`team/board.json: ${error.code || 'policy_resolution_failed'}: ${error.message}`);
   policyEntry = {

@@ -18,6 +18,7 @@ import path from 'node:path';
 import {
   ROOT, readJsonSafe, walk, rel, sha256, isSha256,
 } from './lib.mjs';
+import { resolveCliWorkspace } from './core/workspace.mjs';
 
 const args = process.argv.slice(2);
 const command = args[0] || 'list';
@@ -25,7 +26,13 @@ const valueOf = (flag) => {
   const i = args.indexOf(flag);
   return i >= 0 ? args[i + 1] : null;
 };
-const WS = valueOf('--root') ? path.resolve(valueOf('--root')) : ROOT;
+let WS;
+try {
+  WS = resolveCliWorkspace({ rootArg: valueOf('--root'), engineRoot: ROOT });
+} catch (error) {
+  console.error(`refused: ${error.code || 'workspace_required'}: ${error.message}`);
+  process.exit(2);
+}
 const PRED_DIR = path.join(WS, 'ledger', 'predictions');
 
 function loadAll() {

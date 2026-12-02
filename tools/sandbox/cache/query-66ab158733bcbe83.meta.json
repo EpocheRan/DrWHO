@@ -1,1 +1,0 @@
-{"cache_path":"cache/query-66ab158733bcbe83.json","command":"search-epmc","fetched_at":"2026-11-22T07:48:35.746Z","raw_sha256":"sha256:d441dc2ecbffbb3f4d6a706402510bd874109f53bb21bd8ea08a6554ad62c7d2","url":"https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=%22oral+nicotine%22+AND+%22gastrointestinal%22&format=json&pageSize=60"}

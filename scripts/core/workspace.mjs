@@ -95,6 +95,30 @@ export function verifyReleaseManifest(engineRoot, manifest = loadReleaseManifest
   return problems;
 }
 
+const WORKSPACE_MARKERS = [
+  'history',
+  'team/board.json',
+  'team/manifest.json',
+  'evidence',
+  'sources',
+  'probes',
+  'ledger',
+];
+
+export function isWorkspaceRoot(dir) {
+  const resolved = path.resolve(dir);
+  return WORKSPACE_MARKERS.some((relPath) => fs.existsSync(path.join(resolved, relPath)));
+}
+
+export function resolveCliWorkspace({ rootArg, engineRoot }) {
+  if (rootArg) return path.resolve(rootArg);
+  if (isWorkspaceRoot(engineRoot)) return path.resolve(engineRoot);
+  throw new WorkspaceBoundaryError(
+    'pure_engine_root',
+    `${path.resolve(engineRoot)} is a pure engine repository (no research workspace at root). Pass --root <workspace> or use node scripts/studies.mjs.`,
+  );
+}
+
 export function readWorkspaceIdentity(workspaceRoot) {
   for (const relPath of ['history/WORKSPACE.json', 'history/HEAD.json']) {
     const abs = path.join(workspaceRoot, relPath);

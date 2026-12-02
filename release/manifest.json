@@ -1,7 +1,7 @@
 {
   "schema": "drwho.release_manifest.v1",
   "engine_version": "6.5.0-dev",
-  "engine_commit": "9adc53045f2b6ec6c4d982de980ff1d8a9f0ac90",
+  "engine_commit": "cc22d5d248ea3ddba0b22cf08b520f9e24184551",
   "hash_policy": "bytes-v1",
   "files": [
     {
@@ -11,13 +11,13 @@
     },
     {
       "path": ".gitignore",
-      "size": 3114,
-      "bytes_sha256": "sha256:e52ca06d1ffbc71c0282b112bd3450a27c27192e6273c309e1425e124e303f01"
+      "size": 3154,
+      "bytes_sha256": "sha256:2473f0f4df28b75e437dfa510270f2694860fe2f9364cd6f8a50dce5a33fae07"
     },
     {
       "path": "AGENTS.md",
-      "size": 27107,
-      "bytes_sha256": "sha256:788d9ddf0fcf5b7dcc9067b3c3023800fdebc311e53c1eae66e4a7770646277f"
+      "size": 28314,
+      "bytes_sha256": "sha256:93dd2d6751527c1f5fd8ab82818b2074c49e40e1d4b546ca6885e655b33f7544"
     },
     {
       "path": "docs/v6-dsh-blueprint.html",
@@ -201,18 +201,18 @@
     },
     {
       "path": "scripts/board.mjs",
-      "size": 2518,
-      "bytes_sha256": "sha256:9a4875a35fc069c181fa7abbc3651c90e92fc1d3e48d65ab65c0b9cabdd7a372"
+      "size": 2711,
+      "bytes_sha256": "sha256:fa8bd13722a85bf5a51567c55079ac8aa029c0698d2dab49596c18c40c4882b5"
     },
     {
       "path": "scripts/build-portable.mjs",
-      "size": 6343,
-      "bytes_sha256": "sha256:066628bb62dc8bca3523cadc50a897481c197e3dfc3b4de1e6e7462605747164"
+      "size": 6457,
+      "bytes_sha256": "sha256:9af7e863aac7b64970fb9ac2271bfc2bb7d27c6eef3368672aa9052851809b2b"
     },
     {
       "path": "scripts/campaign/create-governance.mjs",
-      "size": 3783,
-      "bytes_sha256": "sha256:a9a6b8d31020dc7bfd04717e5fd318e7c8874929ad3419f3b091486f187c2a47"
+      "size": 3848,
+      "bytes_sha256": "sha256:50fb636dff769b69faaac2263eec352045560f8f08c9afcecf8d50591194f620"
     },
     {
       "path": "scripts/campaign/governance.mjs",
@@ -241,13 +241,13 @@
     },
     {
       "path": "scripts/core/workspace.mjs",
-      "size": 6272,
-      "bytes_sha256": "sha256:1c33ee6edc696127877137510ec21430e87cd055736fa570cb3c6cc7e82d94e7"
+      "size": 6981,
+      "bytes_sha256": "sha256:de413274137caed01f8edbd2a519f48f0702ab83f8841f9f64401e02303cef10"
     },
     {
       "path": "scripts/historian.mjs",
-      "size": 25437,
-      "bytes_sha256": "sha256:bd59e49c73b4e33150d8819854187937fd3e7cc53ab67e62f8685ec56b7c859e"
+      "size": 25947,
+      "bytes_sha256": "sha256:bdd20620cfe95dd032beb56199a2a7678bcad6e747ec386fb3d615786b977482"
     },
     {
       "path": "scripts/init-workspace.mjs",
@@ -256,8 +256,8 @@
     },
     {
       "path": "scripts/judge.mjs",
-      "size": 159318,
-      "bytes_sha256": "sha256:a02341287e79ba3df65ecd4a2ada0ae48e3462d9a669f1d4fd45047eb4163af6"
+      "size": 159535,
+      "bytes_sha256": "sha256:beb6f2ce0779faf09e80c2eb23db0934bbd5b1617fdebe5752da1b0018e1f60c"
     },
     {
       "path": "scripts/lenses/handlers/clinical.mjs",
@@ -276,13 +276,13 @@
     },
     {
       "path": "scripts/predictions.mjs",
-      "size": 6512,
-      "bytes_sha256": "sha256:a867491ebe166971be8779981fb8703e385439523a66d01a8f4ca76ca8118d4b"
+      "size": 6717,
+      "bytes_sha256": "sha256:e64a12ad64ac79b23f4c087379944c7e435fad6aa26886c699abad63b6a85b18"
     },
     {
       "path": "scripts/registry.mjs",
-      "size": 7748,
-      "bytes_sha256": "sha256:bb6ea47d2a3433ff97fd035e657368271f1e8fc7ff07b3f55034dcb66e5bbc9a"
+      "size": 7750,
+      "bytes_sha256": "sha256:8c15841a8b6aca1fc4a063177b11b1dbae71bad14f3d2d0171587e3afa10e0d4"
     },
     {
       "path": "scripts/release/approve.mjs",
@@ -305,9 +305,14 @@
       "bytes_sha256": "sha256:8ff25fd85137a98137c77b8d26548fdf6719689d70b435180b252e5f654d9606"
     },
     {
+      "path": "scripts/studies.mjs",
+      "size": 24121,
+      "bytes_sha256": "sha256:28317f7f051e11cbf8cbe628088cc839708b0d893b3f5f3b9462f11ecfa951b8"
+    },
+    {
       "path": "scripts/test-judge.mjs",
-      "size": 105499,
-      "bytes_sha256": "sha256:9c5fe211e7540ebb814d66890bc357c1b9aaefcbfb32160acc873c91625afed1"
+      "size": 105868,
+      "bytes_sha256": "sha256:5876c2d3e24f186e4678135abb06579a7dfeb989a6e97fd96a951f6fd9e52c34"
     },
     {
       "path": "scripts/testing/fixture-builder.mjs",
@@ -376,8 +381,8 @@
     },
     {
       "path": "team/conventions.md",
-      "size": 8826,
-      "bytes_sha256": "sha256:e8b3c27367caaba5b85f797cdaa8ff0fb340b07afbaf3f9b131fc78aff18dff2"
+      "size": 12116,
+      "bytes_sha256": "sha256:4d4161b74e04bb9850e90fe7d886bec6140c59003fd33e541374efb19e465f87"
     },
     {
       "path": "tools/adapters/legacy-result-adapter.json",

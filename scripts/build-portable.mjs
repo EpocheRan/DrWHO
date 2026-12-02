@@ -129,9 +129,11 @@ try {
     if (diffs.length) {
       console.error(`dist --check: FAIL (${diffs.length} difference(s))`);
       for (const d of diffs.slice(0, 30)) console.error(`  - ${d}`);
+      fs.rmSync(STAGE, { recursive: true, force: true });
       process.exit(1);
     }
     console.log('dist --check: PASS');
+    fs.rmSync(STAGE, { recursive: true, force: true });
     process.exit(0);
   }
 

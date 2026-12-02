@@ -29,7 +29,6 @@ const [command, arg] = cliArgs;
 const reissue = cliArgs.includes('--reissue');
 const cardsDir = path.join(WS, 'tools', 'cards');
 const registryFile = path.join(WS, 'tools', 'registry.json');
-fs.mkdirSync(cardsDir, { recursive: true });
 
 function loadRegistry() {
   if (!fs.existsSync(registryFile)) return { schema: 'drwho.tool_registry.v1', tools: [] };
@@ -133,6 +132,7 @@ function register(payloadArg) {
     console.error(`refused: ${card.tool_id}@${card.version} already exists with a different card; use --reissue`);
     process.exit(1);
   }
+  fs.mkdirSync(cardsDir, { recursive: true });
   fs.writeFileSync(target, cardText, 'utf8');
   const artifactRel = toolArtifactPath(card);
   const reportRel = card.provenance && card.provenance.calibration_report;

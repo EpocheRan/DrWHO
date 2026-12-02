@@ -1,1 +1,0 @@
-{"cache_path":"cache/query-0d7ae654dabc5cbb.json","command":"search-epmc","fetched_at":"2026-11-22T07:33:13.529Z","raw_sha256":"sha256:25a0806ec7842494f9cc2f10dcf75c21a5c21f54269f54e1818c023a93c35d71","url":"https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=%22nicotine+patch%22+AND+%22reflux%22&format=json&pageSize=30"}

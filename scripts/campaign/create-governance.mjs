@@ -3,13 +3,16 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT } from '../lib.mjs';
-import { assertWritableWorkspace, hashArtifact } from '../core/workspace.mjs';
+import { assertWritableWorkspace, hashArtifact, resolveCliWorkspace } from '../core/workspace.mjs';
 import { loadDegradedAllowlist } from '../contracts/policy.mjs';
 
 const args = process.argv.slice(2);
 const rootAt = args.indexOf('--root');
-const WS = rootAt >= 0 ? path.resolve(args[rootAt + 1]) : ROOT;
-try { assertWritableWorkspace(WS); } catch (error) {
+let WS;
+try {
+  WS = resolveCliWorkspace({ rootArg: rootAt >= 0 ? args[rootAt + 1] : null, engineRoot: ROOT });
+  assertWritableWorkspace(WS);
+} catch (error) {
   console.error(`refused: ${error.code || 'workspace_write_denied'}: ${error.message}`);
   process.exit(2);
 }

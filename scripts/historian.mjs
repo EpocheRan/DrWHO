@@ -25,21 +25,31 @@ import path from 'node:path';
 import {
   ROOT, sha256, canonical, rel, readText, inside, readJsonSafe, validate,
 } from './lib.mjs';
-import { assertWritableWorkspace } from './core/workspace.mjs';
+import { assertWritableWorkspace, resolveCliWorkspace } from './core/workspace.mjs';
 
 const cliArgs = process.argv.slice(2);
 const rootAt = cliArgs.indexOf('--root');
 const rootArg = rootAt >= 0 ? cliArgs[rootAt + 1] : null;
 if (rootAt >= 0) cliArgs.splice(rootAt, 2);
-const WS = rootArg ? path.resolve(rootArg) : ROOT;
+let WS;
+try {
+  WS = resolveCliWorkspace({ rootArg, engineRoot: ROOT });
+} catch (error) {
+  console.error(`refused: ${error.code || 'workspace_required'}: ${error.message}`);
+  process.exit(2);
+}
 const [command, type, payloadArg] = cliArgs;
 const historyDir = path.join(WS, 'history');
 const historyFile = path.join(historyDir, 'events.jsonl');
 const headFile = path.join(historyDir, 'HEAD.json');
-fs.mkdirSync(historyDir, { recursive: true });
-if (!fs.existsSync(historyFile)) fs.writeFileSync(historyFile, '', 'utf8');
+
+function ensureHistoryStorage() {
+  fs.mkdirSync(historyDir, { recursive: true });
+  if (!fs.existsSync(historyFile)) fs.writeFileSync(historyFile, '', 'utf8');
+}
 
 function readLines() {
+  if (!fs.existsSync(historyFile)) return [];
   return readText(historyFile).split(/\r?\n/).filter(Boolean);
 }
 
@@ -96,6 +106,7 @@ const EVENT_TYPES = new Set([
 ]);
 function appendEvent(eventType, payloadFile, options = {}) {
   requireWriteIdentity();
+  ensureHistoryStorage();
   if (!EVENT_TYPES.has(String(eventType)) && !/^probe-freeze-[A-Za-z0-9-]+$/.test(String(eventType))) {
     console.error(`refused: unknown history event type "${eventType}" (event types must be allowlisted)`);
     process.exit(2);
@@ -116,7 +127,7 @@ function appendEvent(eventType, payloadFile, options = {}) {
       seq,
       at: new Date().toISOString(),
       type: String(eventType),
-      payload_path: rel(payloadFile),
+      payload_path: rel(payloadFile, WS),
       payload_hash: sha256(text),
     };
     event.hash = signature(prev, event);
@@ -151,7 +162,7 @@ function fail() {
   fs.mkdirSync(path.dirname(target), { recursive: true });
   fs.writeFileSync(target, text, 'utf8');
   appendEvent('failure', target);
-  console.log(`failure registered -> ${rel(target)}`);
+  console.log(`failure registered -> ${rel(target, WS)}`);
 }
 
 /**
@@ -169,7 +180,7 @@ function dryrun() {
     console.error(`refused: payload ${payloadFile} is outside the workspace`);
     process.exit(2);
   }
-  const relPath = rel(payloadFile);
+  const relPath = rel(payloadFile, WS);
   if (!/^probes\/[A-Z0-9-]+-dryrun\.json$/.test(relPath)) {
     console.error(`refused: probe-dryrun payload must be probes/<probe_id>-dryrun.json (got ${relPath})`);
     process.exit(2);
@@ -180,6 +191,8 @@ function dryrun() {
 }
 
 function seal() {
+  requireWriteIdentity();
+  ensureHistoryStorage();
   const lines = readLines();
   const headHash = lines.length ? JSON.parse(lines[lines.length - 1]).hash : 'GENESIS';
   writeHead(lines.length, headHash);
@@ -187,10 +200,14 @@ function seal() {
 }
 
 function verify() {
+  let errors = 0;
+  if (!fs.existsSync(historyFile)) {
+    console.error('history/events.jsonl missing');
+    errors += 1;
+  }
   const lines = readLines();
   let prev = 'GENESIS';
   let seq = 0;
-  let errors = 0;
   for (const line of lines) {
     seq += 1;
     let ev;
@@ -269,7 +286,7 @@ function freezeCampaign() {
       if (!fs.statSync(p).isFile() || !e.endsWith('.json')) continue;
       let j = null;
       try { j = JSON.parse(readText(p)); } catch { continue; }
-      if (pred(j)) hits.push({ path: rel(p), hash: sha256(readText(p)), doc: j });
+      if (pred(j)) hits.push({ path: rel(p, WS), abs: p, hash: sha256(readText(p)), doc: j });
     }
     return hits;
   };
@@ -322,9 +339,9 @@ function freezeCampaign() {
       console.error(`refused: missing_or_failed_prefreeze_review — v6.4 freeze requires judge/prefreeze-reviews/PF-${campId}.json with verdict ready_to_freeze (V64-06)`);
       process.exit(2);
     }
-    const pfSchema = readJsonSafe(path.join(WS, 'schemas', 'prefreeze_review.schema.json'));
+    const pfSchema = readJsonSafe(path.join(ROOT, 'schemas', 'prefreeze_review.schema.json'));
     const pfErrors = [];
-    if (pfSchema) validate(pfSchema, pf, rel(pfPath), pfErrors);
+    if (pfSchema) validate(pfSchema, pf, rel(pfPath, WS), pfErrors);
     if (pf.campaign_id !== campId) pfErrors.push(`campaign_id ${pf.campaign_id} != ${campId}`);
     if (pf.verdict !== 'ready_to_freeze') pfErrors.push(`verdict=${pf.verdict} (need ready_to_freeze)`);
     for (const [name, state] of Object.entries(pf.checks || {})) if (state !== 'pass') pfErrors.push(`checks.${name}=${state}`);
@@ -339,7 +356,7 @@ function freezeCampaign() {
         if (!/-recon\.json$/.test(e)) continue;
         const p = path.join(reconDir, e);
         const doc = readJsonSafe(p);
-        if (doc && doc.campaign_id === campId) reconFiles.push({ path: p, doc, hash: sha256(readText(p)) });
+        if (doc && doc.campaign_id === campId) reconFiles.push({ path: p, abs: p, doc, hash: sha256(readText(p)) });
       }
     }
     if (reconFiles.length !== 1) {
@@ -382,16 +399,16 @@ function freezeCampaign() {
       }
     }
     // v6.4.1：冻结前必须验证 recon 物理先于矩阵与全部 H（V64-04）。
-    const reconMtime = fs.statSync(recon.path).mtimeMs;
-    const matrixMtime = fs.statSync(matrices[0].path).mtimeMs;
+    const reconMtime = fs.statSync(recon.abs).mtimeMs;
+    const matrixMtime = fs.statSync(matrices[0].abs).mtimeMs;
     if (!(reconMtime < matrixMtime)) {
-      console.error(`refused: recon_postdates_matrix — ${rel(recon.path)} must be written before ${matrices[0].path} (V64-04)`);
+      console.error(`refused: recon_postdates_matrix — ${rel(recon.abs, WS)} must be written before ${matrices[0].path} (V64-04)`);
       process.exit(2);
     }
     for (const h of hyps) {
       const hMtime = fs.statSync(path.join(WS, h.path)).mtimeMs;
       if (!(reconMtime < hMtime)) {
-        console.error(`refused: recon_postdates_matrix — ${rel(recon.path)} must be written before ${h.path} (V64-04)`);
+        console.error(`refused: recon_postdates_matrix — ${rel(recon.abs, WS)} must be written before ${h.path} (V64-04)`);
         process.exit(2);
       }
     }
@@ -430,8 +447,8 @@ function freezeCampaign() {
         }
       }
     }
-    pfBinding = { path: rel(pfPath), sha256: sha256(readText(pfPath)) };
-    reconBinding = { path: rel(recon.path), sha256: recon.hash };
+    pfBinding = { path: rel(pfPath, WS), sha256: sha256(readText(pfPath)) };
+    reconBinding = { path: rel(recon.abs, WS), sha256: recon.hash };
   }
 
   const identity = requireWriteIdentity();
@@ -441,7 +458,7 @@ function freezeCampaign() {
     fs.mkdirSync(path.dirname(ticketPath), { recursive: true });
     const governanceFile = path.join(WS, 'campaign', 'governance.json');
     const governanceBinding = fs.existsSync(governanceFile)
-      ? { path: rel(governanceFile), sha256: sha256(readText(governanceFile)) } : null;
+      ? { path: rel(governanceFile, WS), sha256: sha256(readText(governanceFile)) } : null;
     const toolRegistry = readJsonSafe(path.join(WS, 'tools', 'registry.json')) || { entries: [] };
     const allowedTools = (Array.isArray(toolRegistry.entries) ? toolRegistry.entries : []).map((e) => ({
       tool_id: e.tool_id,
@@ -468,12 +485,12 @@ function freezeCampaign() {
     };
     const ticketText = JSON.stringify(preTicket, null, 2) + '\n';
     const existingEvent = readLines().map((line) => JSON.parse(line)).find((ev) => ev
-      && ev.type === 'campaign-freeze' && ev.payload_path === rel(ticketPath));
+      && ev.type === 'campaign-freeze' && ev.payload_path === rel(ticketPath, WS));
     const ticketExists = fs.existsSync(ticketPath);
     if (ticketExists) {
       const current = readText(ticketPath);
       if (current !== ticketText) {
-        console.error(`refused: freeze ticket ${rel(ticketPath)} already exists with different bytes; refusing to overwrite an immutable ticket`);
+        console.error(`refused: freeze ticket ${rel(ticketPath, WS)} already exists with different bytes; refusing to overwrite an immutable ticket`);
         process.exit(2);
       }
       if (existingEvent) {
@@ -487,14 +504,14 @@ function freezeCampaign() {
         return;
       }
     } else if (existingEvent) {
-      console.error(`refused: campaign-freeze event seq ${existingEvent.seq} exists but ${rel(ticketPath)} is missing; restore the ticket, do not re-sign`);
+      console.error(`refused: campaign-freeze event seq ${existingEvent.seq} exists but ${rel(ticketPath, WS)} is missing; restore the ticket, do not re-sign`);
       process.exit(2);
     }
     const appendIfNotAnchored = (eventType, file) => {
       const fileText = readText(file);
       const fileHash = sha256(fileText);
       const existing = readLines().map((line) => JSON.parse(line)).find((ev) => ev
-        && ev.type === eventType && ev.payload_path === rel(file) && ev.payload_hash === fileHash);
+        && ev.type === eventType && ev.payload_path === rel(file, WS) && ev.payload_hash === fileHash);
       if (existing) return existing;
       return appendEvent(eventType, file, { skipLock: true });
     };

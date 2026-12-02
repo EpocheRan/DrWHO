@@ -1,1 +1,0 @@
-{"cache_path":"cache/query-18a260c106944d0a.json","command":"search-epmc","fetched_at":"2026-11-22T07:46:28.188Z","raw_sha256":"sha256:87b619d08cc098beb8d826763a8f43709671e7e8bab16173f389ff3ba96aebef","url":"https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=%22oral+nicotine%22+AND+%22reflux%22&format=json&pageSize=30"}

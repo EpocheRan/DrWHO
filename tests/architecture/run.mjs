@@ -7,7 +7,7 @@ import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { ROOT, sha256 } from '../../scripts/lib.mjs';
 import { createFixtureBase, copyFixture } from '../../scripts/testing/fixture-builder.mjs';
-import { hashArtifact, readWorkspaceIdentity } from '../../scripts/core/workspace.mjs';
+import { hashArtifact, readWorkspaceIdentity, isWorkspaceRoot } from '../../scripts/core/workspace.mjs';
 import { detectResultProtocol, validateV2Envelope } from '../../scripts/tools/protocol.mjs';
 import { normalizeGates } from '../../scripts/tools/calibration.mjs';
 import { ORACLE_CASES, directionConflict, termCoverageFindings } from '../oracle/direction-and-coverage.mjs';
@@ -356,15 +356,21 @@ try {
   });
 
   check('ARCH-T20B legacy-result-adapter wraps without changing source', () => {
+    const src = path.join(tmp, 'legacy-v1-result.json');
+    writeJson(src, {
+      schema: 'drwho.tool0001.result.v1',
+      tool_id: 'TOOL-0001',
+      results: { studies: [{ a: 12, b: 88, c: 4, d: 96, rr: 3.0 }] },
+    });
     const out = path.join(tmp, 'adapter-result.json');
     const proc = spawnSync(process.execPath, [path.join(ROOT, 'scripts/tools/legacy-result-adapter.mjs'),
-      '--tool', 'TOOL-0001', '--input', path.join(ROOT, 'evidence/CL-0009-result.json'), '--out', out], {
+      '--tool', 'TOOL-0001', '--input', src, '--out', out], {
       cwd: ROOT, encoding: 'utf8', timeout: 60000,
     });
     assert(proc.status === 0, `adapter failed: ${proc.stdout}${proc.stderr}`);
     const doc = readJson(out);
     assert(doc.protocol_version === 2 && doc.emitted_by === 'legacy-result-adapter', 'adapter envelope is not explicit');
-    assert(doc.source_result_sha256 === sha256(fs.readFileSync(path.join(ROOT, 'evidence/CL-0009-result.json'), 'utf8')), 'adapter did not bind source bytes');
+    assert(doc.source_result_sha256 === sha256(fs.readFileSync(src, 'utf8')), 'adapter did not bind source bytes');
     return 'explicit legacy adapter';
   });
 
@@ -402,10 +408,25 @@ try {
     for (const id of ['schema-required-missing', 'schema-hash-tampered', 'schema-unknown-keyword']) {
       assert(source.includes(id), `${id} is not registered in test-judge.mjs`);
     }
-    const negative = fs.existsSync(path.join(ROOT, 'judge', 'negative-tests.json'))
-      ? readJson(path.join(ROOT, 'judge', 'negative-tests.json')) : null;
+    const localNeg = path.join(ROOT, 'judge', 'negative-tests.json');
+    const tmpNeg = path.join(os.tmpdir(), 'drwho-negative-tests.json');
+    const negative = fs.existsSync(localNeg)
+      ? readJson(localNeg)
+      : (fs.existsSync(tmpNeg) ? readJson(tmpNeg) : null);
     return negative && negative.scope === 'all' ? 'full negative evidence present' : 'cases registered; run full suite for evidence';
   });
+
+  if (!isWorkspaceRoot(ROOT)) {
+    check('ARCH-PURE-ENGINE root refuses bare workspace commands without side effects', () => {
+      const judgeProc = spawnSync(process.execPath, [path.join(ROOT, 'scripts/judge.mjs')], { cwd: ROOT, encoding: 'utf8', timeout: 30000 });
+      assert(judgeProc.status === 2 && /pure_engine_root/.test(`${judgeProc.stdout}${judgeProc.stderr}`), 'bare judge.mjs did not refuse pure engine root');
+      const histProc = spawnSync(process.execPath, [path.join(ROOT, 'scripts/historian.mjs'), 'verify'], { cwd: ROOT, encoding: 'utf8', timeout: 30000 });
+      assert(histProc.status === 2 && /pure_engine_root/.test(`${histProc.stdout}${histProc.stderr}`), 'bare historian.mjs did not refuse pure engine root');
+      assert(!fs.existsSync(path.join(ROOT, 'history')), 'pure engine root leaked history/ directory');
+      assert(!fs.existsSync(path.join(ROOT, 'judge')), 'pure engine root leaked judge/ directory');
+      return 'pure engine boundary intact';
+    });
+  }
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });
 }

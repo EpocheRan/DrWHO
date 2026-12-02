@@ -1,1 +1,0 @@
-{"cache_path":"cache/query-a6f97ee82579a1df.json","command":"search-epmc","fetched_at":"2026-11-22T07:35:44.418Z","raw_sha256":"sha256:eb5404265fee70508caf207158335882c77706538e449d0cdabef6737f659183","url":"https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=%22nicotine+lozenge%22+AND+%22nausea%22&format=json&pageSize=30"}
