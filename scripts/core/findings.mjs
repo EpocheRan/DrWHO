@@ -38,6 +38,23 @@ function codeFor(message) {
   if (/unsupported_artifact_version/.test(msg)) return 'unsupported_artifact_version';
   if (/not a verbatim substring/.test(msg)) return 'evidence_span_not_verbatim';
   if (/tool_validity_domain_mismatch/.test(msg)) return 'tool_validity_domain_mismatch';
+  // v7
+  if (/temporal_honesty_violation/.test(msg)) return 'temporal_honesty_violation';
+  if (/duplicate_contrast_passport/.test(msg)) return 'duplicate_contrast_passport';
+  if (/dropped_source_anomaly_warning/.test(msg)) return 'dropped_source_anomaly_warning';
+  if (/forged .*append|internal-only/.test(msg)) return 'forged_freeze_append_denied';
+  if (/compiled_artifact_drift|compiled_spec_drift/.test(msg)) return 'compiled_artifact_drift';
+  if (/unit_dimension_mismatch|unrecognized_recon_unit/.test(msg)) return 'unit_dimension_mismatch';
+  if (/estimand_kind_mismatch/.test(msg)) return 'estimand_kind_mismatch';
+  if (/residual_tensor_mismatch|hypothesis_evidence_mismatch|z_residual_mismatch|log_bf_mismatch|info_weight_mismatch/.test(msg)) return 'residual_tensor_mismatch';
+  if (/supersedes_on_underpowered_noise|supersedes_on_inconclusive_kill|supersedes_on_low_snr_noise/.test(msg)) return 'supersedes_on_underpowered_noise';
+  if (/degenerating_fragmentation|false_progressive_claim/.test(msg)) return 'degenerating_fragmentation';
+  if (/maximin_orthogonality_violated|maximin_separator_missing|maximin_no_powered_cell|matrix_strawman_hypothesis/.test(msg)) return 'maximin_violation';
+  if (/no_informative_question|pruned_underpowered_wall|consensus_question/.test(msg)) return 'jump_pruned';
+  if (/promotion_underpowered|promotion_uses_exposed_outcome|promotion_artifact_drift/.test(msg)) return 'promotion_contract';
+  if (/design_byte_drift|design_hash_conflict/.test(msg)) return 'design_hash';
+  if (/exploration_claimed_verified|exploration_must_not_freeze/.test(msg)) return 'exploration_ceiling';
+  if (/hypothesis_state_mismatch|contrast_state mismatch/.test(msg)) return 'decision_state_mismatch';
   if (/schema is missing|falling back to field checks/.test(msg)) return 'schema_missing';
   return 'legacy_rule_violation';
 }

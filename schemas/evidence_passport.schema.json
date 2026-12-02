@@ -79,6 +79,7 @@
     "unit_dimension": { "type": "string" },
     "specificity_anchors": { "type": "array", "items": { "type": "string" } },
     "ablation_baseline": { "type": "string" },
+    "negative_profile_ref": { "type": "string" },
     "cross_checks": { "type": "array", "items": { "type": "string" } },
     "contradictions": { "type": "array", "items": { "type": "string" } },
     "expiry": { "type": ["string", "null"] },
@@ -99,6 +100,10 @@
     },
     {
       "if": { "properties": { "schema_version": { "const": 2 } }, "required": ["schema_version"] },
+      "then": { "required": ["epistemic_role", "contrast_key", "inherited_anomalies"] }
+    },
+    {
+      "if": { "properties": { "schema_version": { "const": 3 } }, "required": ["schema_version"] },
       "then": { "required": ["epistemic_role", "contrast_key", "inherited_anomalies"] }
     }
   ]

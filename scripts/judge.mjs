@@ -27,6 +27,12 @@ import { detectResultProtocol, validateV2Envelope } from './tools/protocol.mjs';
 import { validateToolBinding, findEntry, entryMatchesCard } from './tools/registry-v2.mjs';
 import { validateGovernance, checkBoardProjection } from './campaign/governance.mjs';
 import { semanticDigest } from './tools/calibration.mjs';
+import { classifyContrast, aggregateHypothesis, computeRateSnapshot } from './decision/states.mjs';
+import { sePrior, mde80, powerAtTarget, powerBinary } from './power/mde.mjs';
+import { compileContract, compileProjection, COMPILER_VERSION } from './campaign/compile-contract.mjs';
+import { snrWeight, zResidual, logBF } from './rules/residual.mjs';
+import { checkFamilyConvergence } from './rules/convergence.mjs';
+import { qnorm } from './power/mde.mjs';
 
 const args = process.argv.slice(2);
 const taskFilter = valueOf('--task');
@@ -112,6 +118,7 @@ const schemas = {
   freezeTicket: readJsonSafe(path.join(ROOT, 'schemas', 'freeze_ticket.schema.json')),
   prefreezeReview: readJsonSafe(path.join(ROOT, 'schemas', 'prefreeze_review.schema.json')),
   campaignGovernance: readJsonSafe(path.join(ROOT, 'schemas', 'campaign_governance.schema.json')),
+  hypothesisSpec: readJsonSafe(path.join(ROOT, 'schemas', 'hypothesis_spec.schema.json')),
 };
 const SCHEMA_FILES = {
   evidence: 'evidence_passport.schema.json',
@@ -135,6 +142,7 @@ const SCHEMA_FILES = {
   freezeTicket: 'freeze_ticket.schema.json',
   prefreezeReview: 'prefreeze_review.schema.json',
   campaignGovernance: 'campaign_governance.schema.json',
+  hypothesisSpec: 'hypothesis_spec.schema.json',
 };
 for (const [name, schema] of Object.entries(schemas)) {
   const file = SCHEMA_FILES[name];
@@ -435,6 +443,9 @@ if (board && board.campaign_id) {
 
 /* ---------- evidence passports ---------- */
 const evidenceIndex = new Map();
+// v7：v6.3 的三道护照闸门（时序/去重/异常继承）对 v2 与 v3 同时生效。
+// 旧的 `schema_version === 2` 会让 full-v641 的 v3 护照静默绕过（V7A-B）。
+const isV2Plus = (doc) => !!doc && Number(doc.schema_version) >= 2;
 const evidenceToolUses = [];
 let verifiedCount = 0;
 let verifiedSparseCount = 0;
@@ -616,6 +627,22 @@ for (const file of walk(path.join(WS, 'evidence'), (p) => /^CL-[0-9]{4}\.json$/.
       }
     }
   }
+  // v7 PR-08B：非临床透镜的可执行 handler（clinical 规则仍由上面的专用分支处理）。
+  if (doc.status === 'verified') {
+    const lensDoc = doc.domain_id ? lensIndex.get(doc.domain_id) : null;
+    const rules = lensDoc && Array.isArray(lensDoc.rule_pack) ? lensDoc.rule_pack : [];
+    const resultFile = doc.recompute && typeof doc.recompute.result_path === 'string'
+      ? readInside(WS, doc.recompute.result_path) : null;
+    const resultJson = resultFile ? readJsonSafe(resultFile.abs) : null;
+    for (const rule of rules) {
+      if (!rule || typeof rule.id !== 'string' || /^clinical\./.test(rule.id)) continue;
+      const h = handlerFor(rule.id);
+      if (!h) { errors.push(`${where}: lens handler ${rule.id} is not registered`); continue; }
+      for (const f of h.run({ passport: doc, result: resultJson, params: rule.params || {} })) {
+        errors.push(`${where}: ${f.message}`);
+      }
+    }
+  }
   // 矛盾必须进裂缝，不许取平均。
   for (const cr of doc.contradictions || []) {
     if (!fs.existsSync(path.join(WS, 'map', 'cracks', `${cr}.json`))) {
@@ -752,7 +779,7 @@ for (const file of walk(path.join(WS, 'hypotheses'), (p) => /^H-[0-9]{4}\.json$/
   const doc = readJsonSafe(file);
   if (!doc) { errors.push(`${where}: invalid JSON`); continue; }
   requireAcceptedVersion('hypothesis', doc, where);
-  const isV2 = doc.schema_version === 2 || doc.schema_version === 3; // v6.2/v6.4 的结构化假说
+  const isV2 = Number(doc.schema_version) >= 2; // v6.2/v6.4/v7 的结构化假说
   if (schemas.hypothesis) validate(schemas.hypothesis, doc, where, errors);
   requireFields(doc, ['hypothesis_id', 'statement', 'falsifiers', 'falsifier_hash'], where, errors);
   if (doc.hypothesis_id) hypothesisIndex.set(doc.hypothesis_id, { doc, where });
@@ -2001,7 +2028,7 @@ for (const file of walk(path.join(WS, 'kills'), (p) => /^K-[0-9]{4}\.json$/.test
           for (const id of kr.testable_hypothesis_ids) {
             const h = hypothesisIndex.get(id);
             if (!h) errors.push(`${where}: kill-rate denominator names ${id} which has no hypothesis card`);
-            else if (h.doc.schema_version === 2 && h.doc.testability === 'untestable_boundary') {
+            else if (h.doc.schema_version >= 2 && h.doc.testability === 'untestable_boundary') {
               errors.push(`${where}: kill-rate denominator includes ${id} which is marked untestable_boundary`);
             }
           }
@@ -2013,6 +2040,126 @@ for (const file of walk(path.join(WS, 'kills'), (p) => /^K-[0-9]{4}\.json$/.test
             errors.push(`${where}: ${id} is excluded from the denominator but is not marked untestable_boundary`);
           }
         }
+      }
+    }
+  }
+}
+
+/* ---------- v7 / PR-07B：kill v6 七态判定一致性（全部从 decision_inputs 重算） ---------- */
+for (const { doc: kdoc, where: kw } of killDocs) {
+  if (!(Number(kdoc.schema_version) >= 6)) continue;
+  const inputs = Array.isArray(kdoc.decision_inputs) ? kdoc.decision_inputs : [];
+  if (inputs.length === 0) errors.push(`${kw}: decision_inputs must not be empty`);
+  const byHypothesis = new Map();
+  for (const inp of inputs) {
+    let res;
+    try {
+      res = classifyContrast(inp);
+    } catch (e) {
+      errors.push(`${kw}: ${e.code || 'decision_error'} at ${inp && inp.spec_id ? inp.spec_id : '?'}`);
+      continue;
+    }
+    if (inp.contrast_state && inp.contrast_state !== res.state) {
+      errors.push(`${kw}: contrast_state mismatch ${inp.hypothesis_id}/${inp.spec_id}: declared ${inp.contrast_state}, recomputed ${res.state}`);
+    }
+    const hid = String(inp.hypothesis_id || '');
+    if (!byHypothesis.has(hid)) byHypothesis.set(hid, []);
+    byHypothesis.get(hid).push({ spec_id: inp.spec_id, primary: inp.primary === true, state: res.state, regime_id: inp.regime_id });
+  }
+  const declaredStates = kdoc.hypothesis_states && typeof kdoc.hypothesis_states === 'object' ? kdoc.hypothesis_states : {};
+  for (const [hid, rules] of byHypothesis.entries()) {
+    const agg = aggregateHypothesis({ rules });
+    const claimed = declaredStates[hid] && declaredStates[hid].state;
+    if (claimed !== agg.state) {
+      errors.push(`${kw}: hypothesis_state mismatch for ${hid}: declared ${claimed}, recomputed ${agg.state}`);
+    }
+    if (agg.state === 'inconclusive_underpowered') {
+      const ok = (Array.isArray(kdoc.boundary_refs) ? kdoc.boundary_refs : []).some((ref) => {
+        const b = readJsonSafe(path.join(WS, 'map', 'boundaries', `${ref}.json`));
+        const listed = b && Array.isArray(b.affected_hypotheses)
+          && b.affected_hypotheses.some((x) => x && x.hypothesis_id === hid);
+        return listed && ['sample_size_wall', 'power_wall', 'insufficient_n'].includes(String(b.boundary_class));
+      });
+      if (!ok) errors.push(`${kw}: ${hid} is inconclusive_underpowered but no sample_size_wall boundary card names it (v7)`);
+    }
+  }
+  let snapshot = null;
+  try {
+    snapshot = computeRateSnapshot(inputs);
+  } catch (e) {
+    errors.push(`${kw}: rate_snapshot_failed: ${e.code || e.message}`);
+  }
+  if (snapshot) {
+    const declared = kdoc.discriminative_rates && typeof kdoc.discriminative_rates === 'object' ? kdoc.discriminative_rates : {};
+    for (const level of ['contrast', 'hypothesis']) {
+      const want = snapshot[level];
+      const got = declared[level] && typeof declared[level] === 'object' ? declared[level] : {};
+      if (want.not_estimable !== got.not_estimable) {
+        errors.push(`${kw}: discriminative_rates.${level}.not_estimable declared ${got.not_estimable}, recomputed ${want.not_estimable}`);
+      }
+      if (!want.not_estimable) {
+        if (Math.abs(Number(got.point) - Number(want.point)) > 1e-9) {
+          errors.push(`${kw}: discriminative_rates.${level}.point declared ${got.point}, recomputed ${want.point}`);
+        }
+        if (typeof got.ci95_low !== 'number' || typeof got.ci95_high !== 'number') {
+          errors.push(`${kw}: discriminative_rates.${level} must carry ci95_low/ci95_high`);
+        }
+      }
+      if (Number(got.decided_count) !== want.decided_count) {
+        errors.push(`${kw}: discriminative_rates.${level}.decided_count declared ${got.decided_count}, recomputed ${want.decided_count}`);
+      }
+    }
+    if (snapshot.hypothesis.decided_count < 10) {
+      warnings.push(`${kw}: decided_count < 10 — the rate is descriptive only and may not be used for a C-2 kill-rate exemption`);
+    }
+  }
+  for (const inp of inputs.filter((x) => x && x.reachability !== 'exists_now')) {
+    const refs = Array.isArray(kdoc.parked_refs) ? kdoc.parked_refs : [];
+    const bound = refs.some((ref) => fs.existsSync(path.join(WS, 'ledger', 'predictions', `${ref}.json`)) || fs.existsSync(path.join(WS, ref)));
+    if (!bound) errors.push(`${kw}: parked contrast ${inp.spec_id} needs parked_refs → ledger/predictions/PR-*.json`);
+  }
+}
+
+/* ---------- v7 / PR-07B：promotion 契约（若存在 promotion.json 则必须自洽） ---------- */
+for (const file of walk(path.join(WS, 'campaign'), (p) => path.basename(p) === 'promotion.json')) {
+  const where = rel(file, WS);
+  const promo = readJsonSafe(file);
+  if (!promo) { errors.push(`${where}: invalid JSON`); continue; }
+  requireFields(promo, ['schema', 'campaign_id', 'source_study', 'spec_path', 'spec_sha256', 'holdout_contrasts', 'power_report'], where, errors);
+  if (promo.schema !== 'drwho.promotion.v1') errors.push(`${where}: schema must be drwho.promotion.v1`);
+  const specPath = path.join(WS, String(promo.spec_path || ''));
+  if (!inside(WS, specPath) || !fs.existsSync(specPath)) {
+    errors.push(`${where}: promotion spec is missing or outside the workspace (${promo.spec_path})`);
+  } else {
+    if (sha256(readText(specPath)) !== promo.spec_sha256) errors.push(`${where}: promotion_artifact_drift — spec_sha256 does not match ${promo.spec_path}`);
+    const spec = readJsonSafe(specPath);
+    if (spec) {
+      const commit = commitmentDocs.find((c) => c.doc && c.doc.campaign_id === promo.campaign_id);
+      const exposed = new Set(Array.isArray(promo.outcome_exposed_datasets) ? promo.outcome_exposed_datasets : []);
+      const targeted = new Set(commit && Array.isArray(commit.doc.targeted_datasets) ? commit.doc.targeted_datasets : []);
+      for (const ds of targeted) {
+        if (exposed.has(ds)) errors.push(`${where}: promotion_uses_exposed_outcome — ${ds} was inspected before promotion and may not be a prospective target`);
+      }
+      // power_report 必须能由 engine 从 spec 重算
+      const report = Array.isArray(promo.power_report) ? promo.power_report : [];
+      try {
+        for (const r of (Array.isArray(spec.regimes) ? spec.regimes : []).filter((x) => x && x.reachability === 'exists_now' && x.prior_basis_only !== true)) {
+          const p = r.power_inputs || r;
+          const input = { metric_kind: r.metric_kind || 'continuous_mean', n1: p.n1, n2: p.n2, sigma_prior: p.sigma_prior, p0: p.p0 };
+          const se = sePrior(input);
+          const theta = Math.abs(r.theta_target || p.theta_target || 0);
+          if (!(theta > 0)) throw new Error(`promotion_power_inputs_missing:${r.regime_id}`);
+          const power = (r.metric_kind === 'binary_event_rate')
+            ? powerBinary({ p0: p.p0, theta_target: theta, n1: p.n1, n2: p.n2 })
+            : powerAtTarget({ theta_target: theta, se });
+          const declared = report.find((x) => x && x.regime_id === r.regime_id);
+          if (!declared) errors.push(`${where}: promotion_power_report_mismatch — missing ${r.regime_id}`);
+          else if (Math.abs(Number(declared.power_at_target) - power) > 1e-9) {
+            errors.push(`${where}: promotion_power_report_mismatch — ${r.regime_id} declared ${declared.power_at_target}, recomputed ${power}`);
+          }
+        }
+      } catch (e) {
+        errors.push(`${where}: ${e.code || 'promotion_power_invalid'}: ${e.message}`);
       }
     }
   }
@@ -2047,7 +2194,7 @@ for (const file of walk(path.join(WS, 'map', 'cracks'), (p) => p.endsWith('.json
  */
 if (board) {
   const openCracks = crackDocs.filter((c) => c.doc && c.doc.status === 'open');
-  const sessionHyps = [...hypothesisIndex.values()].filter((h) => (h.doc.schema_version === 2 || h.doc.schema_version === 3) && h.doc.campaign_id === board.campaign_id);
+  const sessionHyps = [...hypothesisIndex.values()].filter((h) => Number(h.doc.schema_version) >= 2 && h.doc.campaign_id === board.campaign_id);
   if (sessionHyps.length > 0 && openCracks.length >= 2) {
     const syntheses = sessionHyps.filter((h) => h.doc.role_in_set === 'synthesis').filter((h) => {
       const refs = new Set(Array.isArray(h.doc.crack_refs) ? h.doc.crack_refs : []);
@@ -2077,11 +2224,102 @@ for (const file of walk(path.join(WS, 'inferences'), (p) => p.endsWith('.json'))
   if (!doc) { errors.push(`${where}: invalid JSON`); continue; }
   inferenceDocs.push({ doc, where, file });
   if (schemas.inference) validate(schemas.inference, doc, where, errors);
-  if (Array.isArray(doc.premises) && doc.derivation_hash) {
+  const infVersion = Number(doc.schema_version || 1);
+  if (infVersion < 2 && Array.isArray(doc.premises) && doc.derivation_hash) {
     const expected = sha256(canonical({ premises: doc.premises, conclusion: doc.conclusion }));
     if (doc.derivation_hash !== expected) {
       errors.push(`${where}: derivation_hash does not match premises+conclusion (derivation chain changed?)`);
     }
+  }
+  if (infVersion >= 2) {
+    const freezeEv = historyEvents.find((ev) => ev && ev.type === 'campaign-freeze'
+      && ev.payload_path === `judge/freeze-tickets/${doc.campaign_id}.json`);
+    if (!freezeEv || doc.freeze_seq !== freezeEv.seq) {
+      errors.push(`${where}: freeze_seq must equal the on-chain campaign-freeze seq`);
+    }
+    const mask = readJsonSafe(path.join(WS, 'judge', `power-mask-${doc.campaign_id}.json`));
+    for (const c of Array.isArray(doc.contrasts) ? doc.contrasts : []) {
+      let expectedWeight = null;
+      try { expectedWeight = snrWeight({ se: c.se, reference_effect: Math.max(Math.abs(c.theta_target), c.delta0) }); }
+      catch (e) { errors.push(`${where}: ${e.code || 'residual_error'} at ${c.contrast_id || '?'}`); continue; }
+      if (Math.abs(expectedWeight - c.info_weight) > 1e-12) {
+        errors.push(`${where}: info_weight_mismatch ${c.contrast_id} declared ${c.info_weight}, recomputed ${expectedWeight}`);
+      }
+      const m = mask && Array.isArray(mask.regimes) ? mask.regimes.find((r) => r.regime_id === c.regime_id) : null;
+      if (m && typeof m.theta_target === 'number' && Math.abs(m.theta_target - c.theta_target) > 1e-12) {
+        errors.push(`${where}: theta_target_power_mask_mismatch ${c.contrast_id}`);
+      }
+    }
+    for (const r of Array.isArray(doc.residuals) ? doc.residuals : []) {
+      const c = (Array.isArray(doc.contrasts) ? doc.contrasts : []).find((x) => x.contrast_id === r.contrast_id);
+      if (!c) { errors.push(`${where}: residual refers to unknown contrast ${r.contrast_id}`); continue; }
+      try {
+        const z = zResidual({ theta_hat: c.theta_hat, se: c.se, mu: r.mu, tau: r.tau });
+        const bf = logBF({ theta_hat: c.theta_hat, se: c.se, mu: r.mu, tau: r.tau });
+        if (Math.abs(z - r.z_residual) > 1e-12) errors.push(`${where}: z_residual_mismatch ${r.hypothesis_id}/${r.contrast_id}`);
+        if (Math.abs(bf - r.log_bf) > 1e-9) errors.push(`${where}: log_bf_mismatch ${r.hypothesis_id}/${r.contrast_id}`);
+      } catch (e) {
+        errors.push(`${where}: ${e.code || 'residual_error'} at ${r.contrast_id || '?'}`);
+      }
+    }
+    if (doc.derivation_hash !== sha256(canonical({ contrasts: doc.contrasts, residuals: doc.residuals }))) {
+      errors.push(`${where}: derivation_hash mismatch (v2 residual tensor changed?)`);
+    }
+  }
+}
+
+/* ---------- v7 / PR-10A：抗噪进化 + 收敛势函数（必须在 inferenceDocs 之后） ---------- */
+{
+  const powerMaskByCampaign = new Map();
+  for (const entry of dmDocs) {
+    const mask = readJsonSafe(path.join(WS, 'judge', `power-mask-${entry.doc.campaign_id}.json`));
+    if (mask) powerMaskByCampaign.set(entry.doc.campaign_id, mask);
+  }
+  const inferenceByCampaign = new Map();
+  for (const { doc } of inferenceDocs) {
+    if (doc.campaign_id && Number(doc.schema_version || 1) >= 2) inferenceByCampaign.set(doc.campaign_id, doc);
+  }
+  const policyParams = (policyEntry && policyEntry.policy && policyEntry.policy.params) || {};
+  const residualParams = policyParams.residual || {};
+  const alpha = typeof residualParams.alpha === 'number' ? residualParams.alpha : 0.05;
+  for (const [id, { doc, where }] of hypothesisIndex.entries()) {
+    if (!doc.supersedes || !(Number(doc.schema_version) >= 4)) continue;
+    const inf = inferenceByCampaign.get(doc.campaign_id);
+    if (!inf) { errors.push(`${where}: v4 supersedes requires inference v2 (no residual tensor, no evidence for anomaly)`); continue; }
+    const mask = powerMaskByCampaign.get(doc.campaign_id);
+    const anomalies = (Array.isArray(doc.resolved_anomaly_refs) ? doc.resolved_anomaly_refs : []).filter((a) => /^CR-[0-9]{4}$|^K-[0-9]{4}$/.test(String(a)));
+    const parentRules = (Array.isArray(inf.residuals) ? inf.residuals : []).filter((r) => r.hypothesis_id === doc.supersedes);
+    const zMin = qnorm(1 - alpha / Math.max(1, parentRules.length));
+    let qualified = 0;
+    for (const ref of anomalies) {
+      const card = readJsonSafe(path.join(WS, String(ref).startsWith('K-') ? 'kills' : 'map/cracks', `${ref}.json`));
+      const regimes = card && Array.isArray(card.regime_refs) ? card.regime_refs : [];
+      for (const rid of regimes) {
+        const c = (Array.isArray(inf.contrasts) ? inf.contrasts : []).find((x) => x.regime_id === rid);
+        const res = parentRules.find((x) => c && x.contrast_id === c.contrast_id);
+        const m = mask && Array.isArray(mask.regimes) ? mask.regimes.find((x) => x.regime_id === rid) : null;
+        if (!c || !res || !m) continue;
+        if (m.disposition === 'power_ok' && Math.abs(res.z_residual) >= zMin) qualified++;
+      }
+    }
+    if (qualified === 0) {
+      errors.push(`${where}: supersedes_on_underpowered_noise — no anomaly cell passes power_ok + multiplicity-adjusted z (m=${parentRules.length}, zMin=${zMin.toFixed(2)})`);
+    }
+    const inconclusive = anomalies.some((ref) => String(ref).startsWith('K-')
+      && String((readJsonSafe(path.join(WS, 'kills', `${ref}.json`))?.hypothesis_states || {})[doc.supersedes]?.state || '').startsWith('inconclusive'));
+    if (inconclusive) errors.push(`${where}: supersedes_on_inconclusive_kill — an underpowered cell may not justify a mechanism patch`);
+  }
+  const convergence = checkFamilyConvergence({ hypothesisIndex, inferenceByCampaign, policyParams });
+  for (const item of convergence.degenerating) {
+    errors.push(`${item.id}: degenerating_fragmentation — boundary_split chain ${item.chain.join(' -> ')} with monotonically falling ECS`);
+  }
+  for (const item of convergence.warnings) {
+    warnings.push(`${item.id}: degenerating_fragmentation_risk — ECS dropped ${Math.round((1 - item.childEcs / item.parentEcs) * 100)}% vs ${item.parent}`);
+  }
+  for (const [id, { doc, where }] of hypothesisIndex.entries()) {
+    if (!doc.convergence_claim || doc.convergence_claim.status !== 'progressive_synthesis') continue;
+    const ok = convergence.progressive.some((x) => x.id === id);
+    if (!ok) errors.push(`${where}: false_progressive_claim — ECS did not increase or the child is not a synthesis`);
   }
 }
 
@@ -2094,7 +2332,7 @@ if (!board) {
   for (const id of board.tasks || []) {
     if (!taskIds.has(id)) errors.push(`team/board.json: task "${id}" has no card in team/tasks/`);
   }
-  const sessionHypotheses = [...hypothesisIndex.values()].filter((h) => (h.doc.schema_version === 2 || h.doc.schema_version === 3) && h.doc.campaign_id === board.campaign_id);
+  const sessionHypotheses = [...hypothesisIndex.values()].filter((h) => Number(h.doc.schema_version) >= 2 && h.doc.campaign_id === board.campaign_id);
   if (!board.domain_id && sessionHypotheses.length > 0) {
     warnings.push('team/board.json: board has no domain_id while schema_version 2 hypotheses exist — the active lens cannot be dispatched for this campaign');
   }
@@ -2316,7 +2554,7 @@ for (const { doc: c, where } of commitmentDocs) {
       errors.push(`${ticketWhere}: outcome_extraction_not_on_chain — verified evidence exists but no outcome-extracted event follows the freeze`);
     }
   }
-  const bindings = [ticket.commitment, ticket.jump_portfolio, ticket.discrimination_matrix, ticket.governance, ...(Array.isArray(ticket.hypotheses) ? ticket.hypotheses : [])];
+  const bindings = [ticket.commitment, ticket.jump_portfolio, ticket.discrimination_matrix, ticket.governance, ...(Array.isArray(ticket.hypotheses) ? ticket.hypotheses : []), ...(ticket.power_mask ? [ticket.power_mask] : [])];
   for (const b of bindings) {
     if (!b || typeof b.path !== 'string' || typeof b.sha256 !== 'string') continue;
     const abs = path.join(WS, b.path);
@@ -2339,6 +2577,21 @@ for (const { doc: c, where } of commitmentDocs) {
         }
       }
     }
+  }
+  // v7：票据绑定的 policy_sha256 必须是引擎策略的字节哈希；power_mask 必须存在且 hash 一致。
+  if (ticket.policy_sha256) {
+    const policyId = ticket.freeze_policy === 'v7.0' ? (board && board.campaign_policy) : null;
+    const policyFile = policyId ? path.join(ROOT, 'policies', `${policyId}.json`) : null;
+    if (!policyFile || !fs.existsSync(policyFile)) errors.push(`${ticketWhere}: policy_sha256 bound but policy ${policyId || '?'} is missing`);
+    else {
+      const actual = 'sha256:' + crypto.createHash('sha256').update(fs.readFileSync(policyFile)).digest('hex');
+      if (actual !== ticket.policy_sha256) errors.push(`${ticketWhere}: policy_hash_mismatch — freeze policy bytes changed`);
+    }
+  }
+  if (ticket.power_mask) {
+    const maskAbs = path.join(WS, ticket.power_mask.path);
+    if (!fs.existsSync(maskAbs)) errors.push(`${ticketWhere}: power mask ${ticket.power_mask.path} is missing`);
+    else if (sha256(readText(maskAbs)) !== ticket.power_mask.sha256) errors.push(`${ticketWhere}: power_mask_mismatch — mask bytes changed after freeze`);
   }
   const campaignKill = killDocs.filter((k) => k.doc && k.doc.campaign_id === camp);
   for (const k of campaignKill) {
@@ -2365,7 +2618,7 @@ for (const { doc: c, where } of commitmentDocs) {
   const campHyps = [...hypothesisIndex.values()].filter((h) => h.doc && h.doc.campaign_id === camp);
   const supportIds = new Set(campHyps.flatMap((h) => (Array.isArray(h.doc.support_refs) ? h.doc.support_refs : [])));
   const campPassports = [...evidenceIndex.entries()]
-    .filter(([id, doc]) => doc && doc.schema_version === 2 && (doc.frozen_against_seq === freezeEv.seq || supportIds.has(id)))
+    .filter(([id, doc]) => isV2Plus(doc) && (doc.frozen_against_seq === freezeEv.seq || supportIds.has(id)))
     .map(([id, doc]) => ({ id, doc }));
   for (const { id, doc } of campPassports) {
     if (doc.epistemic_role !== 'prospective_test') continue;
@@ -2418,7 +2671,7 @@ for (const { doc: dm, where } of dmDocs) {
 /* ---------- 闸门 6 · 护照全局唯一性与源异常继承（V63-09 / V63-10） ---------- */
 const contrastIndex = new Map();
 for (const [id, doc] of evidenceIndex.entries()) {
-  if (!doc || doc.schema_version !== 2 || !doc.contrast_key) continue;
+  if (!isV2Plus(doc) || !doc.contrast_key) continue;
   const key = canonical(doc.contrast_key);
   const prev = contrastIndex.get(key);
   if (!prev) { contrastIndex.set(key, { id, doc }); continue; }
@@ -2442,7 +2695,7 @@ for (const { doc } of sourceDocs) {
   anomalyIndex.set(doc.nct_id, [...new Set([...cur, ...doc.design_anomalies])]);
 }
 for (const [id, doc] of evidenceIndex.entries()) {
-  if (!doc || doc.schema_version !== 2 || !doc.contrast_key) continue;
+  if (!isV2Plus(doc) || !doc.contrast_key) continue;
   const ds = doc.contrast_key.dataset_id;
   const anomalies = anomalyIndex.get(ds);
   if (anomalies && anomalies.length > 0 && (!Array.isArray(doc.inherited_anomalies) || doc.inherited_anomalies.length === 0)) {
@@ -2468,6 +2721,56 @@ function findReconRecord(camp, datasetId) {
     }
   }
   return null;
+}
+
+/* 闸门 0 · 单源契约：H/DM 必须与 spec 编译投影一致（PR-08A / INV-07） */
+for (const { doc: dm, where: mw } of dmDocs) {
+  if (!(Number(dm.schema_version) >= 4)) continue;
+  const camp = dm.campaign_id;
+  const ref = dm.compiled_from;
+  if (!ref || typeof ref.spec_path !== 'string') {
+    errors.push(`${mw}: compiled_from_missing — v7 matrices must be compiled from a hypothesis_spec`);
+    continue;
+  }
+  const specAbs = path.join(WS, ref.spec_path);
+  if (!inside(WS, specAbs) || !fs.existsSync(specAbs)) {
+    errors.push(`${mw}: compiled_spec_missing ${ref.spec_path}`);
+    continue;
+  }
+  const specText = readText(specAbs);
+  if (sha256(specText) !== ref.spec_sha256) {
+    errors.push(`${mw}: compiled_spec_drift — ${ref.spec_path} bytes changed after compilation`);
+    continue;
+  }
+  let compiled;
+  try {
+    const commitment = commitByCampaign.get(camp)?.doc || null;
+    const recon = reconDocsForCampaign(camp)[0]?.doc || null;
+    const drafts = (draftsByCampaign.get(camp) || []).map((d) => d.doc);
+    compiled = compileContract({
+      spec: JSON.parse(specText), recon, commitment, drafts,
+      policyParams: (policyEntry && policyEntry.policy && policyEntry.policy.params) || {},
+    });
+  } catch (error) {
+    errors.push(`${mw}: ${error.code || 'compile_failed'} at ${error.jsonPath || '$'}: ${error.message}`);
+    continue;
+  }
+  if (Number(dm.compiler_version || 0) !== COMPILER_VERSION) errors.push(`${mw}: compiler_version_mismatch`);
+  for (const h of compiled.hypotheses) {
+    const actual = hypothesisIndex.get(h.hypothesis_id);
+    if (!actual) { errors.push(`${mw}: compiled hypothesis ${h.hypothesis_id} is missing`); continue; }
+    if (canonical(compileProjection(actual.doc)) !== canonical(compileProjection(h.doc))) {
+      errors.push(`${mw}: compiled_artifact_drift — ${h.hypothesis_id} does not match its spec projection`);
+    }
+  }
+  const { matrix_hash: actualHash, ...actualBody } = dm;
+  const { matrix_hash: expectedHash, ...expectedBody } = compiled.matrix;
+  if (canonical(actualBody) !== canonical(expectedBody)) {
+    errors.push(`${mw}: compiled_artifact_drift — ${dm.matrix_id} does not match its spec projection`);
+  }
+  const mask = readJsonSafe(path.join(WS, 'judge', `power-mask-${camp}.json`));
+  if (!mask) errors.push(`${mw}: power_mask_missing — run compile-contract --write`);
+  else if (mask.campaign_id !== camp) errors.push(`${mw}: power_mask_campaign_mismatch`);
 }
 
 /* 闸门 1 · 显式臂序与 H↔DM 双向镜像（V64-01 / V64-02） */

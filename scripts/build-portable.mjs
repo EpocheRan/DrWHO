@@ -123,6 +123,26 @@ try {
     fs.rmSync(tmpTarget, { recursive: true, force: true });
   }
 
+  // v7 D5：归档条件硬门。完整构建（非 --check）在替换 dist 之前跑一次归档回归；
+  // 没有研究库时显式 SKIPPED（纯引擎克隆仍可独立构建），但发行记录必须留档。
+  if (!checkOnly) {
+    const studiesLib = process.env.DRWHO_STUDIES_DIR || path.resolve(ROOT, '..', 'DrWho-studies');
+    const archivesDir = path.join(studiesLib, 'archives');
+    const hasArchives = fs.existsSync(archivesDir) && fs.readdirSync(archivesDir).length > 0;
+    if (hasArchives) {
+      const archiv = spawnSync(process.execPath, [path.join(ROOT, 'tests', 'architecture', 'run.mjs')], {
+        cwd: ROOT, encoding: 'utf8', timeout: 900000,
+        env: { ...process.env, ARCH_ARCHIVES: '1', DRWHO_STUDIES_DIR: studiesLib },
+      });
+      if (archiv.status !== 0) {
+        throw new Error(`archive regression failed (archives under ${studiesLib}):\n${(archiv.stdout || '') + (archiv.stderr || '')}`);
+      }
+      console.log(`archive regression: PASS (${studiesLib})`);
+    } else {
+      console.log('archive regression: SKIPPED (archives_not_available; pure engine build remains valid)');
+    }
+  }
+
   if (checkOnly) {
     if (!fs.existsSync(DIST_ROOT)) throw new Error('dist is missing; run without --check');
     const diffs = compareTrees(STAGE, DIST_ROOT);

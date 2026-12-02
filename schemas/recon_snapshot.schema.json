@@ -46,7 +46,8 @@
                 "measure_type": { "type": "string" },
                 "unit": { "type": "string" },
                 "param_type": { "type": "string" },
-                "time_frame": { "type": "string" }
+                "time_frame": { "type": "string" },
+                "estimand_kind": { "type": "string", "enum": ["post_level", "change_from_baseline", "event_proportion", "auc"] }
               }
             }
           },
@@ -58,7 +59,51 @@
             }
           },
           "reporting_threshold_meta": { "type": "string" },
-          "design_anomalies_noted": { "type": "array", "items": { "type": "string" } }
+          "design_anomalies_noted": { "type": "array", "items": { "type": "string" } },
+          "denom_by_outcome": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["endpoint_header", "n_exposed", "n_comparator", "denominator_source"],
+              "properties": {
+                "endpoint_header": { "type": "string", "minLength": 4 },
+                "n_exposed": { "type": "integer", "minimum": 2 },
+                "n_comparator": { "type": "integer", "minimum": 2 },
+                "denominator_source": { "type": "string", "enum": ["participant_flow_milestone", "outcome_group_denom", "protocol_planned"] },
+                "denominator_note": { "type": "string" }
+              }
+            }
+          },
+          "prior_sd_reference": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["value", "unit", "source_id", "applicable_to", "pre_trial"],
+              "properties": {
+                "value": { "type": "number", "minimum": 0 },
+                "unit": { "type": "string", "minLength": 1 },
+                "source_id": { "type": "string", "minLength": 2 },
+                "applicable_to": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+                "pre_trial": { "type": "boolean" },
+                "text_span_anchor": { "type": "string" }
+              }
+            }
+          },
+          "prior_baseline_rate": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["endpoint_header", "value", "unit", "source_id", "pre_trial"],
+              "properties": {
+                "endpoint_header": { "type": "string", "minLength": 4 },
+                "value": { "type": "number", "minimum": 0, "maximum": 1 },
+                "unit": { "type": "string" },
+                "source_id": { "type": "string" },
+                "pre_trial": { "type": "boolean" },
+                "text_span_anchor": { "type": "string" }
+              }
+            }
+          }
         }
       }
     }

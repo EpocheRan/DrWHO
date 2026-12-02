@@ -1,7 +1,7 @@
 {
   "schema": "drwho.release_manifest.v1",
   "engine_version": "6.5.0-dev",
-  "engine_commit": "cc22d5d248ea3ddba0b22cf08b520f9e24184551",
+  "engine_commit": "733e995dfb64846acb2698f49dd306875c25f657",
   "hash_policy": "bytes-v1",
   "files": [
     {
@@ -31,18 +31,18 @@
     },
     {
       "path": "domains/idiographic_case.json",
-      "size": 1169,
-      "bytes_sha256": "sha256:993e32cf37ab89014197ee3796e981bd96e313ec108db45bb656f7a049c49147"
+      "size": 1496,
+      "bytes_sha256": "sha256:8be077ccb9a640856d23bfaf5ec664f1f74635f766a483934421ba92ad4df605"
     },
     {
       "path": "domains/macro_accounting.json",
-      "size": 1152,
-      "bytes_sha256": "sha256:bc7ee2b8f3ba05765cfa89c07ee6590c5d28c97340ec64437b5409414e67ba7d"
+      "size": 1446,
+      "bytes_sha256": "sha256:ddf8de81fb0e6d2c9a829e6f99c954e29ce2a1b9f3cafef29578da1a97445fb9"
     },
     {
       "path": "domains/mechanistic_system.json",
-      "size": 1064,
-      "bytes_sha256": "sha256:548c83b578edd61a1e56652b0eb46b40d1e6abdc3dbbed23f733cbf88d1d1b94"
+      "size": 1396,
+      "bytes_sha256": "sha256:8147ef82c89ae50d2c84874a21de9b510279bf2bec33828a8f327600f26de53c"
     },
     {
       "path": "policies/degraded-models.allowlist.json",
@@ -75,6 +75,11 @@
       "bytes_sha256": "sha256:5a270470537009f58164ebcda504713f16167bf64b93854d22ac21651aca8f9d"
     },
     {
+      "path": "policies/full-v70.json",
+      "size": 1575,
+      "bytes_sha256": "sha256:2ffa6a3ebf544e6905f4a948a5d9ac7721407be77f2f4a16d1a0dfc20a5aa92c"
+    },
+    {
       "path": "policies/legacy-p1.json",
       "size": 642,
       "bytes_sha256": "sha256:b07f41e0b78403a285680eec9d3bde981270facaf64ffa58aad5ec944df05ec2"
@@ -101,13 +106,13 @@
     },
     {
       "path": "schemas/commitment.schema.json",
-      "size": 2570,
-      "bytes_sha256": "sha256:45a0a8feb94fe91f1482df916758c22c6a3e206bb72c7840dc1a244af62ce357"
+      "size": 2694,
+      "bytes_sha256": "sha256:76747483ac2adcfb6ba10b99413a129da2178783a536fa1b1d51f7bfe4497d51"
     },
     {
       "path": "schemas/construction_space.schema.json",
-      "size": 1925,
-      "bytes_sha256": "sha256:00fe9255660f13c5d2c2be79904921704e36299993cf9ea61a3474f1459b0e19"
+      "size": 2057,
+      "bytes_sha256": "sha256:fb29dddbc87ab190a3ed0e6204490c5fa4c41e2aa51b6b8aee9eb5d1291d6864"
     },
     {
       "path": "schemas/crack.schema.json",
@@ -121,8 +126,8 @@
     },
     {
       "path": "schemas/discrimination_matrix.schema.json",
-      "size": 5497,
-      "bytes_sha256": "sha256:e0971ff34d9c9e2b5b8e68533f8ee56f4f220ea4e7e3311cf683d7e6e49370ff"
+      "size": 6211,
+      "bytes_sha256": "sha256:30ce23941cfb83b6622dd17f4d02c94a72bc745eeb620d2b950b0cd77eb27676"
     },
     {
       "path": "schemas/domain_lens.schema.json",
@@ -131,38 +136,43 @@
     },
     {
       "path": "schemas/evidence_passport.schema.json",
-      "size": 4504,
-      "bytes_sha256": "sha256:81ad54f9909d082e17b8a9f1730b00b0661c695274d7c1f865f4694d6f2628d9"
+      "size": 4755,
+      "bytes_sha256": "sha256:224c8b34345c1f7329444a47e6a0255073040493d3213b69b421784a22c858e6"
     },
     {
       "path": "schemas/freeze_ticket.schema.json",
-      "size": 2950,
-      "bytes_sha256": "sha256:68c914a98580c87a0e5ce9e54f3b4f1f3cdc9a244aea8d83e8a92f8ef8066aa8"
+      "size": 3261,
+      "bytes_sha256": "sha256:95d3fbe0745551589ae547524b7d3747fd775aa73605f0e7065101a63eda6901"
     },
     {
       "path": "schemas/hypothesis.schema.json",
-      "size": 5933,
-      "bytes_sha256": "sha256:53980b45284e29a89b65c139b72846097005cf8f06632a2b7061ca1c7c5f1f3e"
+      "size": 6825,
+      "bytes_sha256": "sha256:fea57ab52948c91bcb8dd5d1ad9e4198ca5b505d1c4b76599486734a9c0be060"
+    },
+    {
+      "path": "schemas/hypothesis_spec.schema.json",
+      "size": 7298,
+      "bytes_sha256": "sha256:79091a88390d3ef4ad53b4087563d85b947984d7264856d4ecea3f6691816403"
     },
     {
       "path": "schemas/inference.schema.json",
-      "size": 797,
-      "bytes_sha256": "sha256:263b11ab06943cfca4e8b722b40ccb54398f542647f699a5318c531bd0efac51"
+      "size": 1548,
+      "bytes_sha256": "sha256:e56385c4085486fce720683c975f51814c4fc38327640df4dfe4cbcaeef5c1de"
     },
     {
       "path": "schemas/jump_portfolio.schema.json",
-      "size": 2738,
-      "bytes_sha256": "sha256:a8c1e1021a4d79147e98b2d0f0c61b0a8b3aeb3e3179db9d7698c2a5ba8efd78"
+      "size": 4077,
+      "bytes_sha256": "sha256:913e2e5162fde322352e61bb9a30aa76867fc1cf605162bf32671de3c029fe46"
     },
     {
       "path": "schemas/kill.schema.json",
-      "size": 2771,
-      "bytes_sha256": "sha256:626aa0ee4a3e829d3b4c57eb83bd6f579da83a93ce2e5849d5d7459867ade648"
+      "size": 5513,
+      "bytes_sha256": "sha256:a82cdb20c82bcf356895ecd3f9a3ed44b2e8256475a49afe0152c790746a2e00"
     },
     {
       "path": "schemas/manifest.json",
-      "size": 3669,
-      "bytes_sha256": "sha256:316a4164ec6c783a2899983af2ad472773a684f475f49474a38d40f8e2612c37"
+      "size": 3844,
+      "bytes_sha256": "sha256:899c6866053d3fd37b051853d3b7d4737b3daab7144fc6d784d0cc9bea7ef223"
     },
     {
       "path": "schemas/prediction.schema.json",
@@ -176,8 +186,8 @@
     },
     {
       "path": "schemas/recon_snapshot.schema.json",
-      "size": 2782,
-      "bytes_sha256": "sha256:2941427f62fc7fdb6088c7dc41ab5b1750bdbb0d3e3204a76a55c8b978ddb17b"
+      "size": 4921,
+      "bytes_sha256": "sha256:3f4282cb84714f92aee699e4c75bec296df83fdbd43eba74561df0bc61bd2f8f"
     },
     {
       "path": "schemas/review.schema.json",
@@ -206,8 +216,13 @@
     },
     {
       "path": "scripts/build-portable.mjs",
-      "size": 6457,
-      "bytes_sha256": "sha256:9af7e863aac7b64970fb9ac2271bfc2bb7d27c6eef3368672aa9052851809b2b"
+      "size": 7597,
+      "bytes_sha256": "sha256:4bec9399e740d2c80e977d7d5916911e0c5dbe8fd3e581b3721c5cad98a21aa9"
+    },
+    {
+      "path": "scripts/campaign/compile-contract.mjs",
+      "size": 19432,
+      "bytes_sha256": "sha256:8c1eb1a8b61807a3885c1653548fd2fa9dc6617dca78c91def7a6d1837f22eea"
     },
     {
       "path": "scripts/campaign/create-governance.mjs",
@@ -225,14 +240,19 @@
       "bytes_sha256": "sha256:40a28e0b62cac4809c893906a45bbc39063f27bec9fae7ffc6da6ea4c4e93ae6"
     },
     {
+      "path": "scripts/contracts/units.mjs",
+      "size": 5273,
+      "bytes_sha256": "sha256:ec899e5387603968a32ba97376d68a289b922156626200c2313351f64cf812df"
+    },
+    {
       "path": "scripts/core/artifacts.mjs",
       "size": 1490,
       "bytes_sha256": "sha256:f14ecfdaf1f6fcbd5443fe27a231e0537ae2bfd5e2a01a095ff68021af88f1c2"
     },
     {
       "path": "scripts/core/findings.mjs",
-      "size": 3542,
-      "bytes_sha256": "sha256:2aa11e0e4906a1aae77ed7fff485eda74f2a900b98260e2381359d562e578a37"
+      "size": 5276,
+      "bytes_sha256": "sha256:342e696a02886873409894c8b399df4aba9d00cc6028735f00d000056c117d30"
     },
     {
       "path": "scripts/core/report.mjs",
@@ -245,19 +265,29 @@
       "bytes_sha256": "sha256:de413274137caed01f8edbd2a519f48f0702ab83f8841f9f64401e02303cef10"
     },
     {
+      "path": "scripts/decision/states.mjs",
+      "size": 10116,
+      "bytes_sha256": "sha256:3cd5165f429ce1e55df7f6e854e58ebabef602b6ce5eb91d7a9cbfb8976c104e"
+    },
+    {
       "path": "scripts/historian.mjs",
-      "size": 25947,
-      "bytes_sha256": "sha256:bdd20620cfe95dd032beb56199a2a7678bcad6e747ec386fb3d615786b977482"
+      "size": 29507,
+      "bytes_sha256": "sha256:555d731b18d3e966f9539c3260535ae2efa2b3b1e9689897d333a8d2b08d58dd"
     },
     {
       "path": "scripts/init-workspace.mjs",
-      "size": 9492,
-      "bytes_sha256": "sha256:ef99d84fd473ec9f22fd5350b2b00b57feb5f89d7897a4fd3b238e9480c843b1"
+      "size": 10155,
+      "bytes_sha256": "sha256:84802335f4cc84c512751b257d7d95e1ace83dca34c4d8ed7609a6efdd2c61b7"
     },
     {
       "path": "scripts/judge.mjs",
-      "size": 159535,
-      "bytes_sha256": "sha256:beb6f2ce0779faf09e80c2eb23db0934bbd5b1617fdebe5752da1b0018e1f60c"
+      "size": 178182,
+      "bytes_sha256": "sha256:d179b60674ffacdf2a64ce192b82e6492ec7c0f92466ad54418da8f7dc5cc6ca"
+    },
+    {
+      "path": "scripts/lenses/handlers/case.mjs",
+      "size": 2584,
+      "bytes_sha256": "sha256:ca3350e35bb5415e2764c0d700fe5743333bf399907a827581339f4238cf529d"
     },
     {
       "path": "scripts/lenses/handlers/clinical.mjs",
@@ -265,14 +295,29 @@
       "bytes_sha256": "sha256:76f99c4f424f00a241853f2a59c5ec480bff36bd133d3c68d56add5b9c939673"
     },
     {
+      "path": "scripts/lenses/handlers/macro.mjs",
+      "size": 2874,
+      "bytes_sha256": "sha256:c491656d5ba2675744ca9dfc8d81661787b35accc146e85f377aa7fe6fe28b71"
+    },
+    {
+      "path": "scripts/lenses/handlers/system.mjs",
+      "size": 3604,
+      "bytes_sha256": "sha256:c0c3877bd73a8e38ea3f93545649489fd9d7b53788dc98a09a54a6bece49f19f"
+    },
+    {
       "path": "scripts/lenses/registry.mjs",
-      "size": 2407,
-      "bytes_sha256": "sha256:cff7b542001ff021e4c4e4b3d5fee614752b3d45034b2b1879f9d21845650e59"
+      "size": 2645,
+      "bytes_sha256": "sha256:79d342aa4f8be65124b23682e74d75d0f729c8e91b5b33efe920fc814de4df02"
     },
     {
       "path": "scripts/lib.mjs",
       "size": 9376,
       "bytes_sha256": "sha256:e850923c68e409689c0e4d2aa7e69f44ce5aaeab34e28a2820bd2f43d572b799"
+    },
+    {
+      "path": "scripts/power/mde.mjs",
+      "size": 4915,
+      "bytes_sha256": "sha256:723d6f4c7f9d99786f38111218606d96122a2804590e297bc52d8e9f591e52a2"
     },
     {
       "path": "scripts/predictions.mjs",
@@ -300,19 +345,39 @@
       "bytes_sha256": "sha256:0ce6050482b567236923be258d771e038b4fe762747517ce53570bdc3b6c2604"
     },
     {
+      "path": "scripts/rules/convergence.mjs",
+      "size": 3861,
+      "bytes_sha256": "sha256:f1036cf2765c290121ab8b360578bd4c300983cac96961e3772dc8bbe5302b4b"
+    },
+    {
       "path": "scripts/rules/legacy/tool-results.mjs",
       "size": 1044,
       "bytes_sha256": "sha256:8ff25fd85137a98137c77b8d26548fdf6719689d70b435180b252e5f654d9606"
     },
     {
+      "path": "scripts/rules/maximin.mjs",
+      "size": 5670,
+      "bytes_sha256": "sha256:ba9facd4959351c64e404b5ffef16507faeb086f067a9db0b31ea391171143a0"
+    },
+    {
+      "path": "scripts/rules/residual.mjs",
+      "size": 1173,
+      "bytes_sha256": "sha256:958698de565c349a34ff5feb8eefe0629f41832e20e4b7e263575567a8ed2c01"
+    },
+    {
       "path": "scripts/studies.mjs",
-      "size": 24121,
-      "bytes_sha256": "sha256:28317f7f051e11cbf8cbe628088cc839708b0d893b3f5f3b9462f11ecfa951b8"
+      "size": 34773,
+      "bytes_sha256": "sha256:a80c8238ab52f406c8274fa090f098594d745667f2341969ee5e3dc3e3cd4479"
     },
     {
       "path": "scripts/test-judge.mjs",
-      "size": 105868,
-      "bytes_sha256": "sha256:5876c2d3e24f186e4678135abb06579a7dfeb989a6e97fd96a951f6fd9e52c34"
+      "size": 114237,
+      "bytes_sha256": "sha256:863915dcdd038a172cbc7b88c442831560e3ab0d25bd6c2e54720957ff4491a1"
+    },
+    {
+      "path": "scripts/testing/campaign-fixture.mjs",
+      "size": 19735,
+      "bytes_sha256": "sha256:bdf7fb1945161ddc05c687c71344010aeda3878ae119653825df9e4a09e7c02f"
     },
     {
       "path": "scripts/testing/fixture-builder.mjs",

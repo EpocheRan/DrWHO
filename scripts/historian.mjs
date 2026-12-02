@@ -26,6 +26,7 @@ import {
   ROOT, sha256, canonical, rel, readText, inside, readJsonSafe, validate,
 } from './lib.mjs';
 import { assertWritableWorkspace, resolveCliWorkspace } from './core/workspace.mjs';
+import { computeMaximin } from './rules/maximin.mjs';
 
 const cliArgs = process.argv.slice(2);
 const rootAt = cliArgs.indexOf('--root');
@@ -104,11 +105,30 @@ const EVENT_TYPES = new Set([
   'campaign-freeze', 'probe-dryrun', 'failure', 'recon-sealed', 'prefreeze-review',
   'outcome-extracted', 'seed-payload',
 ]);
+// v7：通用 append 只允许"公开载荷"；冻结族只能由专用命令/内部签发（V7A-C）。
+// 保留 probe-freeze-* 的公开入口，因为预注册探针锚点本来就由 CLI 写入。
+const PUBLIC_APPEND_TYPES = new Set(['failure', 'seed-payload']);
+const INTERNAL_ONLY_TYPES = new Set(['campaign-freeze', 'recon-sealed', 'prefreeze-review', 'outcome-extracted']);
+const isProbeFreezeType = (t) => /^probe-freeze-[A-Za-z0-9-]+$/.test(String(t));
+
+function eventTypeAllowed(eventType, channel) {
+  const t = String(eventType);
+  if (isProbeFreezeType(t)) return true;
+  if (INTERNAL_ONLY_TYPES.has(t)) return channel === 'internal';
+  return channel === 'internal' ? EVENT_TYPES.has(t) : PUBLIC_APPEND_TYPES.has(t);
+}
+
 function appendEvent(eventType, payloadFile, options = {}) {
   requireWriteIdentity();
   ensureHistoryStorage();
-  if (!EVENT_TYPES.has(String(eventType)) && !/^probe-freeze-[A-Za-z0-9-]+$/.test(String(eventType))) {
+  if (!EVENT_TYPES.has(String(eventType)) && !isProbeFreezeType(eventType)) {
+    // 未知类型保留旧文案，ARCH-T12 依赖它。
     console.error(`refused: unknown history event type "${eventType}" (event types must be allowlisted)`);
+    process.exit(2);
+  }
+  const channel = options.channel === 'internal' ? 'internal' : 'public';
+  if (!eventTypeAllowed(eventType, channel)) {
+    console.error(`refused: history event type "${eventType}" is internal-only (use freeze-campaign/outcome/dryrun); generic append may not forge ${eventType} (V7A-C)`);
     process.exit(2);
   }
   if (!inside(WS, payloadFile)) {
@@ -187,7 +207,7 @@ function dryrun() {
   }
   const text = readText(payloadFile);
   JSON.parse(text);
-  appendEvent('probe-dryrun', payloadFile);
+  appendEvent('probe-dryrun', payloadFile, { channel: 'internal' });
 }
 
 function seal() {
@@ -305,6 +325,7 @@ function freezeCampaign() {
   }
   const matrixDoc = matrices[0].doc;
   const isV64 = Number(matrixDoc.schema_version) >= 3;
+  const isV7 = Number(matrixDoc.schema_version) >= 4;
   if (isV64) {
     if (!Array.isArray(matrixDoc.datasets_grouping) || matrixDoc.datasets_grouping.length === 0) {
       console.error('refused: v6.4 matrix has no datasets_grouping — per-dataset grouping must be frozen before outcome extraction (V64-05)');
@@ -447,6 +468,38 @@ function freezeCampaign() {
         }
       }
     }
+    // v7（PR-10A）：power mask + Maximin 正交闸门（只对 schema_version>=4 的矩阵生效）。
+    if (Number(matrixDoc.schema_version) >= 4) {
+    const maskPath = path.join(WS, 'judge', `power-mask-${campId}.json`);
+    const mask = readJsonSafe(maskPath);
+    if (!mask) {
+      console.error('refused: missing_or_failed_power_mask — run compile-contract --write before freezing (v7)');
+      process.exit(2);
+    }
+    const policyDoc = readJsonSafe(path.join(ROOT, 'policies', `${String(board.campaign_policy || '')}.json`)) || {};
+    const maximinParams = (policyDoc.params && policyDoc.params.maximin) || {};
+    const weightMap = new Map((Array.isArray(mask.regimes) ? mask.regimes : []).map((r) => [r.regime_id, r.w_r]));
+    const maximin = computeMaximin({
+      matrix: matrixDoc, hypotheses: hyps.map((h) => h.doc), powerWeights: weightMap, policyParams: maximinParams,
+    });
+    const minDist = maximinParams.min_pair_distance ?? 0.70;
+    if (!(maximin.min_pair_distance + 1e-9 >= minDist)) {
+      console.error(`refused: maximin_orthogonality_violated — min D_power=${maximin.min_pair_distance.toFixed(3)} < ${minDist} (v7)`);
+      process.exit(2);
+    }
+    if (!maximin.conjunctive_ok) {
+      console.error('refused: maximin_separator_missing — every pair needs one powered separating cell (w>=0.80, delta>=0.70) (v7)');
+      process.exit(2);
+    }
+    if (maximin.no_powered_cell) {
+      console.error('refused: maximin_no_powered_cell — at least one regime must be power_ok for a frozen attack (v7)');
+      process.exit(2);
+    }
+    if (maximin.strawman) {
+      console.error('refused: matrix_strawman_hypothesis — all rows predict indistinguishable; no discriminative contrast (v7)');
+      process.exit(2);
+    }
+    }
     pfBinding = { path: rel(pfPath, WS), sha256: sha256(readText(pfPath)) };
     reconBinding = { path: rel(recon.abs, WS), sha256: recon.hash };
   }
@@ -472,14 +525,20 @@ function freezeCampaign() {
       ticket_id: `FT-${campId}`,
       campaign_id: campId,
       workspace_id: identity.workspace_id,
-      freeze_policy: isV64 ? 'v6.4.1' : 'v6.3',
+      freeze_policy: isV7 ? 'v7.0' : (isV64 ? 'v6.4.1' : 'v6.3'),
       issued_by: 'historian.mjs freeze-campaign',
-      ticket_note: '票据只记录路径与字节哈希；链上 campaign-freeze 事件提供 freeze_seq / freeze_at。v6.4 票据额外绑定锁前契约盲审（PF）与全模态探路快照（recon）。',
+      ticket_note: '票据只记录路径与字节哈希；链上 campaign-freeze 事件提供 freeze_seq / freeze_at。v6.4 票据额外绑定锁前契约盲审（PF）与全模态探路快照（recon）；v7 再绑定 power mask 与 policy 字节。',
       commitment: { path: commitments[0].path, sha256: commitments[0].hash },
       jump_portfolio: { path: jumps[0].path, sha256: jumps[0].hash },
       discrimination_matrix: { path: matrices[0].path, sha256: matrices[0].hash },
       ...(isV64 ? { prefreeze_review: pfBinding, recon_snapshot: reconBinding } : {}),
       ...(isV64 && allowedTools.length ? { allowed_tools: allowedTools } : {}),
+      ...(isV7 ? {
+        power_mask: { path: `judge/power-mask-${campId}.json`, sha256: sha256(readText(path.join(WS, 'judge', `power-mask-${campId}.json`))) },
+        ...(fs.existsSync(path.join(WS, 'policies', `${String(board.campaign_policy || '')}.json`))
+          ? { policy_sha256: sha256(readText(path.join(WS, 'policies', `${String(board.campaign_policy || '')}.json`))) }
+          : {}),
+      } : {}),
       ...(governanceBinding ? { governance: governanceBinding } : {}),
       hypotheses: hyps.map((h) => ({ id: h.doc.hypothesis_id, path: h.path, sha256: h.hash })).sort((a, b) => a.id.localeCompare(b.id)),
     };
@@ -499,7 +558,7 @@ function freezeCampaign() {
       }
       if (!existingEvent) {
         // Ticket bytes exist but no anchoring event: append only the existing exact bytes.
-        const ev = appendEvent('campaign-freeze', ticketPath, { skipLock: true });
+        const ev = appendEvent('campaign-freeze', ticketPath, { skipLock: true, channel: 'internal' });
         console.log(`recovered missing campaign-freeze event: ${campId} seq=${ev.seq}`);
         return;
       }
@@ -513,7 +572,7 @@ function freezeCampaign() {
       const existing = readLines().map((line) => JSON.parse(line)).find((ev) => ev
         && ev.type === eventType && ev.payload_path === rel(file, WS) && ev.payload_hash === fileHash);
       if (existing) return existing;
-      return appendEvent(eventType, file, { skipLock: true });
+      return appendEvent(eventType, file, { skipLock: true, channel: 'internal' });
     };
     if (isV64) {
       appendIfNotAnchored('recon-sealed', path.join(WS, reconBinding.path));
@@ -522,7 +581,7 @@ function freezeCampaign() {
     const tmpTicket = `${ticketPath}.tmp-${process.pid}`;
     fs.writeFileSync(tmpTicket, ticketText, 'utf8');
     fs.renameSync(tmpTicket, ticketPath);
-    const ev = appendEvent('campaign-freeze', ticketPath, { skipLock: true });
+    const ev = appendEvent('campaign-freeze', ticketPath, { skipLock: true, channel: 'internal' });
     console.log(`campaign frozen: ${campId} -> ticket=judge/freeze-tickets/${campId}.json`);
     console.log(`  freeze_seq=${ev.seq} freeze_at=${ev.at}`);
     console.log(`  bound: ${commitments[0].path}, ${jumps[0].path}, ${matrices[0].path}, ${hyps.length} hypotheses`);
@@ -533,7 +592,7 @@ function freezeCampaign() {
 
 function outcome() {
   if (!type) { console.error('usage: node scripts/historian.mjs outcome <artifact.json>'); process.exit(2); }
-  appendEvent('outcome-extracted', path.resolve(type));
+  appendEvent('outcome-extracted', path.resolve(type), { channel: 'internal' });
 }
 
 if (command === 'append') append();

@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DrWHO v7 演进方案 · 从合规庭审到抗噪梯度收敛引擎</title>
+<style>
+:root{
+  --ink:#0f172a; --ink-2:#1e293b; --muted:#475569; --faint:#94a3b8;
+  --line:#e2e8f0; --bg:#f8fafc; --card:#ffffff; --code-bg:#0b1220;
+  --teal:#0f766e; --teal-soft:#ccfbf1; --teal-border:#5eead4;
+  --blue:#1d4ed8; --blue-soft:#dbeafe; --blue-border:#93c5fd;
+  --violet:#6d28d9; --violet-soft:#ede9fe; --violet-border:#c4b5fd;
+  --amber:#b45309; --amber-soft:#fef3c7; --amber-border:#fcd34d;
+  --rose:#be123c; --rose-soft:#ffe4e6; --rose-border:#fda4af;
+  --green:#15803d; --green-soft:#dcfce7; --green-border:#86efac;
+  --radius:14px; --shadow:0 10px 30px rgba(15,23,42,.05);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font-family:"Inter","Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  font-size:15px; line-height:1.72; -webkit-font-smoothing:antialiased;
+}
+code,.mono{font-family:ui-monospace,"SFMono-Regular",Consolas,monospace}
+p code,li code,td code{
+  background:#f1f5f9; border:1px solid #cbd5e1; border-radius:5px;
+  padding:1px 6px; font-size:12.5px; color:#0f172a;
+}
+pre{
+  background:var(--code-bg); color:#e2e8f0; border-radius:10px;
+  padding:14px 16px; overflow-x:auto; font-size:12.8px; line-height:1.6;
+  border:1px solid #1e293b; margin:10px 0 14px;
+}
+pre code{background:none; border:none; padding:0; color:inherit; font-size:inherit}
+header.hero{
+  background:radial-gradient(900px 380px at 8% -10%,rgba(20,184,166,.28),transparent 60%),
+             radial-gradient(820px 380px at 92% 0%,rgba(109,40,217,.26),transparent 58%),
+             linear-gradient(135deg,#070d19 0%,#0f1d35 55%,#0b2928 100%);
+  color:#f8fafc; padding:54px 24px 44px;
+}
+.wrap{max-width:1180px; margin:0 auto}
+.eyebrow{font-size:11.5px; letter-spacing:.18em; text-transform:uppercase; color:#5eead4; font-weight:800}
+header.hero h1{font-size:clamp(26px,3.6vw,40px); line-height:1.18; margin:12px 0 14px; font-weight:850}
+header.hero .lede{font-size:16px; color:#cbd5e1; max-width:980px; margin:0 0 20px}
+.chips{display:flex; flex-wrap:wrap; gap:8px}
+.chip{padding:4px 11px; border-radius:999px; font-size:12px; font-weight:600; border:1px solid rgba(148,163,184,.35); background:rgba(15,23,42,.45); color:#e2e8f0}
+.chip.teal{border-color:rgba(94,234,212,.45); background:rgba(15,118,110,.3); color:#ccfbf1}
+.chip.violet{border-color:rgba(196,181,253,.45); background:rgba(109,40,217,.3); color:#ede9fe}
+.chip.amber{border-color:rgba(252,211,77,.45); background:rgba(180,83,9,.3); color:#fef3c7}
+nav.toc{
+  position:sticky; top:0; z-index:20; background:rgba(255,255,255,.92);
+  backdrop-filter:blur(10px); border-bottom:1px solid var(--line); padding:10px 24px;
+}
+nav.toc .nav-inner{max-width:1180px; margin:0 auto; display:flex; flex-wrap:wrap; gap:6px 14px; font-size:13px; font-weight:600}
+nav.toc a{color:var(--muted); text-decoration:none; padding:3px 8px; border-radius:6px}
+nav.toc a:hover{background:#f1f5f9; color:var(--teal)}
+main{max-width:1180px; margin:0 auto; padding:12px 24px 68px}
+section{
+  background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
+  padding:30px 32px; margin:22px 0; box-shadow:var(--shadow);
+}
+h2{font-size:22px; margin:0 0 6px; display:flex; align-items:center; gap:10px; line-height:1.3}
+h2 .num{display:inline-grid; place-items:center; min-width:34px; height:26px; padding:0 8px; border-radius:7px; background:var(--teal); color:#fff; font-size:12px; font-weight:800}
+h2 .num.violet{background:var(--violet)}
+h2 .num.blue{background:var(--blue)}
+h2 .num.amber{background:var(--amber)}
+h2 .num.rose{background:var(--rose)}
+.sub{color:var(--muted); margin:0 0 18px; font-size:14px}
+h3{font-size:17px; margin:24px 0 9px; color:var(--ink)}
+h4{font-size:14.5px; margin:0 0 6px; color:var(--ink-2)}
+p{margin:0 0 11px}
+ul,ol{margin:6px 0 12px; padding-left:20px}
+li{margin:4px 0}
+.grid{display:grid; gap:14px}
+.grid-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.grid-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:900px){.grid-2,.grid-3{grid-template-columns:1fr} section{padding:22px 18px}}
+.box{border:1px solid var(--line); border-radius:11px; padding:15px 17px; background:#fff}
+.box.soft{background:#f8fafc}
+.box.teal{border-top:4px solid var(--teal)}
+.box.violet{border-top:4px solid var(--violet)}
+.box.blue{border-top:4px solid var(--blue)}
+.box.amber{border-top:4px solid var(--amber)}
+.box.rose{border-top:4px solid var(--rose)}
+.callout{border-radius:10px; padding:13px 16px; margin:12px 0; font-size:14px; border-left:4px solid var(--teal); background:#f0fdfa}
+.callout.warn{border-left-color:var(--amber); background:#fffbeb}
+.callout.danger{border-left-color:var(--rose); background:#fff1f2}
+.callout.violet{border-left-color:var(--violet); background:#f5f3ff}
+.formula{
+  background:#0f172a; color:#f8fafc; border-radius:10px; padding:14px 18px;
+  margin:12px 0; font-family:ui-monospace,"SFMono-Regular",Consolas,monospace;
+  font-size:13.5px; line-height:1.65; border-left:4px solid #38bdf8; overflow-x:auto;
+}
+.tag{display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:800}
+.tag.p0{background:var(--rose-soft); color:var(--rose)}
+.tag.p1{background:var(--amber-soft); color:var(--amber)}
+.tag.p2{background:var(--violet-soft); color:var(--violet)}
+.tag.ok{background:var(--green-soft); color:var(--green)}
+table{width:100%; border-collapse:collapse; margin:12px 0; font-size:13.5px}
+th,td{border:1px solid var(--line); padding:9px 11px; text-align:left; vertical-align:top}
+th{background:#f1f5f9; font-weight:700; color:var(--ink-2)}
+tr:nth-child(even) td{background:#fcfdff}
+footer{max-width:1180px; margin:0 auto; padding:0 24px 48px; color:var(--muted); font-size:13px; text-align:center}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="eyebrow">DrWHO Architecture &amp; Epistemology Upgrade · v6.4.1 → v7.0</div>
+    <h1>从「合规庭审」到「抗噪梯度收敛引擎」：DrWHO 深度演进实施方案</h1>
+    <p class="lede">
+      本方案不增加“第二十一条天条”，而是解决当前架构的核心矛盾：在保留零妥协哈希链与证据溯源优势的前提下，<strong>修通 v6.4.1 主干断路、剥离低功效与证伪的语义混淆、用单源契约编译器消除填表内耗，并补齐先验功效搜索（MDE）、最大最小正交判别（Maximin）与精度加权残差 + MDL 势函数三大数学底座。</strong>
+    </p>
+    <div class="chips">
+      <span class="chip teal">Part I · 止血与减负：近期必做三件事</span>
+      <span class="chip violet">Part II · 设计哲学：单源契约编译器</span>
+      <span class="chip amber">Part III · 信息搜索：MDE 功效掩码与香农熵增益</span>
+      <span class="chip">Part IV · 梯度收敛：精度加权残差与 MDL 奥卡姆势函数</span>
+    </div>
+  </div>
+</header>
+
+<nav class="toc">
+  <div class="nav-inner">
+    <a href="#s0">00 总纲与诊断</a>
+    <a href="#s1">01 近期必做三件事（止血与分级）</a>
+    <a href="#s2">02 设计哲学：单源契约编译器</a>
+    <a href="#s3">03 信息搜索：MDE 与熵增益</a>
+    <a href="#s4">04 梯度与收敛：残差张量与 MDL</a>
+    <a href="#s5">05 PR 路线图与验收矩阵</a>
+  </div>
+</nav>
+
+<main>
+
+<section id="s0">
+  <h2><span class="num">00</span>总纲：为什么「90 分的约束」还没换来「90 分的发现效率」？</h2>
+  <p class="sub">基于引擎源码（<code>D:\DrWho</code>）与研究库实绩（<code>D:\DrWho-studies</code>）的全局瓶颈定位</p>
+
+  <p>
+    DrWHO 在 v6.0–v6.4.1 完成了极其稀缺的第一阶段积累：通过确定性 <code>judge.mjs</code>、哈希链 <code>historian.mjs</code> 与 103 项精确负测，成功遏制了多智能体工作流中最致命的幻觉引用与事后圆谎（HARKing）。然而对照正式战役 <code>P2-sleep-cardiac-1</code> 与两项直接探索（<code>sleep-heart</code> / <code>compaction-quality</code>），系统暴露出一个结构性失衡：<strong>防作弊的“约束条件（Constraints）”极重，但制导科学发现的“目标函数与改进梯度（Objective &amp; Gradient）”极粗。</strong>
+  </p>
+
+  <table>
+    <thead>
+      <tr>
+        <th style="width:16%">核心维度</th>
+        <th style="width:38%">v6.4.1 现状与源码症结</th>
+        <th style="width:46%">v7.0 演进目标（本方案交付物）</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>主干工程闭环</strong></td>
+        <td>
+          1) <code>init-workspace.mjs:223</code> 写 v1 registry 丢弃 <code>entries</code>，致 <code>full-v641</code> 下 <code>freeze-campaign</code> 缺 <code>allowed_tools</code> 判红；<br>
+          2) <code>judge.mjs:2368/2421/2445</code> 硬编码 <code>schema_version === 2</code>，v3 护照静默绕过时序/去重/异常继承三道门；<br>
+          3) <code>historian.mjs:103</code> 允许通用 <code>append</code> 伪造 <code>campaign-freeze</code>。
+        </td>
+        <td>
+          <strong>端到端闭环硬化</strong>：保留完整 v2 <code>entries</code> 快照，修正版本谓词为 <code>&gt;= 2</code>，锁死专用签票入口，新增从 <code>studies init</code> 到 <code>full-v641</code> 结算的全链路正向测试。
+        </td>
+      </tr>
+      <tr>
+        <td><strong>设计哲学与工作流</strong></td>
+        <td>
+          “补丁驱动立法”：每踩一坑加一条全局天条；Agent 被迫手写维护 <code>H.matrix_predictions</code> 与 <code>DM.cell_orders</code> 双份镜像，却仍漏掉 <code>mg/dl</code> vs <code>mg/L</code> 量纲错配。
+        </td>
+        <td>
+          <strong>单源契约编译器 + 二级火箭协议</strong>：单一声明式契约自动编译生成矩阵并静态校验单位/估计量类型；前端用 <code>Exploration</code> 算功效摸底，达标才升格 <code>Campaign</code> 锁链。
+        </td>
+      </tr>
+      <tr>
+        <td><strong>信息搜索动力学</strong></td>
+        <td>
+          <code>JumpScore</code> 依赖 Lead 自填 5 个无标尺浮点数；将先验概率 <code>P_prior</code> 作正向乘子（信息论反置）；<code>recon</code> 只看列名不看样本量功效，把 $n=16$ 低功效陷阱选为主攻点。
+        </td>
+        <td>
+          <strong>零泄漏先验功效（MDE）+ 香农熵信息增益</strong>：由表头 $N$ 与基线离散度先验直接计算 MDE 功效掩码；用不确定性熵与竞争假说劈开数替代拍脑袋打分；构造空间支持轴重构与局部网格细分。
+        </td>
+      </tr>
+      <tr>
+        <td><strong>梯度与收敛动力学</strong></td>
+        <td>
+          矩阵只要求“存在一对互斥”（$\mathcal{O}(K)$ 低效剔除）；开牌后二值 <code>falsifier</code> 将欠功效噪声与真反证混同为 <code>100% kill</code>，抹平残差方向；<code>supersedes</code> 可靠切碎边界无限打补丁。
+        </td>
+        <td>
+          <strong>Maximin 正交 + 精度加权残差 + MDL 势函数</strong>：冻结前强求高功效格两两可分（$\mathcal{O}(\log K)$ 折半）；开牌输出标准化残差张量，严禁拟合低费雪信息噪声；用解释压缩比拦截碎片化退化。
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="s1">
+  <h2><span class="num rose">01</span>第一阶段（止血与减负）：近期最值得优先落地的三件事</h2>
+  <p class="sub">在不推翻现有契约的前提下，用最小代码改动打通 v6.4.1 主干闭环、消除伪击杀率、释放探索生产力</p>
+
+  <h3>1.1 第一件事：修通主干自举断路与 v3 护照版本漏门 <span class="tag p0">P0 · 立即修复</span></h3>
+  <p>
+    当前测试套件呈现“局部负测极密（103/103），但跨命令正向闭环缺失”的不对称特征，导致两处阻断级缺陷潜伏在主干中。修复仅需不到 30 行代码，但直接决定新战役能否合法跑通：
+  </p>
+
+  <div class="grid grid-2">
+    <div class="box rose">
+      <h4>缺陷 A：自举丢失 v2 <code>entries</code> 导致冻结票据断路</h4>
+      <p>
+        <code>scripts/init-workspace.mjs:220–226</code> 在 <code>--with-core-tools</code> 模式下重写了简版 v1 <code>registry.json</code>，丢弃了 <code>entries[]</code> 与 <code>EPOCH-0</code> 哈希钉；随后 <code>historian.mjs:462</code> 读取工作区 registry 时拿到空数组，签出的票据缺失 <code>allowed_tools</code>，最终在 <code>judge.mjs:2329</code>（<code>full-v641</code> 策略）必现判红。
+      </p>
+    </div>
+    <div class="box amber">
+      <h4>缺陷 B：<code>schema_version === 2</code> 硬等号漏放 v3 护照</h4>
+      <p>
+        <code>policies/full-v641.json:12</code> 已启用 v3 护照（携带 <code>tool_bindings</code>），但 <code>judge.mjs:2368 / 2421 / 2445</code> 仍用严格等于 <code>2</code> 过滤，导致<strong>前瞻抓取时序校验、<code>contrast_key</code> 全局唯一性、源设计异常继承</strong>三道核心闸门对 v3 护照全部失效。
+      </p>
+    </div>
+  </div>
+
+  <pre><code>// 1) scripts/init-workspace.mjs:219-226 —— 保留完整 v2 registry 快照（含 entries 与 epoch）
+const sourceRegistry = JSON.parse(fs.readFileSync(path.join(SOURCE, 'tools', 'registry.json'), 'utf8'));
+if (withCoreTools) {
+  writeJson('tools/registry.json', {
+    schema: sourceRegistry.schema || 'drwho.tool_registry.v2',
+    registry_epoch: sourceRegistry.registry_epoch || 'EPOCH-0',
+    tools: Array.isArray(sourceRegistry.tools) ? sourceRegistry.tools : [],
+    entries: Array.isArray(sourceRegistry.entries) ? sourceRegistry.entries : [],
+  });
+} else {
+  writeJson('tools/registry.json', { schema: 'drwho.tool_registry.v2', registry_epoch: 'EPOCH-0', tools: [], entries: [] });
+}
+
+// 2) scripts/judge.mjs:2368, 2421, 2445 —— 版本谓词统一改为 Number(doc.schema_version) &gt;= 2
+.filter(([id, doc]) =&gt; doc &amp;&amp; Number(doc.schema_version) &gt;= 2 &amp;&amp; (doc.frozen_against_seq === freezeEv.seq || supportIds.has(id)))
+
+// 3) scripts/historian.mjs:103-111 —— 收紧通用 append 白名单，禁止绕过 freezeCampaign() 伪造冻结链
+const PUBLIC_APPEND_TYPES = new Set(['failure', 'seed-payload']); // campaign-freeze/recon-sealed/prefreeze-review 仅限内部函数签发</code></pre>
+
+  <div class="callout">
+    <strong>配套测试补齐</strong>：在 <code>tests/studies/run.mjs</code> 新增 <code>E2E-FULL-V641</code> 用例，完整执行 <code>studies init → create-governance(full-v641) → SP/JP/C/recon/DM/H/PF → historian freeze-campaign → outcome → v3 passport → studies verify</code>，断言全程 exit 0 且篡改 v3 护照的 <code>contrast_key</code> 或异常继承必现判红。
+  </div>
+
+  <h3>1.2 第二件事：重构判别语义，把「低功效未定论」从「科学证伪」里剥离出来 <span class="tag p0">P0 · 认识论纠偏</span></h3>
+  <p>
+    在 <code>P2-sleep-cardiac-1</code> 中，系统将假说的“支持条件（点估计跨过阈值 $T_{\text{ben}}$ 且 95% CI 排除阈值）”取逻辑非作为 <code>falsifier</code>。当单臂 $n=16$ 导致 95% CI 为 $[-18.51, +5.51]$ 时，它既未排除获益阈值 $-2$，也未排除零效应 $0$，更未排除危害方向 $+4$——这在统计学上是典型的<strong>欠功效未定论（Inconclusive / Underpowered）</strong>，系统却将其计为 <code>kill</code>，得出 <code>5/5 = 100%</code> 的虚高击杀率。
+  </p>
+
+  <p><strong>改进方案：引入「双区间等价/最小临床重要差（ROPE / MCID）」四态判定机</strong>。设获益方向为负（越低越好），预注册零效应等效带为 $[-\delta_0, +\delta_0]$，实质效应阈值为 $-\delta_1$（$\delta_1 \ge \delta_0 &gt; 0$），观测 95% CI 为 $[L, U]$：</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>判定状态（<code>verdict</code>）</th>
+        <th>几何/区间条件（以越低越好为例）</th>
+        <th>认识论含义与下游动作</th>
+        <th>计入击杀率？</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>corroborated</code>（获强支持）</td>
+        <td>$U &lt; -\delta_0$ 且 $\hat{\theta} \le -\delta_1$</td>
+        <td>置信区间完全排除零带且达到实质效应量；进入存活候选集。</td>
+        <td>计入分母，分子 +0</td>
+      </tr>
+      <tr>
+        <td><code>refuted</code>（实质证伪）</td>
+        <td>$L &gt; -\delta_0$（即 CI 完全落在“无实质获益”或“反向危害”侧，排除 $-\delta_1$）</td>
+        <td><strong>高精度反例</strong>（如 P2 中 R9 开放标签 CRP 显著升高 $[+0.32, +7.48]$ 证伪炎症改善假说）；可合法作为 <code>supersedes</code> 父假说受挫依据。</td>
+        <td><strong>计入分母，分子 +1</strong></td>
+      </tr>
+      <tr>
+        <td><code>inconclusive_underpowered</code>（欠功效悬置）</td>
+        <td>$L \le -\delta_1$ 且 $U \ge -\delta_0$（CI 同时横跨实质效应阈值与零带）</td>
+        <td><strong>费雪信息不足</strong>：数据既支持不了假说，也没能力否定假说。自动转入 <code>map/boundaries/B-*.json</code>（样本量墙），<strong>严禁据此触发机制打补丁</strong>。</td>
+        <td><strong>从击杀率分母中剔除！</strong></td>
+      </tr>
+      <tr>
+        <td><code>untested_parked</code>（未开牌挂起）</td>
+        <td><code>reachability</code> 为 <code>future_dated</code> 或本轮显式挂起</td>
+        <td>转入 <code>ledger/predictions/</code> 或下一轮 frontier 账本。</td>
+        <td>不计入本轮分母</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="formula">
+EffectiveDiscriminativeRate = |Refuted| / (|Corroborated| + |Refuted|)    // 仅在信噪比充足的判决上衡量判别力
+InformationYield            = (|Corroborated| + |Refuted|) / |Tested|     // 衡量本轮实验设计本身的统计功效命中率
+  </div>
+
+  <h3>1.3 第三件事：协议分级——固化「Exploration → Campaign 二级火箭」 <span class="tag p1">P1 · 生产力解放</span></h3>
+  <p>
+    研究库实绩已经证明：<code>explorations/</code>（如 <code>sleep-heart</code> 与 <code>compaction-quality</code>）灵活、信息密度高，适合摸清数据结构与噪声量级；而 15 步正式 <code>campaign</code> 适合做不可篡改的判决实验。强迫所有未知问题从第 1 分钟就背负 15 步 JSON 契约，是把重型火箭当侦察机开。
+  </p>
+
+  <div class="grid grid-2">
+    <div class="box teal">
+      <h4>一级助推器：Exploration（侦察与功效沙盒）</h4>
+      <ul>
+        <li><strong>准入成本极低</strong>：仅需 <code>study.json</code>（显式标 <code>preregistered: false</code>）+ <code>DESIGN.md</code>（自动锁定字节哈希并由 <code>studies verify</code> 守护，防止 <code>sleep-heart</code> 中 18 字节静默漂移重演）。</li>
+        <li><strong>核心职责</strong>：验证 API 可达性、清洗单位/分母异常、测算基线方差与样本量功效、自由生成与筛选机制猜想。</li>
+        <li><strong>认知天花板</strong>：产出最高标记为 <code>exploratory_finding</code>，不得直接写 <code>status: "verified"</code> 护照结算。</li>
+      </ul>
+    </div>
+    <div class="box violet">
+      <h4>二级轨道舱：Campaign（高功效预注册判决）</h4>
+      <ul>
+        <li><strong>升格闸门（<code>studies promote &lt;exp-id&gt; --to &lt;camp-id&gt;</code>）</strong>：仅当 Exploration 证明存在<strong>未曾用于拟合该假说的新周期/新试验/留出集（Hold-out Contrast）</strong>，且先验功效 $\text{Power} \ge 0.80$（或 MDE 小于目标效应阈值）时，才立项正式 Campaign。</li>
+        <li><strong>数据隔离硬锁</strong>：在 Exploration 中已经看过结局数值的对比（如 <code>NCT05062161</code>），升格时只能作为背景先验写入 <code>prior_basis</code>，严禁冒充前瞻判决格。</li>
+      </ul>
+    </div>
+  </div>
+</section>
+<section id="s2">
+  <h2><span class="num violet">02</span>第二阶段（设计哲学重构）：从「法条庭审」到「单源契约编译器」</h2>
+  <p class="sub">Make illegal states unrepresentable —— 用确定性编译替代双写人工对齐，补齐量纲类型检查与非临床透镜实质规则</p>
+
+  <h3>2.1 核心哲学转向：停止让 LLM 干编译器的苦力活</h3>
+  <p>
+    v6.4 为了防止 <code>H-*.json</code> 与 <code>DM-*.json</code> 方向写反（<code>CR-0039</code>），要求 Abducer 在两处同时手写 <code>matrix_predictions[].expected_order</code> 与 <code>DM.rows[].cell_orders</code>，再派独立 PreFreezeAuditor 核对、最后由 <code>judge.mjs:2498</code> 再查一遍。更致命的是：<strong>这种字符串镜像根本没有校验符号与量纲语义</strong>——即便两边同时把 <code>exposed_lt_comparator</code> 配上错误的符号 <code>+</code>，或者假说阈值写 <code>mg/L</code> 而 recon 表头写 <code>mg/dl</code>（10 倍误差！），照样能全绿通过冻结！
+  </p>
+
+  <div style="margin:16px 0; padding:16px; border:1px solid var(--line); border-radius:12px; background:#f8fafc; overflow-x:auto">
+    <svg viewBox="0 0 960 190" width="100%" style="max-width:960px; display:block; margin:0 auto" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+        </marker>
+      </defs>
+      <rect x="14" y="26" width="220" height="138" rx="10" fill="#ffffff" stroke="#0f766e" stroke-width="2"/>
+      <text x="124" y="52" text-anchor="middle" font-size="13" font-weight="800" fill="#0f766e">单一人类/Abducer 输入源</text>
+      <text x="124" y="76" text-anchor="middle" font-size="12" fill="#1e293b">1. sources/recon/*-recon.json</text>
+      <text x="124" y="96" text-anchor="middle" font-size="11.5" fill="#64748b">(表头: 臂名 / N / 单位 / 估计量类型)</text>
+      <text x="124" y="122" text-anchor="middle" font-size="12" fill="#1e293b">2. hypotheses/spec/*.spec.json</text>
+      <text x="124" y="142" text-anchor="middle" font-size="11.5" fill="#64748b">(只写机制 + 定量阈值 + 单位)</text>
+
+      <line x1="234" y1="95" x2="310" y2="95" stroke="#475569" stroke-width="2" marker-end="url(#arr)"/>
+
+      <rect x="314" y="18" width="310" height="154" rx="12" fill="#0f172a" stroke="#6d28d9" stroke-width="2"/>
+      <text x="469" y="46" text-anchor="middle" font-size="13.5" font-weight="800" fill="#c4b5fd">scripts/campaign/compile-contract.mjs</text>
+      <text x="469" y="72" text-anchor="middle" font-size="12" fill="#e2e8f0">① 臂名/列名精确绑定 recon 表头</text>
+      <text x="469" y="94" text-anchor="middle" font-size="12" fill="#5eead4">② 单位与估计量静态类型检查 (Unit Checker)</text>
+      <text x="469" y="116" text-anchor="middle" font-size="12" fill="#fcd34d">③ 由 benefit_polarity 自动推导 +/- 与 cell_order</text>
+      <text x="469" y="138" text-anchor="middle" font-size="12" fill="#93c5fd">④ 计算先验 MDE 功效掩码与 Maximin 距离</text>
+      <text x="469" y="158" text-anchor="middle" font-size="11" fill="#94a3b8">编译失败直接阻断，零双写歧义</text>
+
+      <line x1="624" y1="95" x2="700" y2="95" stroke="#475569" stroke-width="2" marker-end="url(#arr)"/>
+
+      <rect x="704" y="26" width="240" height="138" rx="10" fill="#ffffff" stroke="#1d4ed8" stroke-width="2"/>
+      <text x="824" y="52" text-anchor="middle" font-size="13" font-weight="800" fill="#1d4ed8">确定性编译产物（只读入链）</text>
+      <text x="824" y="78" text-anchor="middle" font-size="12" fill="#1e293b">• hypotheses/H-0001..K.json</text>
+      <text x="824" y="100" text-anchor="middle" font-size="12" fill="#1e293b">• hypotheses/matrices/DM-*.json</text>
+      <text x="824" y="122" text-anchor="middle" font-size="12" fill="#1e293b">• judge/power-mask-*.json</text>
+      <text x="824" y="144" text-anchor="middle" font-size="11.5" fill="#15803d">100% 镜像一致 · 量纲已归一化</text>
+    </svg>
+  </div>
+
+  <h3>2.2 静态量纲与估计量类型检查器（Unit &amp; Estimand Type System）</h3>
+  <p>
+    新增 <code>scripts/contracts/units.mjs</code>，在编译期（冻结之前）消灭所有单位换算与“绝对值冒充变化量”事故：
+  </p>
+  <ul>
+    <li><strong>规范化量纲族（Canonical Dimension Table）</strong>：内置常见同量纲换算表（如质量浓度族 <code>mg/dL = 10 × mg/L = 10000 × pg/mL</code>，体积指数族 <code>mL/m2</code>，压力族 <code>mmHg</code>，比例/无量纲族 <code>% / ratio</code>）。若 recon 表头出现无法解析的畸形单位（如 P2 中 NCT01261390 误填的 <code>m/m2</code>），编译器强制报错 <code>unrecognized_recon_unit</code>，要求在冻结前显式签署 <code>unit_anomaly_override</code> 声明转换系数，而不是等开牌后靠一页纸打补丁。</li>
+    <li><strong>估计量类型锁（Estimand Kind Match）</strong>：recon 表头提取时根据标题/时间窗自动标注 <code>estimand_kind: "post_level" | "change_from_baseline" | "event_proportion" | "auc"</code>；若假说声明测量的是个体变化（<code>continuous_mean_change</code>）但绑定到 <code>post_level</code> 表头行，编译期直接判红。</li>
+    <li><strong>符号语义自动派生</strong>：每个 Regime 显式声明 <code>benefit_polarity: "lower_is_better" | "higher_is_better"</code>。Abducer 只需声明机制预期效应是 <code>benefit | harm | null</code>，编译器自动唯一推导出 <code>expected_order</code>（<code>exposed_lt_comparator</code> 或 <code>exposed_gt_comparator</code>）与矩阵符号，彻底根除正负号脑筋急转弯。</li>
+  </ul>
+
+  <h3>2.3 补齐三大非临床领域透镜的可执行 Handler</h3>
+  <p>
+    打破当前 <code>scripts/lenses/registry.mjs</code> 只有 <code>CLINICAL_HANDLERS</code> 的单科偏科局面，把另外三个领域的 <code>rule_pack: []</code> 实质化：
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>领域透镜</th>
+        <th>新增可信 Handler（<code>scripts/lenses/handlers/</code>）</th>
+        <th>确定性核验内容（非字符串长度检查）</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>macro_accounting</code></td>
+        <td><code>macro.identity_closure</code><br><code>macro.stock_flow_guard</code></td>
+        <td>重算分渠道加总与总额残差（调用 <code>TOOL-0003 impliedGap</code>），校验存量（时点值）与流量（时期累计值）未在同一比率分子分母中无时间窗混除。</td>
+      </tr>
+      <tr>
+        <td><code>mechanistic_system</code></td>
+        <td><code>system.ablation_delta</code><br><code>system.budget_fairness</code></td>
+        <td>强制核对干预组与消融基线（<code>do(X)=off</code>）的受控不变量（如在压缩实验中核对字符预算是否扣除了模板固定开销，防止不公平对比）。</td>
+      </tr>
+      <tr>
+        <td><code>idiographic_case</code></td>
+        <td><code>case.barnum_permutation</code></td>
+        <td>反巴纳姆置换检验：要求每个假说附带“反事实人物画像”阴性对照，证明该机制预测不会对任意通用人群画像同样成立。</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="s3">
+  <h2><span class="num amber">03</span>第三阶段（信息搜索升级）：零泄漏先验功效（MDE）与香农熵增益</h2>
+  <p class="sub">把搜索从“拍脑袋给浮点数乘积”升级为真正的最优实验设计（Optimal Experimental Design）</p>
+
+  <h3>3.1 废除主观 <code>JumpScore</code>，改用「香农判别熵 × 先验功效可解度」</h3>
+  <p>
+    现行公式 $\text{JumpScore} = V_{\text{voi}} \cdot S_{\text{leverage}} \cdot P_{\text{prior}} \cdot (F_{\text{recon}}/C_{\text{compute}})$ 有两大缺陷：① 因子由同一个 LLM 主观赋分；② 将 $P_{\text{prior}}$ 作为单调增函数，违背“确定性事件信息增益为零”的信息论公理。v7.0 将其替换为<strong>完全由候选假说草稿分歧度与表头元数据客观算出的期望信息增益率（Expected Information Gain Rate, EIGR）</strong>：
+  </p>
+
+  <div class="formula">
+// 1. 认知分歧熵 H_split(q)：候选问题 q 在草稿池 D 上的预测符号分布 (p_+, p_-, p_0) 的归一化香农熵
+H_split(q) = - Σ_{s ∈ {+,-,0}} p_s · log_3(p_s)          ∈ [0, 1]   // 全票一致时 H_split = 0（无需浪费算力测共识！）
+
+// 2. 零泄漏先验统计功效 Power_prior(q)：仅由 recon 表头样本量 (n_1, n_2) 与领域标准差先验 σ_prior 计算
+SE_prior   = σ_prior · sqrt(1/n_1 + 1/n_2)
+MDE_80     = (z_{1-α/2} + z_{0.80}) · SE_prior ≈ 2.80 · SE_prior
+Power_gate = 1 / (1 + exp( (MDE_80 - |θ_target|) / (0.25 · |θ_target|) ))   ∈ (0, 1)  // MDE &gt;&gt; 目标阈值时急剧衰减趋 0
+
+// 3. 结构杠杆度 Leverage(q)：该问题覆盖的 open 裂缝数与高价值未探格数（由图结构直接计数，禁手填！）
+Leverage(q) = 1 + 0.5 · |linked_open_cracks(q)| + 0.3 · |high_value_cells(q)|
+
+// 4. 新一代客观跳跃分（EIGR）
+EIGR(q) = ( H_split(q) · Power_gate(q) · Leverage(q) · I(F_recon == 1) ) / C_compute
+  </div>
+
+  <div class="callout warn">
+    <strong>回测检验（以 <code>P2-sleep-cardiac-1</code> 实测验证新公式威力）</strong>：在 P2 的 NCT01261390 影像子集中，$n_1=16, n_2=17$，LV mass 标准差经验先验 $\sigma \approx 16\text{ g/m}^2$，零结局表头下即可算出 $\text{SE}_{\text{prior}} \approx 5.57$，$\text{MDE}_{80} \approx 15.6\text{ g/m}^2$。面对假说预设的目标效应 $|\theta_{\text{target}}| = 2\text{ g/m}^2$，<code>Power_gate</code> 直接跌至 <strong>$\approx 0.0001$</strong>！新搜索引擎会在开牌前自动将该对比判为 <code>pruned_underpowered_wall</code>，引导团队直接去搜更大样本的 CMR 试验（如 CRESCENT，$n=36/49$，配对 SD 更小），彻底避免白打一仗。
+  </div>
+
+  <h3>3.2 <code>recon</code> v3 零泄漏先验功效探针设计</h3>
+  <p>
+    在不触碰任何结局均值/组间差（严守铁律 14 零底牌泄漏）的前提下，允许 <code>sources/recon/*-recon.json</code> 提取并记录两个纯规模元数据：
+  </p>
+  <ol>
+    <li><strong>逐结局分析集分母 <code>denom_by_outcome</code></strong>：区分随机化总人数（如 $N=169$）与特定影像子集实际分析人数（如 $n=16/17$），堵住“看总样本量以为够大、开牌才发现子集极小”的盲点；</li>
+    <li><strong>文献/教科书基线变异先验 <code>prior_sd_reference</code></strong>：引用早于该试验的独立方法学文献标准差（绑定 <code>sources/</code> 来源），由编译器自动算出每个候选 Regime 的 <code>mde_80</code> 并写入锁前报告。</li>
+  </ol>
+
+  <h3>3.3 构造空间 <code>SP-*</code> 的动态表征演化算子（Adaptive Space Evolution）</h3>
+  <p>
+    解除构造空间一旦建表就固定死坐标轴的限制，在 <code>schemas/construction_space.schema.json</code>（升至 v2）中增加受控的 <code>evolution_log[]</code>，支持两类合法的拓扑重构算子：
+  </p>
+  <ul>
+    <li><strong><code>cell_refine</code>（自适应网格加密）</strong>：当某一格（如 <code>C01</code>）同时存在支持与反例证据（变成 <code>contested_crack</code>）时，允许沿新发现的调节变量（如“随访时长 &lt;3月 vs ≥12月”或“基线严重度分层”）将该格分裂为子格 <code>C01a / C01b</code>。</li>
+    <li><strong><code>axis_rotate</code>（潜变量坐标重构）</strong>：当多格共同呈现跨轴共变（提示原坐标轴非正交、存在共同混杂因子）时，允许在战役间结算时废止旧冗余轴、提取真正正交的生成机制轴，并强制保留旧格到新格的双射/满射映射表以防高价值问题蒸发。</li>
+  </ul>
+</section>
+<section id="s4">
+  <h2><span class="num blue">04</span>第四阶段（梯度与收敛动力学）：让假说流形具备抗噪下降方向</h2>
+  <p class="sub">解决“开牌后全灭导致梯度消失”与“靠切碎边界无限打补丁导致过拟合”两大收敛难题</p>
+
+  <h3>4.1 锁前正交化：从「存在一对互斥」升级为「高功效格最大最小判别距离（Maximin）」</h3>
+  <p>
+    现行 <code>judge.mjs:1022–1038</code> 只要全矩阵存在<strong>任意一对</strong>假说在某个可达格符号不同即放行，容易放过“4 个近亲假说 + 1 个稻草人零假说”的低效组合。v7.0 在锁前引入<strong>功效加权汉明距离矩阵</strong>：
+  </p>
+
+  <div class="formula">
+// 设 R_reach 为可达对比集合，w_r = Power_gate(r) ∈ [0, 1] 为第 r 格的先验功效权重
+// 定义符号距离 δ(a, b)：若 (+ vs -) 取 1.0；若 (± vs 0) 取 0.7；相同取 0
+D_power(H_i, H_j) = Σ_{r ∈ R_reach} w_r · δ( pred(H_i, r), pred(H_j, r) )
+
+// 收敛效率闸门（Maximin Orthogonality Gate）：
+min_{i ≠ j} D_power(H_i, H_j) &gt;= 0.70
+  </div>
+  <p>
+    <strong>几何意义</strong>：任何两个进入正式战役消耗算力的竞争假说，都<strong>至少拥有一个高功效（$w_r \ge 0.7$）的分水岭实验能把它们分开</strong>。若两假说在当前可达高功效格上预测几乎重合（$D_{\text{power}} &lt; 0.70$），编译器拒绝冻结并提示合并为同一等价类，从而保证每轮开牌都能以接近二分查找 $\mathcal{O}(\log K)$ 的速率压缩假说空间。
+  </p>
+
+  <h3>4.2 开牌梯度提取：用「精度加权残差张量」取代二值断头台</h3>
+  <p>
+    开牌后，<code>inferences/IN-*.json</code>（升至 v2）不再只输出文字总结，而是由工具自动计算<strong>假说 × 对比的标准化残差与对数贝叶斯因子矩阵</strong>，为下一轮机制修正提供精确的一阶方向导数：
+  </p>
+
+  <pre><code>// 对每个对比 r（观测效应 θ_hat_r，标准误 SE_r）与假说 H_i 的定量预测中心 μ_{i,r}（及先验尺度 τ_{i,r}）：
+// 1) 费雪信息权重（信噪比门控）：
+info_weight(r) = 1 / (1 + (SE_r / |θ_target_r|)^2)          // SE 远大于目标阈值时权重自动趋向 0！
+
+// 2) 方向标准化残差（Signed Surprise z-score）：
+z_residual(i, r) = (θ_hat_r - μ_{i,r}) / sqrt(SE_r^2 + τ_{i,r}^2)
+
+// 3) 对数似然支持度（近似唤醒先验/后验更新）：
+log_BF(H_i vs H_0; r) = 0.5 * log(SE_r^2 / (SE_r^2 + τ_{i,r}^2))
+                      + 0.5 * ( (θ_hat_r / SE_r)^2 - ((θ_hat_r - μ_{i,r})^2 / (SE_r^2 + τ_{i,r}^2)) )</code></pre>
+
+  <div class="callout violet">
+    <strong>抗噪进化硬约束（Anti-Noise Fitting Rule）</strong>：当 Abducer 提交携带 <code>supersedes: "H-parent"</code> 的二代假说时，其声明的触发反常 <code>resolved_anomaly_refs</code> 必须指向满足 <strong><code>|z_residual| &gt;= 1.96</code> 且 <code>info_weight &gt;= 0.5</code></strong> 的高信噪比反常格（例如 P2 中的 R9 开放标签 CRP 反向升高），<strong>严禁针对 <code>inconclusive_underpowered</code> 的欠功效格子修改机制或切分边界</strong>。这从数学根源上阻止了 LLM 对小样本随机涨落做过度解读。
+  </div>
+
+  <h3>4.3 跨轮收敛势函数：引入「最小描述长度（MDL / 解释压缩比）」防碎片化</h3>
+  <p>
+    现行拉卡托斯检查（<code>judge.mjs:852–915</code>）只管“有没有 1 条新预言”，管不住“每轮靠 <code>boundary_split</code> 增加一个特设条件，把理论切成十几个 if-else 分支”。v7.0 引入<strong>奥卡姆解释压缩比（Explanatory Compression Score, ECS）</strong>作为跨战役收敛的 Lyapunov 势函数：
+  </p>
+
+  <div class="formula">
+// 分子（经验解释载荷）：该假说在全库累计获得 corroborated 的高信息权重对比之和，跨独立数据集给 1.5x 加成
+EmpiricalGain(H)  = Σ_{r ∈ Corroborated(H)} info_weight(r) · (1 + 0.5 · is_cross_dataset(r))
+
+// 分母（理论描述复杂度）：基础机制自由度 + 调节变量数 + 边界切分块数的惩罚（λ_part = 1.2）
+ModelComplexity(H) = 1.0 + 0.5 · |latent_modulators(H)| + 1.2 · |boundary_partitions(H)|
+
+// 解释压缩比（越高代表用越简洁的生成机制统一了越多异质现象）：
+ECS(H) = EmpiricalGain(H) / ModelComplexity(H)
+  </div>
+
+  <ul>
+    <li><strong>进步性收敛（Progressive Convergence）</strong>：若 $H_{\text{child}}$ 取代 $H_{\text{parent}}$ 后 $\text{ECS}(H_{\text{child}}) &gt; \text{ECS}(H_{\text{parent}})$（例如发现一个底层限速步机制，一举合龙两条旧裂缝而无需切碎边界），系统授予 <code>progressive_synthesis</code> 状态。</li>
+    <li><strong>退化熔断（Degenerating Stall Breaker）</strong>：若同一假说家族连续两代 <code>supersedes</code> 均依赖 <code>boundary_split</code> 且导致 $\text{ECS}$ 单调下降，Judge 自动判为 <code>degenerating_fragmentation</code>，禁止继续沿该家族做局部参数修补，强制回退至构造空间执行 <code>J3_bridge_projection</code> 或 <code>unit_shift</code>（转换分析单元重新立项）。</li>
+  </ul>
+</section>
+
+<section id="s5">
+  <h2><span class="num">05</span>分阶段实施路线图（PR-07A → PR-10B）与不变量验收</h2>
+  <p class="sub">严格延续小步可回滚、纯夹具先行、不篡改任何存量 <code>archives/</code> 历史链字节的工程纪律</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th style="width:12%">阶段 / PR</th>
+        <th style="width:24%">核心交付物与改动文件</th>
+        <th style="width:34%">解决的核心问题</th>
+        <th style="width:30%">确定性验收标准（Must-Pass / Must-Fail）</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><span class="tag p0">PR-07A</span><br><strong>主干止血闭环</strong></td>
+        <td>
+          <code>scripts/init-workspace.mjs</code><br>
+          <code>scripts/judge.mjs</code><br>
+          <code>scripts/historian.mjs</code><br>
+          <code>tests/studies/run.mjs</code>
+        </td>
+        <td>
+          保留自举 v2 <code>entries</code>；修正 v3 护照 <code>&gt;=2</code> 三道漏门；封堵通用 <code>append</code> 伪造冻结事件。
+        </td>
+        <td>
+          • 新增 <code>E2E-FULL-V641</code> 全链路正向闭环 PASS；<br>
+          • 3 条 v3 护照篡改负测 + 1 条伪造 freeze 负测全部 caught；<br>
+          • 存量 <code>P0-P1</code> 与 <code>P2</code> 归档只读校验结果零变化。
+        </td>
+      </tr>
+      <tr>
+        <td><span class="tag p0">PR-07B</span><br><strong>四态判别与二级火箭</strong></td>
+        <td>
+          <code>schemas/kill.schema.json</code><br>
+          <code>scripts/studies.mjs</code>（新增 <code>promote</code> 与探索设计哈希守护）
+        </td>
+        <td>
+          将 <code>inconclusive_underpowered</code> 从 <code>refuted</code> 剥离；固化 Exploration → Campaign 升格与已暴底牌隔离。
+        </td>
+        <td>
+          • 模拟 $n=16$ 宽 CI 用例自动归类为 <code>inconclusive</code> 且不虚增击杀率；<br>
+          • Exploration <code>DESIGN.md</code> 改动 1 字节即被 <code>studies verify</code> 捕获。
+        </td>
+      </tr>
+      <tr>
+        <td><span class="tag p1">PR-08</span><br><strong>单源契约编译器与透镜补全</strong></td>
+        <td>
+          <code>scripts/campaign/compile-contract.mjs</code><br>
+          <code>scripts/contracts/units.mjs</code><br>
+          <code>scripts/lenses/handlers/{macro,system,case}.mjs</code>
+        </td>
+        <td>
+          消除 <code>H ↔ DM</code> 手写双份镜像；静态拦截单位错配与绝对值/变化量错配；补齐三大非临床透镜实质校验。
+        </td>
+        <td>
+          • 单一 spec 编译产物 100% 通过 PF 与冻结检查；<br>
+          • 注入 <code>mg/dL</code> vs <code>mg/L</code> 或 <code>post_level</code> 错配在编译期必红；<br>
+          • 四大领域透镜各具 ≥2 条实质计算负测。
+        </td>
+      </tr>
+      <tr>
+        <td><span class="tag p1">PR-09</span><br><strong>MDE 功效与熵增益搜索</strong></td>
+        <td>
+          <code>schemas/recon_snapshot.schema.json</code><br>
+          <code>schemas/jump_portfolio.schema.json</code><br>
+          <code>schemas/construction_space.schema.json</code>
+        </td>
+        <td>
+          Recon 阶段零泄漏计算 <code>MDE_80</code>；用客观分歧熵 <code>EIGR</code> 替代主观 <code>JumpScore</code>；支持构造空间网格细分与轴旋转。
+        </td>
+        <td>
+          • P2 历史表头回放测试自动识别 $n=16$ 子集 <code>Power_gate &lt; 0.05</code> 并阻断选为主攻；<br>
+          • 全票共识问题（$H_{\text{split}}=0$）自动得 0 分不耗算力。
+        </td>
+      </tr>
+      <tr>
+        <td><span class="tag p2">PR-10</span><br><strong>残差梯度与 MDL 势函数</strong></td>
+        <td>
+          <code>schemas/inference.schema.json</code><br>
+          <code>scripts/rules/convergence.mjs</code><br>
+          <code>policies/full-v70.json</code>
+        </td>
+        <td>
+          锁前强制 Maximin 两两可分；开牌输出精度加权残差与 $\log\text{BF}$；跨轮用 <code>ECS</code> 压缩比熔断碎片化补丁。
+        </td>
+        <td>
+          • 同构假说对（$D_{\text{power}} &lt; 0.7$）锁前必拒；<br>
+          • 针对低功效噪声格提交 <code>supersedes</code> 必拒；<br>
+          • 连续两代切碎边界降压缩比自动触发退化熔断。
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout">
+    <strong>最终架构愿景</strong>：当 PR-07 至 PR-10 依次合入并激活 <code>policies/full-v70.json</code> 后，DrWHO 的确定性内核将同时具备<strong>「向后看的密码学级诚实账本」</strong>与<strong>「向前看的信息论级寻优罗盘」</strong>——在探索期轻装敏捷，在探路期精准避开低功效死墙，在冻结期自动编译零歧义正交矩阵，在演化期顺着高信噪比残差收敛向简洁深刻的科学解释。
+  </div>
+</section>
+
+</main>
+
+<footer>
+  DrWHO EpistemeLab v7.0 Blueprint · Generated on DeepSeek Harness · Pure Deterministic Engineering &amp; Computational Epistemology
+</footer>
+
+</body>
+</html>

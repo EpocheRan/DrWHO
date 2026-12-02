@@ -12,9 +12,18 @@
   ],
   "scout_policy": {
     "min_libraries": 2,
-    "required_libraries": ["stats.gov.cn", "official_ministry_release"],
+    "required_libraries": [
+      "stats.gov.cn",
+      "official_ministry_release"
+    ],
     "library_aliases": {
-      "official_ministry_release": ["mof.gov.cn", "pbc.gov.cn", "moe.gov.cn", "gov.cn", "nbs.gov.cn"]
+      "official_ministry_release": [
+        "mof.gov.cn",
+        "pbc.gov.cn",
+        "moe.gov.cn",
+        "gov.cn",
+        "nbs.gov.cn"
+      ]
     },
     "require_snowballing": false
   },
@@ -28,5 +37,18 @@
     "stock_flow_closure",
     "counterfactual_baseline"
   ],
-  "rule_pack": []
+  "rule_pack": [
+    {
+      "id": "macro.identity_closure",
+      "version": 1,
+      "params": {
+        "residual_tolerance": 0.000001
+      }
+    },
+    {
+      "id": "macro.stock_flow_guard",
+      "version": 1,
+      "params": {}
+    }
+  ]
 }

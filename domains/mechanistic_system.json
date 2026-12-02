@@ -12,9 +12,17 @@
   ],
   "scout_policy": {
     "min_libraries": 1,
-    "required_libraries": ["primary_telemetry_or_benchmark"],
+    "required_libraries": [
+      "primary_telemetry_or_benchmark"
+    ],
     "library_aliases": {
-      "primary_telemetry_or_benchmark": ["benchmark_harness", "primary_telemetry", "arxiv", "ieee", "primary_repo"]
+      "primary_telemetry_or_benchmark": [
+        "benchmark_harness",
+        "primary_telemetry",
+        "arxiv",
+        "ieee",
+        "primary_repo"
+      ]
     },
     "require_snowballing": false
   },
@@ -22,6 +30,24 @@
     "mode": "intervention_curve",
     "require_ablation_baseline": true
   },
-  "required_kill_checks": ["ablation_and_control", "regime_invariance"],
-  "rule_pack": []
+  "required_kill_checks": [
+    "ablation_and_control",
+    "regime_invariance"
+  ],
+  "rule_pack": [
+    {
+      "id": "system.ablation_delta",
+      "version": 1,
+      "params": {
+        "min_relative_ablation": 0
+      }
+    },
+    {
+      "id": "system.budget_fairness",
+      "version": 1,
+      "params": {
+        "tolerance": 0.000001
+      }
+    }
+  ]
 }

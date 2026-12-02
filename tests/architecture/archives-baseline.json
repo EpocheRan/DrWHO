@@ -1,0 +1,8 @@
+{
+  "schema": "drwho.archives_baseline.v1",
+  "purpose": "V7A-10: archive read-only regression baseline captured 2026-12-02 on the v6.4.1 baseline (see plans/v7-epistemic-convergence-implementation.md §4.1.6).",
+  "archives": {
+    "archives/P0-P1-legacy": { "status": "pass", "errors": 0, "warnings": 7 },
+    "archives/P2-sleep-cardiac-1/final": { "status": "pass", "errors": 0, "warnings": 0 }
+  }
+}

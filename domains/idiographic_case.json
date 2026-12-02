@@ -12,9 +12,14 @@
   ],
   "scout_policy": {
     "min_libraries": 1,
-    "required_libraries": ["structured_intake_and_behavior_log"],
+    "required_libraries": [
+      "structured_intake_and_behavior_log"
+    ],
     "library_aliases": {
-      "structured_intake_and_behavior_log": ["first_person_intake_archive", "external_market_or_behavioral_log"]
+      "structured_intake_and_behavior_log": [
+        "first_person_intake_archive",
+        "external_market_or_behavioral_log"
+      ]
     },
     "require_snowballing": false
   },
@@ -23,6 +28,25 @@
     "min_specificity_anchors": 3,
     "self_report_max_status": "hypothesis"
   },
-  "required_kill_checks": ["barnum_substitutability", "retrospective_storytelling"],
-  "rule_pack": []
+  "required_kill_checks": [
+    "barnum_substitutability",
+    "retrospective_storytelling"
+  ],
+  "rule_pack": [
+    {
+      "id": "case.barnum_permutation",
+      "version": 1,
+      "params": {
+        "min_permutations": 999,
+        "alpha": 0.05
+      }
+    },
+    {
+      "id": "case.anti_barnum_profile",
+      "version": 1,
+      "params": {
+        "min_anchors": 3
+      }
+    }
+  ]
 }

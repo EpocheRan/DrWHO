@@ -86,7 +86,10 @@
           "dataset_id": { "type": "string" },
           "exposed_arm": { "type": "string" },
           "comparator_arm": { "type": "string" },
-          "metric_kind": { "type": "string", "enum": ["binary_event_rate", "continuous_mean_change", "time_curve_auc"] },
+          "metric_kind": { "type": "string", "enum": ["binary_event_rate", "continuous_mean", "continuous_mean_change", "continuous_mean_change_paired", "time_curve_auc"] },
+          "estimand_kind": { "type": "string" },
+          "endpoint_header": { "type": "string" },
+          "unit": { "type": "string" },
           "description": { "type": "string", "minLength": 4 },
           "reachability": { "type": "string", "enum": ["exists_now", "collectable_in_campaign", "future_dated", "impossible"] }
         }
@@ -116,6 +119,8 @@
     "prediction_semantics": { "type": "string" },
     "funnel_note": { "type": "string" },
     "convergence_note": { "type": "string" },
+    "compiled_from": { "type": "object" },
+    "compiler_version": { "type": "integer", "minimum": 1 },
     "matrix_hash": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" }
   },
   "allOf": [
@@ -129,6 +134,16 @@
         "required": ["datasets_grouping"],
         "properties": {
           "rows": { "items": { "required": ["hypothesis_id", "predictions", "cell_orders"] } }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "schema_version": { "const": 4 } }, "required": ["schema_version"] },
+      "then": {
+        "required": ["datasets_grouping", "compiled_from"],
+        "properties": {
+          "rows": { "items": { "required": ["hypothesis_id", "predictions", "cell_orders"] } },
+          "regimes": { "items": { "required": ["regime_id", "endpoint_header", "unit"] } }
         }
       }
     }

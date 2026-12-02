@@ -19,13 +19,13 @@
     },
     {
       "file": "commitment.schema.json",
-      "bytes_sha256": "sha256:45a0a8feb94fe91f1482df916758c22c6a3e206bb72c7840dc1a244af62ce357",
-      "size": 2570
+      "bytes_sha256": "sha256:76747483ac2adcfb6ba10b99413a129da2178783a536fa1b1d51f7bfe4497d51",
+      "size": 2694
     },
     {
       "file": "construction_space.schema.json",
-      "bytes_sha256": "sha256:00fe9255660f13c5d2c2be79904921704e36299993cf9ea61a3474f1459b0e19",
-      "size": 1925
+      "bytes_sha256": "sha256:fb29dddbc87ab190a3ed0e6204490c5fa4c41e2aa51b6b8aee9eb5d1291d6864",
+      "size": 2057
     },
     {
       "file": "crack.schema.json",
@@ -39,8 +39,8 @@
     },
     {
       "file": "discrimination_matrix.schema.json",
-      "bytes_sha256": "sha256:e0971ff34d9c9e2b5b8e68533f8ee56f4f220ea4e7e3311cf683d7e6e49370ff",
-      "size": 5497
+      "bytes_sha256": "sha256:30ce23941cfb83b6622dd17f4d02c94a72bc745eeb620d2b950b0cd77eb27676",
+      "size": 6211
     },
     {
       "file": "domain_lens.schema.json",
@@ -49,33 +49,38 @@
     },
     {
       "file": "evidence_passport.schema.json",
-      "bytes_sha256": "sha256:81ad54f9909d082e17b8a9f1730b00b0661c695274d7c1f865f4694d6f2628d9",
-      "size": 4504
+      "bytes_sha256": "sha256:224c8b34345c1f7329444a47e6a0255073040493d3213b69b421784a22c858e6",
+      "size": 4755
     },
     {
       "file": "freeze_ticket.schema.json",
-      "bytes_sha256": "sha256:68c914a98580c87a0e5ce9e54f3b4f1f3cdc9a244aea8d83e8a92f8ef8066aa8",
-      "size": 2950
+      "bytes_sha256": "sha256:95d3fbe0745551589ae547524b7d3747fd775aa73605f0e7065101a63eda6901",
+      "size": 3261
     },
     {
       "file": "hypothesis.schema.json",
-      "bytes_sha256": "sha256:53980b45284e29a89b65c139b72846097005cf8f06632a2b7061ca1c7c5f1f3e",
-      "size": 5933
+      "bytes_sha256": "sha256:fea57ab52948c91bcb8dd5d1ad9e4198ca5b505d1c4b76599486734a9c0be060",
+      "size": 6825
+    },
+    {
+      "file": "hypothesis_spec.schema.json",
+      "bytes_sha256": "sha256:79091a88390d3ef4ad53b4087563d85b947984d7264856d4ecea3f6691816403",
+      "size": 7298
     },
     {
       "file": "inference.schema.json",
-      "bytes_sha256": "sha256:263b11ab06943cfca4e8b722b40ccb54398f542647f699a5318c531bd0efac51",
-      "size": 797
+      "bytes_sha256": "sha256:e56385c4085486fce720683c975f51814c4fc38327640df4dfe4cbcaeef5c1de",
+      "size": 1548
     },
     {
       "file": "jump_portfolio.schema.json",
-      "bytes_sha256": "sha256:a8c1e1021a4d79147e98b2d0f0c61b0a8b3aeb3e3179db9d7698c2a5ba8efd78",
-      "size": 2738
+      "bytes_sha256": "sha256:913e2e5162fde322352e61bb9a30aa76867fc1cf605162bf32671de3c029fe46",
+      "size": 4077
     },
     {
       "file": "kill.schema.json",
-      "bytes_sha256": "sha256:626aa0ee4a3e829d3b4c57eb83bd6f579da83a93ce2e5849d5d7459867ade648",
-      "size": 2771
+      "bytes_sha256": "sha256:a82cdb20c82bcf356895ecd3f9a3ed44b2e8256475a49afe0152c790746a2e00",
+      "size": 5513
     },
     {
       "file": "prediction.schema.json",
@@ -89,8 +94,8 @@
     },
     {
       "file": "recon_snapshot.schema.json",
-      "bytes_sha256": "sha256:2941427f62fc7fdb6088c7dc41ab5b1750bdbb0d3e3204a76a55c8b978ddb17b",
-      "size": 2782
+      "bytes_sha256": "sha256:3f4282cb84714f92aee699e4c75bec296df83fdbd43eba74561df0bc61bd2f8f",
+      "size": 4921
     },
     {
       "file": "review.schema.json",

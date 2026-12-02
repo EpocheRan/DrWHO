@@ -1,8 +1,16 @@
 #!/usr/bin/env node
 /** Trusted lens handler registry. Only engine-shipped handlers can be selected. */
 import { CLINICAL_HANDLERS } from './handlers/clinical.mjs';
+import { MACRO_HANDLERS } from './handlers/macro.mjs';
+import { SYSTEM_HANDLERS } from './handlers/system.mjs';
+import { CASE_HANDLERS } from './handlers/case.mjs';
 
-export const HANDLERS = new Map(Object.entries(CLINICAL_HANDLERS));
+export const HANDLERS = new Map(Object.entries({
+  ...CLINICAL_HANDLERS,
+  ...MACRO_HANDLERS,
+  ...SYSTEM_HANDLERS,
+  ...CASE_HANDLERS,
+}));
 
 export function validateLensRulePack(lens, where, errors) {
   const pack = Array.isArray(lens.rule_pack) ? lens.rule_pack : [];

@@ -39,6 +39,32 @@ function judge(ws) {
   return { proc, report, all: report ? [...report.errors, ...report.warnings].join('\n') : `${proc.stdout}${proc.stderr}` };
 }
 
+function hashTree(dir) {
+  const files = [];
+  const walk = (d) => {
+    for (const entry of fs.readdirSync(d, { withFileTypes: true })) {
+      const full = path.join(d, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (entry.isFile()) files.push(full);
+    }
+  };
+  walk(dir);
+  files.sort();
+  return crypto.createHash('sha256').update(files.map((f) => {
+    const rel = path.relative(dir, f).split(path.sep).join('/');
+    return `${rel}\0${crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex')}`;
+  }).join('\n')).digest('hex');
+}
+function judgeExternal(dir) {
+  const tmpReport = path.join(tmp, `archive-report-${crypto.createHash('sha256').update(dir).digest('hex').slice(0, 8)}.json`);
+  const proc = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'judge.mjs'), '--root', dir, '--report', tmpReport], {
+    cwd: ROOT, encoding: 'utf8', timeout: 180000,
+  });
+  let report = null;
+  try { report = readJson(tmpReport); } catch { /* keep null */ }
+  return { proc, report };
+}
+
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'drwho-arch-'));
 try {
   const base = createFixtureBase(ROOT, path.join(tmp, 'base'));
@@ -392,6 +418,31 @@ try {
     assert(currentReport, 'original report disappeared');
     return 'semantic replay matched';
   });
+
+  if (process.env.ARCH_ARCHIVES === '1') {
+    check('V7A-10 archive warnings parity and read-only bytes', () => {
+      const lib = process.env.DRWHO_STUDIES_DIR || path.resolve(ROOT, '..', 'DrWho-studies');
+      const baselinePath = path.join(ROOT, 'tests', 'architecture', 'archives-baseline.json');
+      const baseline = fs.existsSync(baselinePath) ? readJson(baselinePath) : null;
+      const out = {};
+      for (const rel of ['archives/P0-P1-legacy', 'archives/P2-sleep-cardiac-1/final']) {
+        const dir = path.join(lib, rel);
+        if (!fs.existsSync(dir)) return 'skipped (library absent)';
+        const before = hashTree(dir);
+        const { proc, report } = judgeExternal(dir);
+        const after = hashTree(dir);
+        assert(proc.status === 0 && report && report.status === 'pass', `${rel} is no longer PASS: ${(report?.errors || []).slice(0, 3).join(' | ')}`);
+        assert(before === after, `${rel} bytes changed during audit`);
+        out[rel] = { status: report.status, errors: (report.errors || []).length, warnings: (report.warnings || []).length };
+      }
+      if (baseline) {
+        for (const [rel, want] of Object.entries(baseline.archives || {})) {
+          assert(JSON.stringify(out[rel]) === JSON.stringify(want), `${rel} baseline drift: got ${JSON.stringify(out[rel])} want ${JSON.stringify(want)}`);
+        }
+      }
+      return Object.keys(out).length + ' archive(s) unchanged';
+    });
+  }
 
   if (process.env.ARCH_DIST === '1') {
     check('ARCH-T23 actual portable dist is current', () => {

@@ -26,6 +26,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
+import { sePrior, mde80, powerAtTarget, powerBinary } from './power/mde.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -342,6 +343,208 @@ function copyInherited(target, source, force) {
   }
   return copied;
 }
+function designRecordFor(study, row) {
+  if (study && study.design && typeof study.design === 'object' && study.design.sha256) {
+    return { record: study.design, legacy: false };
+  }
+  const legacy = readJsonSafe(path.join(row.path, 'results', 'design-hash.json'));
+  if (legacy && legacy.sha256) {
+    return { record: { path: legacy.design || 'DESIGN.md', sha256: legacy.sha256, bytes: legacy.bytes }, legacy: true };
+  }
+  return { record: null, legacy: false };
+}
+
+function verifyExploration(row) {
+  const errors = [];
+  const warnings = [];
+  const study = readJsonSafe(path.join(row.path, 'study.json'));
+  if (!study) {
+    return { ok: false, errors: ['study.json missing or invalid'], warnings };
+  }
+  const dr = designRecordFor(study, row);
+  if (!dr.record) {
+    errors.push('design_hash_missing — run `studies design lock <id>`');
+  } else {
+    const designRel = dr.record.path || 'DESIGN.md';
+    const designFile = path.join(row.path, designRel);
+    if (!fs.existsSync(designFile)) {
+      errors.push(`DESIGN.md missing at ${designRel}`);
+    } else {
+      const bytes = fs.readFileSync(designFile);
+      const sha = sha256Bytes(bytes);
+      if (sha !== dr.record.sha256) errors.push(`design_byte_drift: sha256 ${sha} != recorded ${dr.record.sha256}`);
+      if (typeof dr.record.bytes === 'number' && bytes.length !== dr.record.bytes) {
+        errors.push(`design_byte_drift: bytes ${bytes.length} != recorded ${dr.record.bytes}`);
+      }
+      if (dr.legacy) warnings.push('legacy_design_hash — run `studies design lock <id>` to adopt study.json v2');
+      if (Array.isArray(study.design_history) && study.design_history.some((h) => h && h.rebased_at)) {
+        warnings.push('design_rebaselined — history contains an explicit rebaseline record');
+      }
+    }
+  }
+  for (const file of walkFiles(path.join(row.path, 'evidence')).filter((p) => /^CL-[0-9]{4}\.json$/.test(path.basename(p)))) {
+    const doc = readJsonSafe(file);
+    if (doc && doc.status === 'verified') errors.push(`exploration_claimed_verified: ${path.relative(row.path, file)}`);
+  }
+  if (fs.existsSync(path.join(row.path, 'judge', 'freeze-tickets'))) errors.push('exploration_must_not_freeze — promote to a campaign first');
+  return { ok: errors.length === 0, errors, warnings };
+}
+
+function designLock() {
+  const id = positions[2];
+  if (!id) throw new Error('usage: node scripts/studies.mjs design lock <exp-id> [--force --reason <text>] [--library <dir>]');
+  const rows = discover();
+  const row = findRow(rows, id);
+  if (!row) throw new Error(`study not found: ${id}`);
+  if (row.kind !== 'exploration') throw new Error('design lock is only valid for explorations');
+  const study = readJsonSafe(path.join(row.path, 'study.json')) || { schema: 'drwho.study.v2', study_id: id };
+  const designFile = path.join(row.path, 'DESIGN.md');
+  if (!fs.existsSync(designFile)) throw new Error(`DESIGN.md missing: ${path.relative(LIB, designFile)}`);
+  const bytes = fs.readFileSync(designFile);
+  const sha = sha256Bytes(bytes);
+  const force = args.includes('--force');
+  const reason = valueOf('--reason', 'explicit rebaseline');
+  const existing = study.design;
+  study.design_history = Array.isArray(study.design_history) ? study.design_history : [];
+  if (existing && existing.sha256 && existing.sha256 !== sha) {
+    if (!force) throw new Error(`design_hash_conflict: current ${sha} != recorded ${existing.sha256} (use --force --reason to rebaseline)`);
+    study.design_history.push({ ...existing, detected_at: new Date().toISOString(), rebased_at: new Date().toISOString(), reason });
+    console.log(`design rebaselined: ${existing.sha256} -> ${sha} (history kept)`);
+  }
+  study.schema = 'drwho.study.v2';
+  study.design = { path: 'DESIGN.md', sha256: sha, bytes: bytes.length, recorded_at: new Date().toISOString(), recorded_before_outcomes: true };
+  study.design_history = study.design_history;
+  study.outcome_inspected = Array.isArray(study.outcome_inspected) ? study.outcome_inspected : [];
+  study.exploratory_finding = true;
+  writeJson(path.join(row.path, 'study.json'), study);
+  console.log(`design locked: ${row.display_id} ${sha} (${bytes.length} bytes)`);
+}
+
+function regimePower(regime) {
+  const p = regime.power_inputs || regime;
+  const metric = regime.metric_kind || 'continuous_mean';
+  const input = {
+    metric_kind: metric,
+    n1: p.n1,
+    n2: p.n2,
+    sigma_prior: p.sigma_prior,
+    p0: p.p0,
+  };
+  const se = sePrior(input);
+  const mde = mde80(input);
+  const theta = Math.abs(regime.theta_target || p.theta_target || 0);
+  if (!(theta > 0)) throw new Error(`promotion_power_inputs_missing: regime ${regime.regime_id} theta_target`);
+  const power = metric === 'binary_event_rate'
+    ? powerBinary({ p0: p.p0, theta_target: theta, n1: p.n1, n2: p.n2 })
+    : powerAtTarget({ theta_target: theta, se });
+  return { regime_id: regime.regime_id, se_prior: se, mde80: mde, theta_target: theta, power_at_target: power };
+}
+
+function promoteStudy() {
+  const expId = positions[1];
+  const targetId = valueOf('--to');
+  const specPath = valueOf('--spec');
+  if (!expId || !targetId || !specPath) {
+    throw new Error('usage: node scripts/studies.mjs promote <exp-id> --to <camp-id> --spec <hypothesis_spec.json> [--title <text>]');
+  }
+  const rows = discover();
+  const source = findRow(rows, expId);
+  if (!source) throw new Error(`study not found: ${expId}`);
+  if (source.kind !== 'exploration') throw new Error('promote source must be an exploration');
+  const sourceStudy = readJsonSafe(path.join(source.path, 'study.json'));
+  const sourceVerify = verifyExploration(source);
+  if (!sourceVerify.ok) throw new Error(`source exploration is not promotion-eligible:\n  - ${sourceVerify.errors.join('\n  - ')}`);
+
+  const spec = readJsonSafe(path.resolve(specPath));
+  if (!spec || spec.schema !== 'drwho.hypothesis_spec.v1') throw new Error('spec must be drwho.hypothesis_spec.v1');
+  if (spec.campaign_id !== targetId) throw new Error(`spec campaign_id ${spec.campaign_id} != --to ${targetId}`);
+  const regimes = Array.isArray(spec.regimes) ? spec.regimes : [];
+  const inspected = new Set((Array.isArray(sourceStudy?.outcome_inspected) ? sourceStudy.outcome_inspected : []).map((x) => x.dataset_id));
+  const targetRegimes = regimes.filter((r) => r.reachability === 'exists_now' && r.prior_basis_only !== true);
+  const exposed = targetRegimes.map((r) => r.dataset_id).filter((ds) => inspected.has(ds));
+  if (exposed.length > 0) {
+    throw new Error(`promotion_uses_exposed_outcome: ${exposed.join(', ')} was already inspected in ${source.display_id}; mark it prior_basis_only or choose a hold-out`);
+  }
+  if (regimes.length < 2) throw new Error('spec needs at least 2 regimes');
+  const powers = targetRegimes.map((r) => {
+    try {
+      return regimePower(r);
+    } catch (error) {
+      throw new Error(`promotion_power_inputs_missing: ${r.regime_id} (${error.code || error.message})`);
+    }
+  });
+  const underpowered = powers.filter((p) => p.power_at_target < 0.80);
+  if (underpowered.length > 0) {
+    throw new Error(`promotion_underpowered: ${underpowered.map((p) => `${p.regime_id}=${p.power_at_target.toFixed(3)}`).join(', ')} (< 0.80)`);
+  }
+
+  ensureLibrary();
+  const target = ensureInsideLibrary(path.join(LIB, KINDS.campaign, targetId));
+  if (fs.existsSync(target)) throw new Error(`refused: campaign workspace already exists: ${target}`);
+  const init = runNode(path.join(ROOT, 'scripts', 'init-workspace.mjs'), ['--target', target, '--with-core-tools']);
+  if (init.status !== 0) throw new Error(`init-workspace failed (exit ${init.status}): ${init.stderr || init.stdout}`);
+
+  const boardPath = path.join(target, 'team', 'board.json');
+  const board = readJsonSafe(boardPath);
+  Object.assign(board, {
+    campaign_id: targetId,
+    goal_id: spec.goal_id || `goal-${targetId}`,
+    campaign_policy: spec.campaign_policy || 'full-v641',
+    domain_id: spec.domain_id || sourceStudy?.domain_id || null,
+    requires_scout: false,
+  });
+  writeJson(boardPath, board);
+  const gov = runNode(path.join(ROOT, 'scripts', 'campaign', 'create-governance.mjs'), ['--root', target]);
+  if (gov.status !== 0) throw new Error(`create-governance failed: ${gov.stderr || gov.stdout}`);
+
+  const design = designRecordFor(sourceStudy, source);
+  const specAbs = path.resolve(specPath);
+  const specRel = path.posix.join('hypotheses', 'spec', `${targetId}.json`);
+  fs.mkdirSync(path.join(target, 'hypotheses', 'spec'), { recursive: true });
+  fs.copyFileSync(specAbs, path.join(target, specRel));
+  const study = {
+    schema: 'drwho.study.v2',
+    study_id: targetId,
+    title: valueOf('--title', targetId),
+    kind: 'campaign',
+    preregistered: true,
+    status: 'initialized',
+    created_at: new Date().toISOString(),
+    report: null,
+    design: design.record,
+    promoted_from: {
+      study_id: source.id,
+      rel_path: source.rel_path,
+      design_sha256: design.record ? design.record.sha256 : null,
+      promoted_at: new Date().toISOString(),
+    },
+    prior_basis: (Array.isArray(sourceStudy?.outcome_inspected) ? sourceStudy.outcome_inspected : []).map((x) => ({
+      dataset_id: x.dataset_id, role: 'background_prior_only', inspected_at: x.inspected_at || null,
+    })),
+    outcome_inspected: [],
+  };
+  writeJson(path.join(target, 'study.json'), study);
+  writeJson(path.join(target, 'campaign', 'promotion.json'), {
+    schema: 'drwho.promotion.v1',
+    campaign_id: targetId,
+    source_study: source.id,
+    source_design_sha256: design.record ? design.record.sha256 : null,
+    spec_path: specRel,
+    spec_sha256: sha256Bytes(fs.readFileSync(specAbs)),
+    holdout_contrasts: targetRegimes.map((r) => ({ dataset_id: r.dataset_id, regime_id: r.regime_id })),
+    outcome_exposed_datasets: [...inspected],
+    prior_basis: study.prior_basis,
+    power_report: powers,
+    approved_at: new Date().toISOString(),
+  });
+  copyInherited(target, source, false);
+  writeCatalog();
+  console.log(`promoted ${source.display_id} -> ${targetId}`);
+  console.log(`  holdout regimes: ${targetRegimes.map((r) => r.regime_id).join(', ')}`);
+  console.log(`  min power: ${Math.min(...powers.map((p) => p.power_at_target)).toFixed(3)}`);
+}
+
+
 function initStudy() {
   const id = safeId(positions[1]);
   const kind = valueOf('--kind', 'campaign');
@@ -362,9 +565,10 @@ function initStudy() {
   } else {
     for (const d of ['data', 'scripts', 'results', 'report']) fs.mkdirSync(path.join(target, d), { recursive: true });
     writeJson(path.join(target, 'study.json'), {
-      schema: 'drwho.study.v1', study_id: id, title, kind: 'exploration',
+      schema: 'drwho.study.v2', study_id: id, title, kind: 'exploration',
       preregistered: false, status: 'active', created_at: new Date().toISOString(),
-      report: null,
+      report: null, design: null, design_history: [], outcome_inspected: [], exploratory_finding: true,
+      promoted_to: null,
     });
   }
   const fromId = valueOf('--from');
@@ -381,10 +585,10 @@ function initStudy() {
 }
 function verifyStudy(row) {
   if (row.kind === 'exploration') {
-    const study = readJsonSafe(path.join(row.path, 'study.json'));
-    const reportOk = row.report ? fs.existsSync(path.join(LIB, row.report)) : false;
-    console.log(`exploration ${row.display_id}: study.json=${study ? 'ok' : 'MISSING'} report=${reportOk ? 'ok' : 'none'}`);
-    return { ok: Boolean(study), judge: null, historian: null };
+    const result = verifyExploration(row);
+    console.log(`exploration ${row.display_id}: ${result.ok ? 'ok' : 'FAIL'}${result.errors.length ? ` (${result.errors.length} error(s))` : ''}`);
+    for (const e of result.errors) console.log(`  - ${e}`);
+    return { ok: result.ok, errors: result.errors, judge: null, historian: null };
   }
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'drwho-studies-verify-'));
   const reportPath = path.join(tmp, 'judge-report.json');
@@ -456,13 +660,17 @@ try {
     const result = verifyStudy(row);
     process.exit(result.ok ? 0 : 1);
   } else if (command === 'archive') archiveStudy();
+  else if (command === 'design') {
+    if (positions[1] !== 'lock') throw new Error('usage: node scripts/studies.mjs design lock <exp-id> [--force --reason <text>]');
+    designLock();
+  } else if (command === 'promote') promoteStudy();
   else if (command === 'dashboard') dashboard();
   else if (command === 'catalog') {
     ensureLibrary();
     const catalog = writeCatalog();
     console.log(JSON.stringify(catalog.counts));
   } else {
-    console.error('usage: node scripts/studies.mjs <init|list|verify|archive|dashboard|catalog> ...');
+    console.error('usage: node scripts/studies.mjs <init|list|verify|archive|design lock|promote|dashboard|catalog> ...');
     process.exit(2);
   }
 } catch (error) {

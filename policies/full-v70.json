@@ -1,0 +1,36 @@
+{
+  "schema": "drwho.campaign_policy.v1",
+  "policy_id": "full-v70",
+  "version": "7.0.0",
+  "enabled": true,
+  "description": "Full v7.0 policy: single-source contract compiler, MDE power mask, maximin orthogonality, precision-weighted residual tensor, heuristic ECS (PR-10C activation).",
+  "independence_required": true,
+  "allow_settlement": true,
+  "legacy": false,
+  "assurance_level": "local_sequence_only",
+  "accepted_versions": {
+    "evidence_passport": [3],
+    "hypothesis": [4],
+    "kill": [6],
+    "commitment": [2],
+    "discrimination_matrix": [4],
+    "recon_snapshot": [3],
+    "construction_space": [2],
+    "jump_portfolio": [2],
+    "inference": [2]
+  },
+  "gates": [
+    "core.integrity", "campaign.structure", "campaign.independence", "campaign.temporal",
+    "campaign.explicit-order", "campaign.full-modal", "campaign.tool-admission",
+    "campaign.power-mask", "campaign.maximin", "campaign.residual-tensor", "campaign.convergence"
+  ],
+  "params": {
+    "mde": { "alpha": 0.05, "power": 0.80, "prune_below_power": 0.10, "min_decided_cells": 10, "max_compute": 3.0 },
+    "maximin": {
+      "delta": { "opposite_direction": 1.0, "direction_vs_null": 0.7, "non_monotone_vs_direction": 0.5, "non_monotone_vs_null": 0.3 },
+      "min_pair_distance": 0.70, "separator_min_weight": 0.80, "separator_min_delta": 0.70, "epsilon": 1e-9
+    },
+    "residual": { "alpha": 0.05, "tau_floor": 1e-12 },
+    "convergence": { "lambda_partitions": 1.2, "lambda_rules": 0.2, "cross_dataset_bonus": 0.5, "degenerate_chain_length": 2, "ecs_drop_ratio": 0.20 }
+  }
+}

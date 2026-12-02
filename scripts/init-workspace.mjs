@@ -18,6 +18,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { loadReleaseManifest, verifyReleaseManifest } from './core/workspace.mjs';
+import { readJsonSafe } from './lib.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SOURCE = path.resolve(HERE, '..');
@@ -119,7 +120,7 @@ if (!copyFile('release/manifest.json')) {
 /* ---------- 3. 目录树（空目录用 .gitkeep 保形） ---------- */
 const DIRS = [
   'audit', 'campaign', 'docs', 'domains', 'evidence', 'failures', 'history', 'hypotheses', 'inferences', 'judge', 'judge/freeze-tickets', 'judge/prefreeze-reviews', 'kills',
-  'hypotheses/drafts', 'hypotheses/matrices',
+  'hypotheses/drafts', 'hypotheses/matrices', 'hypotheses/spec',
   'ledger/commitments', 'ledger/debts', 'ledger/jumps', 'ledger/predictions',
   'map/boundaries', 'map/bridges', 'map/cracks', 'map/external', 'map/fingerprints', 'map/spaces',
   'probes', 'probes/phase0', 'sources', 'sources/raw', 'sources/recon', 'sources/scout',
@@ -216,13 +217,26 @@ writeJson('history/HEAD.json', {
 });
 
 /* ---------- 7. 核心工具注册由 manifest 中已复制的 registry 决定 ---------- */
-let coreTools = [];
-const sourceRegistry = JSON.parse(fs.readFileSync(path.join(SOURCE, 'tools', 'registry.json'), 'utf8'));
+const sourceRegistry = readJsonSafe(path.join(SOURCE, 'tools', 'registry.json')) || {};
+const coreTools = Array.isArray(sourceRegistry.tools) ? sourceRegistry.tools : [];
 if (withCoreTools) {
-  coreTools = Array.isArray(sourceRegistry.tools) ? sourceRegistry.tools : [];
-  writeJson('tools/registry.json', { schema: 'drwho.tool_registry.v1', tools: coreTools });
+  // v7：保留 v2 快照的 entries/epoch —— 冻结票据的 allowed_tools 从这里取，
+  // 丢 entries 会让 full-v641 的 freeze-campaign 签出无 allowed_tools 的票据（V7A-A）。
+  writeJson('tools/registry.json', {
+    schema: 'drwho.tool_registry.v2',
+    epoch: sourceRegistry.epoch || sourceRegistry.registry_epoch || 'EPOCH-0',
+    tools: coreTools,
+    entries: Array.isArray(sourceRegistry.entries) ? sourceRegistry.entries : [],
+    epoch_note: sourceRegistry.epoch_note || 'Registry entries pin immutable card/artifact/report bytes by epoch.',
+  });
 } else {
-  writeJson('tools/registry.json', { schema: 'drwho.tool_registry.v1', tools: [] });
+  // 无核心工具时也必须是合法的 v2 空册（historian/judge 都按 entries 读）。
+  writeJson('tools/registry.json', {
+    schema: 'drwho.tool_registry.v2',
+    epoch: 'EPOCH-0',
+    tools: [],
+    entries: [],
+  });
 }
 
 /* ---------- 8. 使用说明 ---------- */

@@ -25,12 +25,17 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import {
   ROOT, sha256, canonical,
 } from './lib.mjs';
 import { createFixtureBase, copyFixture } from './testing/fixture-builder.mjs';
 import { isWorkspaceRoot } from './core/workspace.mjs';
+import {
+  E2E_CAMPAIGN, seedV641Campaign, freezeV641, addV3Passport, applyV3Tamper,
+} from './testing/campaign-fixture.mjs';
+import { computeRateSnapshot } from './decision/states.mjs';
 
 const args = process.argv.slice(2);
 const onlyAt = args.indexOf('--only');
@@ -1765,6 +1770,121 @@ add('ARCH-T11-freeze-conflict', 'freeze-conflict', '已签票据字节被改后�
   v64PreFreeze(d);
 }, null);
 
+/* ---------------- v7 / PR-07A：主干闭环与 v3 护照闸门 ---------------- */
+add('V7A-01', 'bootstrap', 'init-workspace 必须保留 v2 registry 快照（entries/epoch）', () => {}, null);
+add('V7A-02', 'cli-expect', '通用 append 不得伪造 campaign-freeze', (d) => {
+  writeJson(d, 'writing/fake-freeze.json', { fake: true });
+}, { script: 'historian.mjs', args: ['append', 'campaign-freeze', 'writing/fake-freeze.json'], expectExit: 2, expect: /internal-only/ });
+add('V7A-03', 'cli-expect', '通用 append 不得伪造 recon-sealed', (d) => {
+  writeJson(d, 'writing/fake-recon.json', { fake: true });
+}, { script: 'historian.mjs', args: ['append', 'recon-sealed', 'writing/fake-recon.json'], expectExit: 2, expect: /internal-only/ });
+add('V7A-08', 'cli-expect', 'probe-freeze-* 公开预注册入口必须保留', (d) => {
+  writeJson(d, 'writing/probe-design.json', { probe: 'fixture' });
+}, { script: 'historian.mjs', args: ['append', 'probe-freeze-4x', 'writing/probe-design.json'], expectExit: 0, expect: /appended seq=/ });
+add('V7A-04', 'must-fail', 'v3 护照重复 contrast_key 必须判红', (d) => {
+  seedV641Campaign(d);
+  addV3Passport(d, { claimId: 'CL-9901' });
+  addV3Passport(d, { claimId: 'CL-9902' });
+}, /duplicate_contrast_passport/);
+add('V7A-05', 'must-fail', 'v3 护照丢失继承设计异常必须判红', (d) => {
+  seedV641Campaign(d);
+  addV3Passport(d, { claimId: 'CL-9901' });
+  applyV3Tamper(d, 'dropped_anomaly');
+}, /dropped_source_anomaly_warning/);
+add('V7A-06', 'must-fail', 'v3 前瞻护照抓取时间早于冻结必须判红', (d) => {
+  seedV641Campaign(d);
+  const doc = addV3Passport(d, { claimId: 'CL-9901' });
+  applyV3Tamper(d, 'prospective_before_freeze');
+  if (!doc.contrast_key) throw new Error('fixture passport missing contrast_key');
+}, /temporal_honesty_violation/);
+add('V7A-07', 'must-fail', 'v3 前瞻护照重算结果 mtime 早于冻结必须判红', (d) => {
+  seedV641Campaign(d);
+  const doc = addV3Passport(d, { claimId: 'CL-9901' });
+  writeText(d, 'evidence/e2e-result.json', '{"fixture":true}\n');
+  const resultPath = path.join(d, 'evidence/e2e-result.json');
+  const scriptPath = path.join(d, 'evidence/recompute-e2e.mjs');
+  fs.writeFileSync(scriptPath, '// fixture recompute\n', 'utf8');
+  doc.recompute = {
+    script_path: 'evidence/recompute-e2e.mjs', script_hash: sha256(fs.readFileSync(scriptPath, 'utf8')),
+    result_path: 'evidence/e2e-result.json', result_hash: sha256(fs.readFileSync(resultPath, 'utf8')),
+  };
+  fs.utimesSync(resultPath, new Date('2020-01-01T00:00:00Z'), new Date('2020-01-01T00:00:00Z'));
+  writeJson(d, 'evidence/CL-9901.json', doc);
+}, /temporal_honesty_violation/);
+
+/* ---------------- v7 / PR-07B：kill v6 七态判定 ---------------- */
+const WIDE = { hypothesis_id: 'H-0001', spec_id: 'F-1', regime_id: 'R1', primary: true, theta_hat: -6.5, ci_low: -18.51, ci_high: 5.51, unit: 'g/m2', polarity: 'lower_is_better', predicted: 'benefit', null_band: { delta0: 1, delta1: 2 }, reachability: 'exists_now' };
+const REFUTED_DIR = { hypothesis_id: 'H-0002', spec_id: 'F-2', regime_id: 'R9', primary: true, theta_hat: 3.9, ci_low: 0.32, ci_high: 7.48, unit: 'mg/L', polarity: 'lower_is_better', predicted: 'benefit', null_band: { delta0: 0.25, delta1: 0.5 }, reachability: 'exists_now' };
+
+function v7KillCard(dir, inputs, { boundary = false, tweak = null } = {}) {
+  // 清掉测试基座自带的 T-* 任务卡，使 board.tasks=[] 与 team/tasks 投影一致。
+  const tasksDir = path.join(dir, 'team/tasks');
+  if (fs.existsSync(tasksDir)) {
+    for (const name of fs.readdirSync(tasksDir)) {
+      if (/^T-[0-9]{4}\.json$/.test(name)) fs.rmSync(path.join(tasksDir, name), { force: true });
+    }
+  }
+  // 在 create-governance/freeze 之前放宽夹具内 kill 版本白名单（只改工作区副本，不动引擎策略），
+  // 这样 governance 与冻结票据绑定的是放宽后的字节，不会触发 mutated_after_campaign_freeze。
+  const policyPath = path.join(dir, 'policies/full-v641.json');
+  const policy = JSON.parse(fs.readFileSync(policyPath, 'utf8'));
+  policy.accepted_versions.kill = [...new Set([...(policy.accepted_versions.kill || []), 6])];
+  fs.writeFileSync(policyPath, JSON.stringify(policy, null, 2) + '\n', 'utf8');
+  const releasePath = path.join(dir, 'release/manifest.json');
+  const release = JSON.parse(fs.readFileSync(releasePath, 'utf8'));
+  const entry = (release.files || []).find((f) => f.path === 'policies/full-v641.json');
+  if (entry) {
+    entry.bytes_sha256 = 'sha256:' + crypto.createHash('sha256').update(fs.readFileSync(policyPath)).digest('hex');
+    fs.writeFileSync(releasePath, JSON.stringify(release, null, 2) + '\n', 'utf8');
+  }
+  seedV641Campaign(dir);
+  const snap = computeRateSnapshot(inputs);
+  const doc = {
+    schema: 'drwho.kill.v5', schema_version: 6, kill_id: 'K-0099', campaign_id: 'P99-test',
+    domain_id: 'clinical_rct', target: 'H-0001', verdict: 'kill', findings: [],
+    checks: {
+      artifact: { verdict: 'pass' },
+      omission: { verdict: 'pass' },
+      placebo_and_blinding: { verdict: 'weaken' },
+      exposure_matching: { verdict: 'weaken' },
+      intra_source_completeness: { verdict: 'pass' },
+    },
+    kill_rate: { testable_hypotheses_total: 1, hypotheses_killed: 1, rate: 1 },
+    recomputed: { fixture: 1 },
+    recompute_result_path: 'kills/recompute-K0099.json',
+    decision_inputs: inputs,
+    hypothesis_states: snap.states,
+    discriminative_rates: { formula_version: 2, contrast: snap.contrast, hypothesis: snap.hypothesis },
+    boundary_refs: boundary ? ['B-0001'] : [],
+  };
+  if (tweak) tweak(doc, snap);
+  writeJson(dir, 'kills/K-0099.json', doc);
+  writeJson(dir, 'kills/recompute-K0099.json', { fixture: 1 });
+  if (boundary) {
+    writeJson(dir, 'map/boundaries/B-0001.json', {
+      schema: 'drwho.boundary.v1', boundary_id: 'B-0001', boundary_class: 'sample_size_wall',
+      affected_hypotheses: [{ hypothesis_id: 'H-0001', relation: 'blocks', impact: 'wide CI; underpowered' }],
+    });
+  }
+  return doc;
+}
+
+add('V7B-01', 'must-pass', '宽 CI 判 inconclusive 且不虚增击杀率；高信噪比反向判 refuted', (d) => {
+  v7KillCard(d, [WIDE, REFUTED_DIR], { boundary: true });
+}, null);
+add('V7B-04', 'must-fail', 'inconclusive 未落样本量墙边界卡必须判红', (d) => {
+  v7KillCard(d, [WIDE], { boundary: false });
+}, /inconclusive_underpowered but no sample_size_wall/);
+add('V7B-05', 'must-fail', 'hypothesis_states 手写与 decision_inputs 聚合不符', (d) => {
+  v7KillCard(d, [WIDE, REFUTED_DIR], { boundary: true, tweak: (doc) => { doc.hypothesis_states = { 'H-0001': { state: 'corroborated' }, 'H-0002': { state: 'corroborated' } }; } });
+}, /hypothesis_state mismatch/);
+add('V7B-06', 'must-fail', '宽 CI 被自报为 refuted_directional', (d) => {
+  v7KillCard(d, [{ ...WIDE, contrast_state: 'refuted_directional' }, REFUTED_DIR], { boundary: true });
+}, /contrast_state mismatch/);
+add('V7B-13', 'must-fail', 'parked 对比必须绑定 PR 账本', (d) => {
+  v7KillCard(d, [{ ...WIDE, reachability: 'future_dated' }, REFUTED_DIR], { boundary: true });
+}, /parked contrast .* needs parked_refs/);
+
 /* ---------------- runner ---------------- */
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'drwho-negative-'));
 let copyNo = 0;
@@ -1860,7 +1980,9 @@ function bootstrapWorkspace(dir) {
   let judgeStatus = null;
   let judgeErrors = [];
   let manifest = null;
+  let registry = null;
   try { manifest = JSON.parse(fs.readFileSync(path.join(target, 'team/manifest.json'), 'utf8')); } catch { /* keep null */ }
+  try { registry = JSON.parse(fs.readFileSync(path.join(target, 'tools/registry.json'), 'utf8')); } catch { /* keep null */ }
   if (fs.existsSync(path.join(target, 'scripts/judge.mjs'))) {
     const judge = spawnSync(process.execPath, [path.join(target, 'scripts/judge.mjs')], {
       cwd: target, stdio: 'ignore', timeout: 120000,
@@ -1874,6 +1996,7 @@ function bootstrapWorkspace(dir) {
     status: proc.status,
     output: `${proc.stdout || ''}\n${proc.stderr || ''}`,
     inferencesDir: fs.existsSync(path.join(target, 'inferences')),
+    registry,
     experimenterScope: manifest?.roles?.Experimenter || [],
     judgeStatus,
     judgeErrors,
@@ -1941,8 +2064,20 @@ for (const item of CASES) {
   } else if (item.kind === 'bootstrap') {
     const boot = bootstrapWorkspace(dir);
     const scopeOk = boot.experimenterScope.includes('inferences/');
-    result = boot.status === 0 && boot.inferencesDir && scopeOk && boot.judgeStatus === 0 ? 'ok' : 'FAILED';
-    detail = `init=${boot.status} inferences=${boot.inferencesDir} scope=${scopeOk} judge=${boot.judgeStatus} ${boot.judgeErrors.slice(0, 2).join(' | ')}`;
+    const registryOk = boot.registry && boot.registry.schema === 'drwho.tool_registry.v2'
+      && Array.isArray(boot.registry.entries) && boot.registry.entries.length === 4
+      && boot.registry.epoch === 'EPOCH-0';
+    result = boot.status === 0 && boot.inferencesDir && scopeOk && registryOk && boot.judgeStatus === 0 ? 'ok' : 'FAILED';
+    detail = `init=${boot.status} inferences=${boot.inferencesDir} scope=${scopeOk} registry=${registryOk} judge=${boot.judgeStatus} ${boot.judgeErrors.slice(0, 2).join(' | ')}`;
+  } else if (item.kind === 'cli-expect') {
+    const proc = spawnSync(process.execPath, [path.join(dir, 'scripts', item.expect.script), ...item.expect.args], {
+      cwd: dir, encoding: 'utf8', timeout: 60000,
+    });
+    const out = `${proc.stdout || ''}${proc.stderr || ''}`;
+    const exitOk = proc.status === item.expect.expectExit;
+    const regexOk = !item.expect.expect || new RegExp(item.expect.expect).test(out);
+    result = exitOk && regexOk ? 'ok' : 'FAILED';
+    detail = `exit=${proc.status} expected=${item.expect.expectExit} regex=${regexOk}`;
   } else if (item.kind === 'registry') {
     const proc = spawnSync(process.execPath, [path.join(dir, 'scripts/registry.mjs'), 'register', path.join(dir, 'tmp-card.json')], {
       cwd: dir, stdio: 'ignore', timeout: 60000,

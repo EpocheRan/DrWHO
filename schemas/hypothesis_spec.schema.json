@@ -1,0 +1,152 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "drwho.hypothesis_spec.v1",
+  "title": "DrWHO single-source hypothesis contract spec (v7)",
+  "type": "object",
+  "required": ["schema", "spec_id", "campaign_id", "domain_id", "space_ref", "jump_ref", "recon_ref", "regimes", "hypotheses"],
+  "properties": {
+    "schema": { "const": "drwho.hypothesis_spec.v1" },
+    "spec_id": { "type": "string", "minLength": 4 },
+    "campaign_id": { "type": "string", "minLength": 2 },
+    "domain_id": { "type": "string", "minLength": 3 },
+    "campaign_policy": { "type": "string" },
+    "space_ref": { "type": "string", "pattern": "^SP-[0-9]{4}$" },
+    "jump_ref": { "type": "string", "pattern": "^JP-[0-9]{4}$" },
+    "recon_ref": { "type": "string", "minLength": 4 },
+    "compiler_version": { "type": "integer", "minimum": 1 },
+    "regimes": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "required": ["regime_id", "dataset_id", "exposed_arm", "comparator_arm", "reachability", "metric_kind", "estimand_kind", "endpoint_header", "unit", "benefit_polarity", "null_band", "target_effect"],
+        "properties": {
+          "regime_id": { "type": "string", "minLength": 2 },
+          "dataset_id": { "type": "string", "minLength": 2 },
+          "exposed_arm": { "type": "string", "minLength": 2 },
+          "comparator_arm": { "type": "string", "minLength": 2 },
+          "reachability": { "type": "string", "enum": ["exists_now", "collectable_in_campaign", "future_dated", "impossible"] },
+          "metric_kind": { "type": "string", "enum": ["binary_event_rate", "continuous_mean", "continuous_mean_paired", "time_curve_auc"] },
+          "estimand_kind": { "type": "string", "enum": ["post_level", "change_from_baseline", "event_proportion", "auc"] },
+          "endpoint_header": { "type": "string", "minLength": 4 },
+          "unit": { "type": "string", "minLength": 1 },
+          "benefit_polarity": { "type": "string", "enum": ["lower_is_better", "higher_is_better"] },
+          "null_band": {
+            "type": "object",
+            "required": ["delta0", "delta1"],
+            "properties": { "delta0": { "type": "number", "minimum": 1e-12 }, "delta1": { "type": "number", "minimum": 1e-12 } }
+          },
+          "target_effect": {
+            "type": "object",
+            "required": ["value", "unit"],
+            "properties": { "value": { "type": "number" }, "unit": { "type": "string" } }
+          },
+          "power_inputs": { "type": "object" },
+          "unit_anomaly_override": {
+            "type": "object",
+            "required": ["declared_input_unit", "canonical_unit", "factor", "rationale", "source_ref"],
+            "properties": {
+              "declared_input_unit": { "type": "string" },
+              "canonical_unit": { "type": "string" },
+              "factor": { "type": "number", "minimum": 1e-12 },
+              "rationale": { "type": "string", "minLength": 10 },
+              "source_ref": { "type": "string", "minLength": 2 }
+            }
+          },
+          "unit_reviewed": { "type": "boolean" },
+          "prior_basis_only": { "type": "boolean" }
+        }
+      }
+    },
+    "hypotheses": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "required": ["hypothesis_id", "role_in_set", "statement", "predicted", "falsifiers"],
+        "properties": {
+          "hypothesis_id": { "type": "string", "pattern": "^H-[0-9]{4}$" },
+          "role_in_set": { "type": "string", "enum": ["contender", "synthesis", "null_or_artifact"] },
+          "testability": { "type": "string", "enum": ["testable", "deferred_dated", "untestable_boundary"] },
+          "statement": { "type": "string", "minLength": 10 },
+          "system_and_unit": { "type": "string" },
+          "generative_mechanism": { "type": "string" },
+          "boundary_and_modulator": { "type": "object" },
+          "observable_signature": { "type": "string" },
+          "domain_slots": { "type": "object" },
+          "latent_modulators": { "type": "array", "items": { "type": "string" } },
+          "predicted": {
+            "type": "array",
+            "minItems": 2,
+            "items": {
+              "type": "object",
+              "required": ["regime_id", "value"],
+              "properties": {
+                "regime_id": { "type": "string", "minLength": 2 },
+                "value": { "type": "string", "enum": ["benefit", "harm", "null"] }
+              }
+            }
+          },
+          "predicted_center": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["regime_id", "value", "unit"],
+              "properties": {
+                "regime_id": { "type": "string" },
+                "value": { "type": "number" },
+                "unit": { "type": "string" }
+              }
+            }
+          },
+          "prior_scale": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["regime_id", "value", "unit"],
+              "properties": {
+                "regime_id": { "type": "string" },
+                "value": { "type": "number", "minimum": 1e-12 },
+                "unit": { "type": "string" }
+              }
+            }
+          },
+          "falsifiers": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["id", "predicate", "reachability", "evidence_mode", "regime_id", "decision_rule"],
+              "properties": {
+                "id": { "type": "string", "minLength": 2 },
+                "predicate": { "type": "string", "minLength": 8 },
+                "reachability": { "type": "string", "enum": ["exists_now", "collectable_in_campaign", "future_dated", "impossible"] },
+                "evidence_mode": { "type": "string", "enum": ["A_counterfactual_contrast", "B_dated_prediction", "C_invariant_or_identity"] },
+                "regime_id": { "type": "string", "minLength": 2 },
+                "predicted": { "type": "string", "enum": ["benefit", "harm", "null"] },
+                "decision_rule": {
+                  "type": "object",
+                  "required": ["metric", "operator", "threshold", "uncertainty_gate", "unit"],
+                  "properties": {
+                    "metric": { "type": "string", "minLength": 2 },
+                    "baseline_or_null": { "type": "string" },
+                    "operator": { "type": "string" },
+                    "threshold": { "type": "number" },
+                    "uncertainty_gate": { "type": "string" },
+                    "unit": { "type": "string", "minLength": 1 }
+                  }
+                }
+              }
+            }
+          },
+          "novel_predictions": { "type": "array", "items": { "type": "string" } },
+          "supersedes": { "type": ["string", "null"] },
+          "mutation_type": { "type": ["string", "null"] },
+          "retained_evidence_refs": { "type": "array", "items": { "type": "string" } },
+          "resolved_anomaly_refs": { "type": "array", "items": { "type": "string" } },
+          "crack_refs": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    }
+  }
+}

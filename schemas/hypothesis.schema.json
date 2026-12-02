@@ -42,10 +42,15 @@
         "properties": {
           "regime_id": { "type": "string", "minLength": 2 },
           "expected_order": { "type": "string", "enum": ["exposed_gt_comparator", "exposed_lt_comparator", "indistinguishable", "non_monotone"] },
-          "plain_direction_sentence": { "type": "string", "minLength": 6 }
+          "plain_direction_sentence": { "type": "string", "minLength": 6 },
+          "predicted_center": { "type": "number" },
+          "prior_scale": { "type": "number", "minimum": 1e-12 }
         }
       }
     },
+    "latent_modulators": { "type": "array", "items": { "type": "string" } },
+    "compiled_from": { "type": "object" },
+    "convergence_claim": { "type": "object" },
     "supersedes": { "type": ["string", "null"], "pattern": "^H-[0-9]{4}$" },
     "mutation_type": {
       "type": ["string", "null"],
@@ -115,6 +120,21 @@
           "campaign_id", "domain_id", "role_in_set", "testability",
           "system_and_unit", "generative_mechanism", "boundary_and_modulator",
           "observable_signature", "domain_slots", "matrix_predictions", "falsifier_specs"
+        ],
+        "properties": {
+          "falsifier_specs": {
+            "items": { "required": ["id", "predicate", "reachability", "evidence_mode", "decision_rule"] }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "schema_version": { "const": 4 } }, "required": ["schema_version"] },
+      "then": {
+        "required": [
+          "campaign_id", "domain_id", "role_in_set", "testability",
+          "system_and_unit", "generative_mechanism", "boundary_and_modulator",
+          "observable_signature", "domain_slots", "matrix_predictions", "falsifier_specs", "compiled_from"
         ],
         "properties": {
           "falsifier_specs": {

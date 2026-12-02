@@ -10,6 +10,8 @@
     "domain_id": { "type": "string", "pattern": "^[a-z][a-z0-9_]{2,31}$" },
     "topic": { "type": "string", "minLength": 4 },
     "updated_at": { "type": "string", "minLength": 10 },
+    "schema_version": { "type": "integer", "minimum": 2 },
+    "evolution_log": { "type": "array", "items": { "type": "object" } },
     "notes": { "type": "string" },
     "axes": {
       "type": "array",
