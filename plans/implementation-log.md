@@ -1,6 +1,7 @@
 # 架构解耦实施日志
 
 > 分支：`feat/architecture-decoupling`  
+> 实现提交：`be84e05`；发行绑定：`131f84b`  
 > 基线：`main@c79acc5`  
 > 开始：2026-12-02  
 > 目标：按 `plans/architecture-decoupling-implementation.md` v1.1 完整落地，过程问题在此记录。
@@ -63,7 +64,7 @@
 
 ### 架构验收
 - 新增 `tests/architecture/run.mjs`，覆盖 fixture 身份、protected inventory、legacy 自声明、未知版本、非临床 recon、未知 lens handler、epoch0、协议边界、hash policy、archive tamper、workspace identity、board projection、governance 哈希、新工具注册、校准门、语义重放。
-- 当前实测 18/18（全量负测最新结果需在每次语义改动后重跑）。
+- 当前实测 21/21（含 dist 一致性、独立 oracle、full policy 证据绑定、新工具注册、校准重放）。
 
 ## 过程中发现并修复的问题
 
