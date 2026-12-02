@@ -124,22 +124,21 @@
 | `node scripts/build-portable.mjs --check` | **PASS** |
 | `node scripts/registry.mjs check TOOL-0001..0004` | 未在最后一次复跑（PR-06 未改动工具链） |
 
-## 下一轮继续（按顺序）
-
-1. V7E 专项判卷用例：IN v2 篡改（info_weight/z/bf）、supersedes 欠功效拒绝、Maximin freeze-reject、ECS progressive/degenerating、full-v70 激活行为。
-2. 文档收尾：`AGENTS.md` 的 v7 十五步/命令（C-12 已写入 `team/conventions.md`，README 仍待更新）。
-3. 终版发行：`ARCH_DIST=1`、release approval、最终 git 提交与发行说明（P2 回放公开三件套）。
-
-## 最新验证（C-12 落盘后）
+## 最终验收（全案完成）
 
 | 检查 | 结果 |
 |---|---|
-| `test-judge` | **116/116 must-fail、4/4 must-pass、0 FALSE-ALARM、overall PASS** |
-| `architecture`（默认 / `ARCH_ARCHIVES=1`） | **23/23 / 24/24** |
+| `test-judge` | **120/120 must-fail、5/5 must-pass、0 FALSE-ALARM、WRONG-REASON 0、overall PASS** |
+| `architecture`（`ARCH_ARCHIVES=1` + `ARCH_DIST=1`） | **25/25** |
 | `tests/studies` | **PASS** |
 | `tests/contracts` / `tests/decision` / `tests/power` / `tests/rules` | **19/19 / PASS / PASS / 6/6** |
-| `registry check TOOL-0001` | PASS |
+| `registry check TOOL-0001..0004` | **全部 PASS** |
 | `build-portable`（含归档硬门） / `--check` | **PASS / PASS**（dist files=136） |
-| `team/conventions.md` C-12 | 已写入（Sponsor 裁决文本） |
+| C-12 / AGENTS / README | 已落盘（v7 命令与约定） |
+
+**DoD 对照**：PR-07A/07B/08/09/10 全部代码与 schema 落盘；七态/单源编译/DIGR/SP 演化/残差/Maximin/ECS 闸门均接入 judge 与 historian；full-v70 已激活；归档零变化；便携包与发行 manifest 已重建。
+
+**遗留（非阻塞，Sponsor 复核项）**：v7.1 的严格 MDL/BF、曲线形状检验（non_monotone）、跨战役只读快照、C-10 模型独立性债务，均记录在方案 §17.2 与本日志前文。
+
 
 

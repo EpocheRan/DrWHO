@@ -399,7 +399,119 @@ export function runJudgeOn(dir, reportPath, judgeRoot = ENGINE_ROOT) {
   return runNode(judgeRoot, 'judge.mjs', ['--root', dir, '--report', reportPath], judgeRoot);
 }
 
-/* ---------------- PR-09 v7 artifact fixture（JP v2 / SP v2 / recon v3，无需冻结） ---------------- */
+/* ---------------- PR-10 v7 convergence fixture（IN v2 + supersedes + power mask） ---------------- */
+
+function appendSignedEvent(dir, type, relPath) {
+  const file = path.join(dir, 'history', 'events.jsonl');
+  const lines = fs.existsSync(file) ? fs.readFileSync(file, 'utf8').split(/\r?\n/).filter(Boolean) : [];
+  const seq = lines.length + 1;
+  const prev = lines.length ? JSON.parse(lines[lines.length - 1]).hash : 'GENESIS';
+  const payloadHash = sha256(fs.readFileSync(path.join(dir, relPath), 'utf8'));
+  const at = new Date().toISOString();
+  const body = { seq, at, type, payload_path: relPath, payload_hash: payloadHash };
+  const ev = { sig: 2, ...body, hash: sha256(prev + canonical(body)), prev_hash: prev };
+  fs.appendFileSync(file, JSON.stringify(ev) + '\n', 'utf8');
+  const head = JSON.parse(fs.readFileSync(path.join(dir, 'history', 'HEAD.json'), 'utf8'));
+  head.count = seq;
+  head.head_hash = ev.hash;
+  head.at = at;
+  fs.writeFileSync(path.join(dir, 'history', 'HEAD.json'), JSON.stringify(head, null, 2) + '\n', 'utf8');
+  return ev;
+}
+
+function v3Hypothesis() {
+  return {
+    schema: 'drwho.hypothesis.v4', schema_version: 4, hypothesis_id: 'H-0001', campaign_id: V7_CAMP,
+    domain_id: 'clinical_rct', role_in_set: 'contender', testability: 'testable',
+    statement: 'Parent mechanism predicts a positive parent contrast.',
+    system_and_unit: 'trial arm pair', generative_mechanism: 'parent mechanism description',
+    boundary_and_modulator: { modulator: 'host', switching_condition: 'host severity flips the sign' },
+    observable_signature: 'parent signature', domain_slots: {
+      exposure_and_route: 'film vs lozenge', comparator_and_blinding: 'open label',
+      biological_pathway: 'local contact', endpoint_window: '12 months',
+    },
+    matrix_predictions: [
+      { regime_id: 'R1', expected_order: 'exposed_lt_comparator', plain_direction_sentence: 'film lower' },
+      { regime_id: 'R2', expected_order: 'exposed_lt_comparator', plain_direction_sentence: 'film lower' },
+    ],
+    falsifiers: ['parent contrast is not positive'], falsifier_specs: [{
+      id: 'F-P', predicate: 'parent contrast is not positive', reachability: 'exists_now',
+      evidence_mode: 'A_counterfactual_contrast',
+      decision_rule: { metric: 'md', operator: '<', threshold: 0, uncertainty_gate: 'ci95_excludes_threshold', unit: 'mg/L' },
+    }], falsifier_hash: null, compiled_from: { spec_path: null, spec_sha256: null, compiler_version: 1 },
+  };
+}
+
+function v4Child(evidence = true) {
+  const specs = [{
+    id: 'F-C', predicate: 'child contrast is not lower than the parent bound', reachability: 'exists_now',
+    evidence_mode: 'A_counterfactual_contrast',
+    decision_rule: { metric: 'md', operator: '<', threshold: 0, uncertainty_gate: 'ci95_excludes_threshold', unit: 'mg/L' },
+  }];
+  return {
+    schema: 'drwho.hypothesis.v4', schema_version: 4, hypothesis_id: 'H-0002', campaign_id: V7_CAMP,
+    domain_id: 'clinical_rct', role_in_set: 'synthesis', testability: 'testable',
+    statement: 'Child synthesis unifies the parent crack without boundary cutting.',
+    system_and_unit: 'trial arm pair', generative_mechanism: 'latent modulator synthesis',
+    boundary_and_modulator: { modulator: 'host', switching_condition: 'host severity flips the sign' },
+    observable_signature: 'child signature', domain_slots: {
+      exposure_and_route: 'film vs lozenge', comparator_and_blinding: 'open label',
+      biological_pathway: 'local contact', endpoint_window: '12 months',
+    },
+    matrix_predictions: [
+      { regime_id: 'R1', expected_order: 'exposed_lt_comparator', plain_direction_sentence: 'film lower' },
+      { regime_id: 'R2', expected_order: 'exposed_lt_comparator', plain_direction_sentence: 'film lower' },
+    ],
+    falsifiers: ['child contrast is not lower than the parent bound'], falsifier_specs: specs, falsifier_hash: sha256(canonical(specs)),
+    supersedes: 'H-0001', mutation_type: 'latent_modulator', resolved_anomaly_refs: ['CR-0001'],
+    novel_predictions: ['A host-stratified sign flip appears only under severe baseline.'], crack_refs: ['CR-0001'],
+    compiled_from: { spec_path: null, spec_sha256: null, compiler_version: 1 },
+    ...(evidence ? { convergence_claim: { status: 'progressive_synthesis' } } : {}),
+  };
+}
+
+export function seedV7ConvergenceArtifacts(dir, opts = {}) {
+  seedV7Artifacts(dir);
+  // power mask（v7 冻结票据会绑定它；此处直接作为判卷输入）
+  writeJson(dir, 'judge/power-mask-P99-V7.json', {
+    schema: 'drwho.power_mask.v1', campaign_id: V7_CAMP, compiler_version: 1,
+    regimes: [{ regime_id: 'R1', w_r: 0.9, disposition: 'power_ok', theta_target: 2 }],
+    maximin: { pairs: [], min_pair_distance: 1, conjunctive_ok: true },
+  });
+  // 冻结事件（只用于 IN v2 的 freeze_seq 校验；本 fixture 不涉及 commitment 票据门）
+  writeJson(dir, 'judge/freeze-tickets/P99-V7.json', { schema: 'drwho.freeze_ticket.v1', ticket_id: 'FT-P99-V7', campaign_id: V7_CAMP });
+  const freezeEv = appendSignedEvent(dir, 'campaign-freeze', 'judge/freeze-tickets/P99-V7.json');
+  const contrast = { contrast_id: 'C1', regime_id: 'R1', dataset_id: 'NCT-V7-1', theta_hat: 2.5, se: 1, ci_low: 0.5, ci_high: 4.5, unit: 'mg/L', theta_target: 2, delta0: 1 };
+  const w = 1 / (1 + Math.pow(1 / Math.max(2, 1), 2)); // se=1, ref=max(2,1)=2 -> 0.8
+  contrast.info_weight = w;
+  const z = (2.5 - 0) / Math.sqrt(1 + 1);
+  const bf = 0.5 * Math.log(1 / (1 + 1)) - 0.5 * Math.pow(2.5 - 0, 2) / 2 + 0.5 * Math.pow(2.5 / 1, 2);
+  const residuals = [{ hypothesis_id: 'H-0001', contrast_id: 'C1', mu: 0, tau: 1, z_residual: z, log_bf: bf, counted_in_evolution: true }];
+  const hypothesisEvidence = opts.childEvidence === false ? {} : {
+    'H-0002': { corroborated: [
+      { contrast_id: 'C1', info_weight: w, dataset_id: 'NCT-V7-1' },
+      { contrast_id: 'C2', info_weight: w, dataset_id: 'NCT-V7-2' },
+    ] },
+  };
+  writeJson(dir, 'inferences/IN-0001.json', {
+    schema: 'drwho.inference.v2', schema_version: 2, inference_id: 'IN-0001', campaign_id: V7_CAMP,
+    freeze_seq: freezeEv.seq,
+    contrasts: [contrast],
+    residuals,
+    hypothesis_evidence: hypothesisEvidence,
+    derivation_hash: sha256(canonical({ contrasts: [contrast], residuals })),
+  });
+  const cr = JSON.parse(fs.readFileSync(path.join(dir, 'map/cracks/CR-0001.json'), 'utf8'));
+  cr.regime_refs = ['R1'];
+  writeJson(dir, 'map/cracks/CR-0001.json', cr);
+  const parent = v3Hypothesis();
+  parent.falsifier_hash = sha256(canonical(parent.falsifier_specs));
+  writeJson(dir, 'hypotheses/H-0001.json', parent);
+  const child = v4Child(opts.childEvidence !== false);
+  writeJson(dir, 'hypotheses/H-0002.json', child);
+  return { freezeSeq: freezeEv.seq, contrast, residuals };
+}
+
 
 const V7_CAMP = 'P99-V7';
 

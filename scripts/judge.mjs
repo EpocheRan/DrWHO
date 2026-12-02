@@ -2286,9 +2286,9 @@ for (const file of walk(path.join(WS, 'inferences'), (p) => p.endsWith('.json'))
 /* ---------- v7 / PR-10A：抗噪进化 + 收敛势函数（必须在 inferenceDocs 之后） ---------- */
 {
   const powerMaskByCampaign = new Map();
-  for (const entry of dmDocs) {
-    const mask = readJsonSafe(path.join(WS, 'judge', `power-mask-${entry.doc.campaign_id}.json`));
-    if (mask) powerMaskByCampaign.set(entry.doc.campaign_id, mask);
+  for (const file of walk(path.join(WS, 'judge'), (p) => /^power-mask-.+\.json$/.test(path.basename(p)))) {
+    const mask = readJsonSafe(file);
+    if (mask && typeof mask.campaign_id === 'string') powerMaskByCampaign.set(mask.campaign_id, mask);
   }
   const inferenceByCampaign = new Map();
   for (const { doc } of inferenceDocs) {

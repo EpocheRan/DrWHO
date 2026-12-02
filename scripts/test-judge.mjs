@@ -33,7 +33,7 @@ import {
 import { createFixtureBase, copyFixture } from './testing/fixture-builder.mjs';
 import { isWorkspaceRoot } from './core/workspace.mjs';
 import {
-  E2E_CAMPAIGN, seedV641Campaign, freezeV641, addV3Passport, applyV3Tamper, seedV7Artifacts,
+  E2E_CAMPAIGN, seedV641Campaign, freezeV641, addV3Passport, applyV3Tamper, seedV7Artifacts, seedV7ConvergenceArtifacts,
 } from './testing/campaign-fixture.mjs';
 import { computeRateSnapshot } from './decision/states.mjs';
 
@@ -1928,6 +1928,40 @@ add('V7D-06', 'must-fail', '被剪枝候选不得被选为主攻', (d) => {
   jp.selected_question_id = victim.question_id;
   writeJson(d, 'ledger/jumps/JP-0001.json', jp);
 }, /pruned|selected_question_id/);
+
+/* ---------------- v7 / PR-10：IN v2 残差 / 抗噪 / ECS ---------------- */
+add('V7E-01', 'must-pass', '合法 IN v2 + supersedes + ECS progressive 通过判卷', (d) => {
+  seedV7ConvergenceArtifacts(d);
+}, null);
+add('V7E-02', 'must-fail', 'IN v2 info_weight 手改必须判红', (d) => {
+  seedV7ConvergenceArtifacts(d);
+  const p = path.join(d, 'inferences/IN-0001.json');
+  const inf = JSON.parse(fs.readFileSync(p, 'utf8'));
+  inf.contrasts[0].info_weight = 0.123;
+  writeJson(d, 'inferences/IN-0001.json', inf);
+}, /info_weight_mismatch/);
+add('V7E-03', 'must-fail', 'IN v2 z_residual 手改必须判红', (d) => {
+  seedV7ConvergenceArtifacts(d);
+  const p = path.join(d, 'inferences/IN-0001.json');
+  const inf = JSON.parse(fs.readFileSync(p, 'utf8'));
+  inf.residuals[0].z_residual = 0.01;
+  writeJson(d, 'inferences/IN-0001.json', inf);
+}, /z_residual_mismatch/);
+add('V7E-05', 'must-fail', '低功效格不得作为 supersedes 的反常依据', (d) => {
+  seedV7ConvergenceArtifacts(d);
+  const p = path.join(d, 'judge/power-mask-P99-V7.json');
+  const mask = JSON.parse(fs.readFileSync(p, 'utf8'));
+  mask.regimes[0].disposition = 'power_marginal';
+  writeJson(d, 'judge/power-mask-P99-V7.json', mask);
+}, /supersedes_on_underpowered_noise/);
+add('V7E-11', 'must-fail', '无证据却自报 progressive_synthesis 必须判红', (d) => {
+  seedV7ConvergenceArtifacts(d);
+  const p = path.join(d, 'inferences/IN-0001.json');
+  const inf = JSON.parse(fs.readFileSync(p, 'utf8'));
+  inf.hypothesis_evidence = {};
+  inf.derivation_hash = sha256(canonical({ contrasts: inf.contrasts, residuals: inf.residuals }));
+  writeJson(d, 'inferences/IN-0001.json', inf);
+}, /false_progressive_claim/);
 
 /* ---------------- runner ---------------- */
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'drwho-negative-'));

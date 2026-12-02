@@ -1,7 +1,7 @@
 {
   "schema": "drwho.release_manifest.v1",
   "engine_version": "6.5.0-dev",
-  "engine_commit": "e446d70561fbaae4ed898964b2a4ff25cce488b2",
+  "engine_commit": "baf5ee92997bc612952bd58baaa93a149ac26703",
   "hash_policy": "bytes-v1",
   "files": [
     {
@@ -16,8 +16,8 @@
     },
     {
       "path": "AGENTS.md",
-      "size": 28314,
-      "bytes_sha256": "sha256:93dd2d6751527c1f5fd8ab82818b2074c49e40e1d4b546ca6885e655b33f7544"
+      "size": 29239,
+      "bytes_sha256": "sha256:a4b5c8b60ae66a70a66d9815627b5cc6b11e951e432a14b1eb6dc36659884f09"
     },
     {
       "path": "docs/v6-dsh-blueprint.html",
@@ -281,8 +281,8 @@
     },
     {
       "path": "scripts/judge.mjs",
-      "size": 185230,
-      "bytes_sha256": "sha256:ad406c72d6a85a3d913b95536bb7a7ec02e9dd9f2928c0daf2ab8453d628bd44"
+      "size": 185279,
+      "bytes_sha256": "sha256:59820ac974fc87bc904ddbad7d4d4a1e6fd8e1ba9ce1ad22efc0c6b1a6139213"
     },
     {
       "path": "scripts/lenses/handlers/case.mjs",
@@ -381,13 +381,13 @@
     },
     {
       "path": "scripts/test-judge.mjs",
-      "size": 116531,
-      "bytes_sha256": "sha256:cb2d6e512b9ba3dd787045885a93255b4103a956ce7750b6dde88aecb89484a4"
+      "size": 118264,
+      "bytes_sha256": "sha256:33260f19b8d08968c704bf3cd0894768c748920c380c1a9e463d1b1aebb7e2a1"
     },
     {
       "path": "scripts/testing/campaign-fixture.mjs",
-      "size": 28514,
-      "bytes_sha256": "sha256:ff2ceab37b5f644c931647bdc8ee0071a283a3480c3d07e44eb2e7e745475fb5"
+      "size": 35170,
+      "bytes_sha256": "sha256:105a7f55102e190d1fca0e7694721c26e2f2585d3270db07eeb3cd41931df953"
     },
     {
       "path": "scripts/testing/fixture-builder.mjs",

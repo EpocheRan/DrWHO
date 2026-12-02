@@ -167,6 +167,16 @@ node scripts/test-judge.mjs                     # 判卷反向测试：100 个 m
 node scripts/test-judge.mjs --only V63-         # 只跑 v6.3 新增的 10 个时序/跳跃/去重用例
 node scripts/test-judge.mjs --only V64-         # 只跑 v6.4 新增的 10 个契约/全模态用例
 node scripts/test-judge.mjs --only V641-        # 六项底座：真实签票 / 工具实质核验 / 自举
+node scripts/test-judge.mjs --only V7A-         # v7 主干：v3 护照闸门 / 伪造冻结 / registry v2
+node scripts/test-judge.mjs --only V7D-         # v7 搜索：JP v2 DIGR / SP v2 拓扑 / recon v3 先验
+node scripts/test-judge.mjs --only V7E-         # v7 梯度：IN v2 残差 / 抗噪 supersedes / ECS
+node tests/contracts/units.test.mjs             # 量纲/估计量/单源编译投影（19 项）
+node tests/decision/p2-replay.test.mjs          # P2 七态回放（演示，非重判）
+node tests/power/p2-replay.mjs                  # P2 MDE/功效回放（15.61 / 0.0649）
+node tests/rules/convergence-maximin.test.mjs   # 残差/BF、Maximin、ECS
+node scripts/campaign/compile-contract.mjs --root <ws> --spec hypotheses/spec/SPEC-X.json --write
+node scripts/studies.mjs design lock <exp-id> [--force --reason <text>]
+node scripts/studies.mjs promote <exp-id> --to <camp-id> --spec <hypothesis_spec.json>
 node tools/sandbox/tool-0004.mjs --selftest     # 连续/曲线重算器自带 12 项自检
 node scripts/historian.mjs freeze-campaign <campaign_id>   # v6.3/v6.4 物理冻结票据（开牌前必跑）
 node scripts/historian.mjs append <type> <json-file>
