@@ -1,7 +1,7 @@
 # 架构解耦实施日志
 
 > 分支：`feat/architecture-decoupling`  
-> 实现提交：`be84e05`；发行绑定：`131f84b`  
+> 实现提交：`9adc530`；发行绑定：`63924af`  
 > 基线：`main@c79acc5`  
 > 开始：2026-12-02  
 > 目标：按 `plans/architecture-decoupling-implementation.md` v1.1 完整落地，过程问题在此记录。
@@ -66,7 +66,7 @@
 - 新增 `scripts/tools/legacy-result-adapter.mjs` 与 `tools/adapters/legacy-result-adapter.json`：把已识别 v1 结果包装成显式 v2 信封，保留 source_result_sha256，不伪装原生 v2；Judge 校验 adapter 版本/源码哈希。
 - 冻结在有票据时自动锚定 `recon-sealed` 与 `prefreeze-review` 事件；Judge 要求票据绑定的 recon/PF 各 exactly-one 且早于 campaign-freeze。
 - 新增 `tests/architecture/run.mjs`，覆盖 fixture 身份、protected inventory、legacy 自声明、未知版本、非临床 recon、未知 lens handler、epoch0、协议边界、hash policy、archive tamper、workspace identity、board projection、governance 哈希、新工具注册、校准门、语义重放、事件 allowlist、adapter。
-- 当前实测 22/22（含 dist 一致性、独立 oracle、full policy 证据绑定、新工具注册、校准重放、adapter）。
+- 当前实测 23/23（含 dist 一致性、独立 oracle、full policy 证据绑定、新工具注册、校准重放、adapter）。
 
 ## 过程中发现并修复的问题
 
@@ -88,7 +88,7 @@
 | 检查 | 结果 |
 |---|---|
 | `node scripts/test-judge.mjs` | **PASS**：103/103 must-fail caught、2/2 must-pass、0 FALSE-ALARM、1 个已知 leak、3 个 gap-closed |
-| `node tests/architecture/run.mjs`（含 ARCH_DIST=1） | **PASS**：21/21 |
+| `node tests/architecture/run.mjs`（含 ARCH_DIST=1） | **PASS**：23/23 |
 | `node scripts/judge.mjs`（旧 P1 档案） | **PASS**：明确 `legacy-p1`、degraded、legacy_unattested；T-0001 输入哈希漂移记录为 warning，不改旧卡 |
 | `node scripts/historian.mjs verify` | **PASS**：公开链 14 events，0 error |
 | `node scripts/registry.mjs check TOOL-0001..0004` | **PASS** |
