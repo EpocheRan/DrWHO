@@ -490,6 +490,18 @@ function freezeCampaign() {
       console.error(`refused: campaign-freeze event seq ${existingEvent.seq} exists but ${rel(ticketPath)} is missing; restore the ticket, do not re-sign`);
       process.exit(2);
     }
+    const appendIfNotAnchored = (eventType, file) => {
+      const fileText = readText(file);
+      const fileHash = sha256(fileText);
+      const existing = readLines().map((line) => JSON.parse(line)).find((ev) => ev
+        && ev.type === eventType && ev.payload_path === rel(file) && ev.payload_hash === fileHash);
+      if (existing) return existing;
+      return appendEvent(eventType, file, { skipLock: true });
+    };
+    if (isV64) {
+      appendIfNotAnchored('recon-sealed', path.join(WS, reconBinding.path));
+      appendIfNotAnchored('prefreeze-review', path.join(WS, pfBinding.path));
+    }
     const tmpTicket = `${ticketPath}.tmp-${process.pid}`;
     fs.writeFileSync(tmpTicket, ticketText, 'utf8');
     fs.renameSync(tmpTicket, ticketPath);

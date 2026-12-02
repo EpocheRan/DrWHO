@@ -209,6 +209,18 @@ try {
     return 'tamper rejected';
   });
 
+  check('ARCH-T12 event types are allowlisted and outcomes are explicit', () => {
+    const ws = fresh();
+    writeJson(path.join(ws, 'writing/event-probe.json'), { fixture: true });
+    const bad = run('scripts/historian.mjs', ['append', 'made-up-event', 'writing/event-probe.json'], ws);
+    assert(bad.status !== 0 && /unknown history event type/.test(`${bad.stdout}${bad.stderr}`), 'unknown event type was accepted');
+    const outcome = run('scripts/historian.mjs', ['outcome', 'writing/event-probe.json'], ws);
+    assert(outcome.status === 0, `outcome event failed: ${outcome.stderr}`);
+    const events = fs.readFileSync(path.join(ws, 'history/events.jsonl'), 'utf8').trim().split(/\r?\n/).map((l) => JSON.parse(l));
+    assert(events.some((ev) => ev.type === 'outcome-extracted'), 'outcome event was not appended');
+    return 'allowlist + outcome-extracted';
+  });
+
   check('ARCH-T13 fixture write commands require identity', () => {
     const ws = fresh();
     const id = readWorkspaceIdentity(ws);
@@ -341,6 +353,19 @@ try {
     const checked = run('scripts/registry.mjs', ['check', 'TOOL-0005'], ws);
     assert(checked.status === 0, `new tool check failed: ${checked.stdout}${checked.stderr}`);
     return 'TOOL-0005 registered from registry-driven protocol';
+  });
+
+  check('ARCH-T20B legacy-result-adapter wraps without changing source', () => {
+    const out = path.join(tmp, 'adapter-result.json');
+    const proc = spawnSync(process.execPath, [path.join(ROOT, 'scripts/tools/legacy-result-adapter.mjs'),
+      '--tool', 'TOOL-0001', '--input', path.join(ROOT, 'evidence/CL-0009-result.json'), '--out', out], {
+      cwd: ROOT, encoding: 'utf8', timeout: 60000,
+    });
+    assert(proc.status === 0, `adapter failed: ${proc.stdout}${proc.stderr}`);
+    const doc = readJson(out);
+    assert(doc.protocol_version === 2 && doc.emitted_by === 'legacy-result-adapter', 'adapter envelope is not explicit');
+    assert(doc.source_result_sha256 === sha256(fs.readFileSync(path.join(ROOT, 'evidence/CL-0009-result.json'), 'utf8')), 'adapter did not bind source bytes');
+    return 'explicit legacy adapter';
   });
 
   check('ARCH-T21 calibration gates require pass===total', () => {

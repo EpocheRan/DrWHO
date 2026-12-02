@@ -1,7 +1,7 @@
 {
   "schema": "drwho.release_manifest.v1",
   "engine_version": "6.5.0-dev",
-  "engine_commit": "be84e05b33c889bafb5f46710ff7c1bda98132e2",
+  "engine_commit": "a04f16139b6345343d3b54e385d5bf75f8ce8a43",
   "hash_policy": "bytes-v1",
   "files": [
     {
@@ -246,8 +246,8 @@
     },
     {
       "path": "scripts/historian.mjs",
-      "size": 24834,
-      "bytes_sha256": "sha256:b1845e66df94ee886f6ec7e4c5c592c07d99204afe36456eaaadef528ad19f56"
+      "size": 25437,
+      "bytes_sha256": "sha256:bd59e49c73b4e33150d8819854187937fd3e7cc53ab67e62f8685ec56b7c859e"
     },
     {
       "path": "scripts/init-workspace.mjs",
@@ -256,8 +256,8 @@
     },
     {
       "path": "scripts/judge.mjs",
-      "size": 157835,
-      "bytes_sha256": "sha256:fe887883e0897d68ac33bae0e644c92b9038a5b3206ec65e13e9111d9c54c350"
+      "size": 159318,
+      "bytes_sha256": "sha256:a02341287e79ba3df65ecd4a2ada0ae48e3462d9a669f1d4fd45047eb4163af6"
     },
     {
       "path": "scripts/lenses/handlers/clinical.mjs",
@@ -296,8 +296,8 @@
     },
     {
       "path": "scripts/release/media.mjs",
-      "size": 2141,
-      "bytes_sha256": "sha256:c6171fa170e8b4307dba25b4d41c96b2c125fe70631172d7186cc5871f62f460"
+      "size": 2161,
+      "bytes_sha256": "sha256:0ce6050482b567236923be258d771e038b4fe762747517ce53570bdc3b6c2604"
     },
     {
       "path": "scripts/rules/legacy/tool-results.mjs",
@@ -335,6 +335,11 @@
       "bytes_sha256": "sha256:766904d5650b857a9bffecdc0f6074c699e102013bb3069181341c802f007182"
     },
     {
+      "path": "scripts/tools/build-adapter-contract.mjs",
+      "size": 696,
+      "bytes_sha256": "sha256:a30180929476d8ef792bfc82547e1b08b4ff0867cd6f10357938be325198a731"
+    },
+    {
       "path": "scripts/tools/build-calibration-contracts.mjs",
       "size": 1685,
       "bytes_sha256": "sha256:4301922f10bd4416086631e571cb0b44cce28c54174b1c5def439050d27a1b6e"
@@ -348,6 +353,11 @@
       "path": "scripts/tools/calibration.mjs",
       "size": 4951,
       "bytes_sha256": "sha256:f284c96dfa5bad6cef4f673fac2fc5ecdf7bd298aa3d8b7b8c543860f87fc63d"
+    },
+    {
+      "path": "scripts/tools/legacy-result-adapter.mjs",
+      "size": 2508,
+      "bytes_sha256": "sha256:e3d3d38369248f352ea57b1b796ce5964b197f53891272a690c53caf5fde2b48"
     },
     {
       "path": "scripts/tools/protocol.mjs",
@@ -368,6 +378,11 @@
       "path": "team/conventions.md",
       "size": 8826,
       "bytes_sha256": "sha256:e8b3c27367caaba5b85f797cdaa8ff0fb340b07afbaf3f9b131fc78aff18dff2"
+    },
+    {
+      "path": "tools/adapters/legacy-result-adapter.json",
+      "size": 477,
+      "bytes_sha256": "sha256:0b980802512919b4ef5c70b908b5abab612a54217ea94716d9e1bdea7b9b1314"
     },
     {
       "path": "tools/calibration/.gitkeep",

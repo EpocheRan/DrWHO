@@ -19,6 +19,7 @@ export const MEDIA_DIRS = [
   'tools/cards',
   'tools/sandbox',
   'tools/calibration',
+  'tools/adapters',
 ];
 
 const EXCLUDED_SEGMENTS = new Set(['cache', 'node_modules', '.git', 'tmp']);

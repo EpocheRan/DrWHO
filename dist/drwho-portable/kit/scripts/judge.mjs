@@ -720,6 +720,15 @@ for (const use of evidenceToolUses) {
     for (const problem of validateV2Envelope(resultJson, { tool_id: use.toolId, result_mode: protocol.mode })) {
       errors.push(`${use.where}: v2_result_envelope_invalid: ${problem}`);
     }
+    if (resultJson.emitted_by === 'legacy-result-adapter') {
+      const adapterMeta = readJsonSafe(path.join(ROOT, 'tools', 'adapters', 'legacy-result-adapter.json'));
+      if (!adapterMeta) errors.push(`${use.where}: legacy_result_adapter_missing`);
+      else {
+        if (resultJson.adapter_version !== adapterMeta.version) errors.push(`${use.where}: adapter_version_mismatch`);
+        if (resultJson.adapter_artifact_sha256 !== adapterMeta.artifact_sha256) errors.push(`${use.where}: adapter_artifact_hash_mismatch`);
+        if (typeof resultJson.source_result_sha256 !== 'string') errors.push(`${use.where}: adapter_source_hash_missing`);
+      }
+    }
     const bindings = Array.isArray(use.doc.tool_bindings) ? use.doc.tool_bindings : [];
     const matching = bindings.find((b) => b && b.tool_id === use.toolId);
     if (bindingRequired && matching) {
@@ -2282,6 +2291,19 @@ for (const { doc: c, where } of commitmentDocs) {
     continue;
   }
   const freezeAt = Date.parse(freezeEv.at);
+  for (const [eventType, binding, label] of [
+    ['recon-sealed', ticket.recon_snapshot, 'recon snapshot'],
+    ['prefreeze-review', ticket.prefreeze_review, 'prefreeze review'],
+  ]) {
+    if (!binding || typeof binding.path !== 'string' || typeof binding.sha256 !== 'string') continue;
+    const anchored = historyEvents.filter((ev) => ev && ev.type === eventType
+      && ev.payload_path === binding.path && ev.payload_hash === binding.sha256);
+    if (anchored.length !== 1) {
+      errors.push(`${ticketWhere}: ${eventType}_not_anchored_exactly_once — ${label} must have exactly one matching chain event (found ${anchored.length})`);
+    } else if (!(anchored[0].seq < freezeEv.seq)) {
+      errors.push(`${ticketWhere}: ${eventType}_postdates_freeze — ${label} event must precede campaign-freeze`);
+    }
+  }
   if (policyEntry && policyEntry.policy && policyEntry.policy.independence_required === true && verifiedCount > 0) {
     const outcomeEvents = historyEvents.filter((ev) => ev && ev.type === 'outcome-extracted' && ev.seq > freezeEv.seq);
     if (outcomeEvents.length === 0) {

@@ -1,6 +1,6 @@
 # DrWHO 便携发行包
 
-基于 release manifest（engine be84e05b33c889bafb5f46710ff7c1bda98132e2）生成；不要手工编辑本目录。
+基于 release manifest（engine a04f16139b6345343d3b54e385d5bf75f8ce8a43）生成；不要手工编辑本目录。
 
 ## 先决条件
 

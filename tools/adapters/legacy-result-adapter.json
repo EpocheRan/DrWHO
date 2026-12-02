@@ -1,0 +1,14 @@
+{
+  "schema": "drwho.tool_adapter.v1",
+  "id": "legacy-result-adapter",
+  "version": "1.0.0",
+  "artifact": "scripts/tools/legacy-result-adapter.mjs",
+  "artifact_sha256": "sha256:e3d3d38369248f352ea57b1b796ce5964b197f53891272a690c53caf5fde2b48",
+  "rule": "Wrap a recognized v1 result without changing source bytes; never claim native v2 emission.",
+  "result_fields": [
+    "adapter_version",
+    "adapter_artifact_sha256",
+    "source_result_sha256",
+    "emitted_by"
+  ]
+}
