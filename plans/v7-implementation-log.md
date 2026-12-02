@@ -128,7 +128,7 @@
 
 | 检查 | 结果 |
 |---|---|
-| `test-judge` | **120/120 must-fail、5/5 must-pass、0 FALSE-ALARM、WRONG-REASON 0、overall PASS** |
+| `test-judge` | **152/152 must-fail、5/5 must-pass、0 FALSE-ALARM、WRONG-REASON 0、overall PASS** |
 | `architecture`（`ARCH_ARCHIVES=1` + `ARCH_DIST=1`） | **25/25** |
 | `tests/studies` | **PASS** |
 | `tests/contracts` / `tests/decision` / `tests/power` / `tests/rules` | **19/19 / PASS / PASS / 6/6** |
@@ -140,7 +140,7 @@
 
 **遗留（非阻塞，Sponsor 复核项）**：v7.1 的严格 MDL/BF、曲线形状检验（non_monotone）、跨战役只读快照、C-10 模型独立性债务，均记录在方案 §17.2 与本日志前文。
 
-**测试矩阵差距（下一轮继续）**：方案 §11.3 目标 must-fail ≥150，当前实测 120（含基线 103）；缺的 30 条主要是：V7A/V7B 边界细分、V7C 的 compile→PF→freeze 判卷 integration、V7D 的 MDE/JP/SP 细分负测、V7E 的 Maximin freeze-reject 与 full-v70 激活行为、V7B 的 promote 11b/12 判卷化。代码闸门已实现，补齐的是判卷级断言与计数目标；不得用 `--only` 冒充全量。
+**测试矩阵差距（已关闭）**：方案 §11.3 目标 must-fail ≥150，当前实测 **152**（含基线 103；v7 新增 49）；must-pass 5/5。覆盖 V7A 护照/伪造冻结、V7B 七态/边界/parked、V7D JP/SP/recon 三门、V7E IN v2/抗噪/ECS、V7-POLICY 版本门。`--only` 仅用于调试，最终以 `scope=all` 报告为准。
 
 
 
