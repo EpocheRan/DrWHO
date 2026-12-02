@@ -109,3 +109,25 @@
 - **kill v6 单元测试**：用工作区副本放宽 full-v641.kill 版本白名单，不修改引擎策略；该放宽只存在于 temp fixture。
 - **H4/DM4 接受版本**：`full-v70` 已声明；`full-v641` 不变（P2/旧战役继续用旧版本）。
 - **P2 replay 不再写对比级 1/9 断言**（P2 的 10 个 contrast 无单一 predicted 向量），只断言假设级 4/1 与 CP 下界。
+
+## 最新全量验证（提交 5f0beb2 后）
+
+| 检查 | 结果 |
+|---|---|
+| `node scripts/test-judge.mjs` | **PASS**：must-fail 111/111、must-pass 3/3、FALSE-ALARM 0、WRONG-REASON 0 |
+| `node tests/architecture/run.mjs` | **PASS**：23/23 |
+| `ARCH_ARCHIVES=1 node tests/architecture/run.mjs` | **PASS**：24/24（P1/P2 归档字节与 warnings 零变化） |
+| `node tests/studies/run.mjs` | **PASS**：0 failure（E2E/design/promote） |
+| `node tests/contracts/units.test.mjs` | **PASS**：19/19 |
+| `node tests/decision/p2-replay.test.mjs` | **PASS**：4 refuted + 1 inconclusive；CP 下界 0.398 |
+| `node scripts/build-portable.mjs` | **PASS**：archive regression PASS；dist files=134 |
+| `node scripts/build-portable.mjs --check` | **PASS** |
+| `node scripts/registry.mjs check TOOL-0001..0004` | 未在最后一次复跑（PR-06 未改动工具链） |
+
+## 下一轮继续（按顺序）
+
+1. judge 接入 PR-09 三门：JP v2 DIGR 重算、SP v2 拓扑守恒、recon v3 分母/先验门。
+2. 补测试：V7C 判卷 integration（compile→PF→freeze）、V7D（MDE/EIGR/SP）、V7E（IN v2/Maximin/ECS/激活）、`tests/power/p2-replay.mjs`。
+3. 文档：C-12 定稿写入 `team/conventions.md`；`AGENTS.md` 十五步/命令；`README.md` v7；最终验收表。
+4. 终版发行：全量复跑 + `ARCH_DIST=1` + registry check + release approval + 最终 git 提交。
+
