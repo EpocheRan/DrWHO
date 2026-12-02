@@ -126,8 +126,20 @@
 
 ## 下一轮继续（按顺序）
 
-1. judge 接入 PR-09 三门：JP v2 DIGR 重算、SP v2 拓扑守恒、recon v3 分母/先验门。
-2. 补测试：V7C 判卷 integration（compile→PF→freeze）、V7D（MDE/EIGR/SP）、V7E（IN v2/Maximin/ECS/激活）、`tests/power/p2-replay.mjs`。
-3. 文档：C-12 定稿写入 `team/conventions.md`；`AGENTS.md` 十五步/命令；`README.md` v7；最终验收表。
-4. 终版发行：全量复跑 + `ARCH_DIST=1` + registry check + release approval + 最终 git 提交。
+1. V7E 专项判卷用例：IN v2 篡改（info_weight/z/bf）、supersedes 欠功效拒绝、Maximin freeze-reject、ECS progressive/degenerating、full-v70 激活行为。
+2. 文档收尾：`AGENTS.md` 的 v7 十五步/命令（C-12 已写入 `team/conventions.md`，README 仍待更新）。
+3. 终版发行：`ARCH_DIST=1`、release approval、最终 git 提交与发行说明（P2 回放公开三件套）。
+
+## 最新验证（C-12 落盘后）
+
+| 检查 | 结果 |
+|---|---|
+| `test-judge` | **116/116 must-fail、4/4 must-pass、0 FALSE-ALARM、overall PASS** |
+| `architecture`（默认 / `ARCH_ARCHIVES=1`） | **23/23 / 24/24** |
+| `tests/studies` | **PASS** |
+| `tests/contracts` / `tests/decision` / `tests/power` / `tests/rules` | **19/19 / PASS / PASS / 6/6** |
+| `registry check TOOL-0001` | PASS |
+| `build-portable`（含归档硬门） / `--check` | **PASS / PASS**（dist files=136） |
+| `team/conventions.md` C-12 | 已写入（Sponsor 裁决文本） |
+
 

@@ -88,3 +88,13 @@
 - **跨根校验**：`studies.mjs verify` 只从引擎根调用 `judge.mjs` / `historian.mjs --root <ws>`；Schema/policies/domains 只从 engineRoot 读取，工作区同名文件不得覆盖。
 - **归档诚实**：`studies.mjs archive` 只保证 inventory 与链验证可追溯，**不要求 judge PASS**；允许红链原样封存并记录 `judge_status`。任何归档都不得修改、重签或删除已锚定 payload。
 - **不入库**：`../DrWho-studies` 不进入本仓库 Git；迁移到该目录前先做 archive manifest 与链校验，迁移后不得把旧 `research/` 或 `DrWho-runs/` 作为活入口。
+
+
+## C-12 · v7 判别率与单源契约（2026-12-02，Human Sponsor 裁决）
+
+- **七态与双比率**：`verdict` 不再只有 kill/survive。对比级与假设级分别报告 `EffectiveDiscriminativeRate = |refuted|/|decided|`、`InformationYield = |decided|/|tested|`；两比率只作描述性指标，必须带 `decided_count`、Clopper-Pearson 95% 区间与 `not_estimable`（空分母禁止写 0/100%）。
+- **C-2 豁免双闸**：只有 `decided_count >= 10` 且 CP95 下界 `>= 0.50` 时，判别率才可用于 C-2 的击杀率豁免；3/3、4/4 一律不达标。欠功效 `inconclusive_underpowered` 从分子/分母剔除，并写入 `map/boundaries/B-*.json`（`boundary_class: sample_size_wall`）。
+- **回放不是重判**：对历史战役的新语义复算只能作为演示；归档字节、K 卡与 settlement 不得改写。P2 回放对外呈现「旧 5/5 → 新 4/1」时必须同时给出差异原因与免责声明。
+- **单源契约**：H 的 `matrix_predictions` 与 DM 的 `cell_orders` 只能由 `compile-contract` 从同一 spec 推导；手改即 `compiled_artifact_drift`。单位/估计量在编译期检查。
+- **两级火箭**：Exploration 只产 `exploratory_finding`，不得 verified/冻结/结算；`studies promote` 必须有 hold-out 与 `power_at_target >= 0.80`，已暴露结局的数据只能进 `prior_basis`。
+- **v7 参数**：`prune_below_power=0.10`、`separator_min_weight=0.80`、v7.0 不支持 `non_monotone`（曲线形状检验留 v7.1）。

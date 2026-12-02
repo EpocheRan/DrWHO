@@ -33,7 +33,7 @@ import {
 import { createFixtureBase, copyFixture } from './testing/fixture-builder.mjs';
 import { isWorkspaceRoot } from './core/workspace.mjs';
 import {
-  E2E_CAMPAIGN, seedV641Campaign, freezeV641, addV3Passport, applyV3Tamper,
+  E2E_CAMPAIGN, seedV641Campaign, freezeV641, addV3Passport, applyV3Tamper, seedV7Artifacts,
 } from './testing/campaign-fixture.mjs';
 import { computeRateSnapshot } from './decision/states.mjs';
 
@@ -1884,6 +1884,50 @@ add('V7B-06', 'must-fail', '宽 CI 被自报为 refuted_directional', (d) => {
 add('V7B-13', 'must-fail', 'parked 对比必须绑定 PR 账本', (d) => {
   v7KillCard(d, [{ ...WIDE, reachability: 'future_dated' }, REFUTED_DIR], { boundary: true });
 }, /parked contrast .* needs parked_refs/);
+
+/* ---------------- v7 / PR-09–10：JP v2 / SP v2 / recon v3 闸门 ---------------- */
+add('V7D-01', 'must-pass', '合法 JP v2 + SP v2 + recon v3 夹具通过判卷', (d) => {
+  seedV7Artifacts(d);
+}, null);
+add('V7D-02', 'must-fail', 'DIGR 数值手改必须判红', (d) => {
+  seedV7Artifacts(d);
+  const p = path.join(d, 'ledger/jumps/JP-0001.json');
+  const jp = JSON.parse(fs.readFileSync(p, 'utf8'));
+  jp.candidates[0].eigr = Number(jp.candidates[0].eigr) + 0.01;
+  writeJson(d, 'ledger/jumps/JP-0001.json', jp);
+}, /eigr_mismatch/);
+add('V7D-03', 'must-fail', 'cell_refine 父格必须在演化前状态中存在', (d) => {
+  seedV7Artifacts(d);
+  const p = path.join(d, 'map/spaces/SP-0001.json');
+  const sp = JSON.parse(fs.readFileSync(p, 'utf8'));
+  sp.evolution_log[0].parent_cell_id = 'C99';
+  writeJson(d, 'map/spaces/SP-0001.json', sp);
+}, /cell_refine_parent_missing/);
+add('V7D-04', 'must-fail', 'denom_by_outcome 端点必须是 recon 表头', (d) => {
+  seedV7Artifacts(d);
+  const p = path.join(d, 'sources/recon/v7-recon.json');
+  const r = JSON.parse(fs.readFileSync(p, 'utf8'));
+  r.records[0].denom_by_outcome[0].endpoint_header = 'Not a header';
+  writeJson(d, 'sources/recon/v7-recon.json', r);
+}, /denom_by_outcome endpoint .* is not an outcome header/);
+add('V7D-05', 'must-fail', 'prior_sd_reference 的 source 必须 fetched 且锚定', (d) => {
+  seedV7Artifacts(d);
+  const p = path.join(d, 'sources/recon/v7-recon.json');
+  const r = JSON.parse(fs.readFileSync(p, 'utf8'));
+  r.records[0].prior_sd_reference[0].text_span_anchor = 'not in the source text';
+  writeJson(d, 'sources/recon/v7-recon.json', r);
+}, /text_span_anchor is not a verbatim substring/);
+add('V7D-06', 'must-fail', '被剪枝候选不得被选为主攻', (d) => {
+  seedV7Artifacts(d);
+  const p = path.join(d, 'ledger/jumps/JP-0001.json');
+  const jp = JSON.parse(fs.readFileSync(p, 'utf8'));
+  const victim = jp.candidates.find((c) => c.question_id !== jp.selected_question_id);
+  victim.f_recon = 0;
+  victim.disposition = 'selected_primary';
+  jp.candidates.forEach((c) => { if (c !== victim) c.disposition = 'parked_frontier'; });
+  jp.selected_question_id = victim.question_id;
+  writeJson(d, 'ledger/jumps/JP-0001.json', jp);
+}, /pruned|selected_question_id/);
 
 /* ---------------- runner ---------------- */
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'drwho-negative-'));

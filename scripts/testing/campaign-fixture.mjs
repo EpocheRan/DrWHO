@@ -10,6 +10,8 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { sha256, canonical } from '../lib.mjs';
+import { normalizedEntropy } from '../power/metrics.mjs';
+import { sePrior, powerAtTarget } from '../power/mde.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const ENGINE_ROOT = path.resolve(HERE, '..', '..');
@@ -396,3 +398,133 @@ export function enablePolicyInFixture(dir, policyId) {
 export function runJudgeOn(dir, reportPath, judgeRoot = ENGINE_ROOT) {
   return runNode(judgeRoot, 'judge.mjs', ['--root', dir, '--report', reportPath], judgeRoot);
 }
+
+/* ---------------- PR-09 v7 artifact fixture（JP v2 / SP v2 / recon v3，无需冻结） ---------------- */
+
+const V7_CAMP = 'P99-V7';
+
+function bytesSha256(file) {
+  return 'sha256:' + cryptoHash(file);
+}
+import crypto from 'node:crypto';
+function cryptoHash(file) {
+  return crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+}
+
+export function seedV7Artifacts(dir) {
+  // board：清掉测试基座任务卡，避免 board projection stale
+  const tasksDir = path.join(dir, 'team/tasks');
+  if (fs.existsSync(tasksDir)) {
+    for (const name of fs.readdirSync(tasksDir)) if (/^T-[0-9]{4}\.json$/.test(name)) fs.rmSync(path.join(tasksDir, name), { force: true });
+  }
+  setBoard(dir, {
+    campaign_id: V7_CAMP, goal_id: 'goal-p99-v7', campaign_policy: 'full-v70', domain_id: 'clinical_rct',
+    requires_scout: false, degraded_single_model: false, state: 'open', tasks: [], settlements: [], next_task: null,
+  });
+  const policyHash = bytesSha256(path.join(dir, 'policies/full-v70.json'));
+  const lensHash = bytesSha256(path.join(dir, 'domains/clinical_rct.json'));
+  writeJson(dir, 'campaign/governance.json', {
+    schema: 'drwho.campaign_governance.v1',
+    campaign_id: V7_CAMP, goal_id: 'goal-p99-v7',
+    policy: { id: 'full-v70', version: '7.0.0', sha256: policyHash },
+    domain: { id: 'clinical_rct', lens_sha256: lensHash },
+    independence: { mode: 'heterogeneous_required', critic_roles: ['Skeptic', 'Reader'] },
+    allowed_tools: [], approved_at: '2026-12-02T00:00:00Z',
+  });
+  writeJson(dir, 'sources/src-0001.json', {
+    url: 'https://example.org/v7-methods', fetched_at: '2026-12-02T00:00:00Z',
+    source_status: 'fetched', text: 'Prior methods literature reports a CRP change SD 1.0 mg/L in stable cohorts.',
+  });
+  writeJson(dir, 'sources/recon/v7-recon.json', {
+    schema: 'drwho.recon_snapshot.v3', schema_version: 3, recon_id: 'v7-recon', campaign_id: V7_CAMP,
+    domain_id: 'clinical_rct', inspected_at: '2026-12-02T00:00:00Z', outcome_counts_inspected: false,
+    records: [{
+      dataset_id: 'NCT-V7-1', design_metadata: 'RANDOMIZED / OPEN', total_enrollment_or_rows: 100,
+      arm_or_series_labels: ['Film', 'Lozenge'], available_covariate_headers: ['Age'],
+      adverse_event_terms_present: [{ term: 'Nausea', organ_system: 'Gastrointestinal disorders' }],
+      outcome_measures_headers: [{ title: 'Change in CRP', measure_type: 'MEAN', param_type: 'MEAN', unit: 'mg/L', time_frame: 'Mean of 6- and 12-months', estimand_kind: 'change_from_baseline' }],
+      participant_flow_headers: { has_flow_module: true, drop_withdraw_reasons_listed: [] },
+      design_anomalies_noted: ['open label'],
+      denom_by_outcome: [{ endpoint_header: 'Change in CRP', n_exposed: 16, n_comparator: 17, denominator_source: 'outcome_group_denom' }],
+      prior_sd_reference: [{ value: 1, unit: 'mg/L', source_id: 'src-0001', applicable_to: ['Change in CRP'], pre_trial: true, text_span_anchor: 'SD 1.0 mg/L' }],
+    }],
+  });
+  for (let i = 1; i <= 6; i++) {
+    writeJson(dir, `hypotheses/drafts/${V7_CAMP}/HD-000${i}.json`, {
+      schema: 'drwho.hypothesis_draft.v1', draft_id: `HD-000${i}`, campaign_id: V7_CAMP,
+      draft_slot: ['mainstream', 'counter_consensus', 'unit_shift', 'artifact_or_selection'][i % 4],
+      statement: `Draft ${i}: competing v7 explanation.`, mechanism: `Mechanism ${i}: v7 fixture mechanism.`, confidence: 0.4,
+    });
+  }
+  writeJson(dir, 'map/cracks/CR-0001.json', {
+    schema: 'drwho.crack.v1', crack_id: 'CR-0001', claim_a: 'a', claim_b: 'b', statement: 'fixture open crack',
+    evidence_refs: [], status: 'open', bridge_ref: null,
+  });
+  const qdefs = [
+    { id: 'Q1', op: 'J2_boundary_bypass', signs: ['+', '-', '0', '+', '-', '+'] },
+    { id: 'Q2', op: 'J1_crack_refraction', signs: ['+', '+', '-', '-', '0', '+'] },
+    { id: 'Q3', op: 'J3_bridge_projection', signs: ['-', '+', '-', '0', '+', '-'] },
+    { id: 'Q4', op: 'J4_voi_challenger', signs: ['+', '-', '+', '-', '0', '+'] },
+    { id: 'Q5', op: 'J2_boundary_bypass', signs: ['0', '+', '-', '+', '-', '0'] },
+    { id: 'Q6', op: 'J1_crack_refraction', signs: ['+', '-', '0', '-', '+', '+'] },
+  ];
+  const divergence = {
+    schema: 'drwho.jump_divergence.v1', jump_id: 'JP-0001', campaign_id: V7_CAMP,
+    draft_ids: Array.from({ length: 6 }, (_, i) => `HD-000${i + 1}`),
+    questions: qdefs.map((q) => ({ question_id: q.id, signs: q.signs.map((sign, i) => ({ draft_id: `HD-000${i + 1}`, sign })) })),
+    recorded_at: '2026-12-02T00:00:00Z',
+  };
+  writeJson(dir, 'ledger/jumps/v7-divergence.json', divergence);
+  const chosen = qdefs.map((q, i) => {
+    const hSplit = normalizedEntropy(q.signs);
+    const leverage = 1 + 0.5 * (i === 0 ? 1 : 0); // Q1 linked to CR-0001（无 commitment 时 high_value 计数为 0）
+    const cCompute = 1;
+    const se = sePrior({ metric_kind: 'continuous_mean', n1: 16, n2: 17, sigma_prior: 1 });
+    const power = powerAtTarget({ theta_target: 2, se });
+    const eigr = hSplit * power * leverage / cCompute;
+    return { q, hSplit, leverage, eigr };
+  });
+  const best = chosen.reduce((m, x) => (x.eigr > m.eigr ? x : m), chosen[0]);
+  writeJson(dir, 'ledger/jumps/JP-0001.json', {
+    schema: 'drwho.jump_portfolio.v2', schema_version: 2, jump_id: 'JP-0001', campaign_id: V7_CAMP,
+    space_ref: 'SP-0001', recon_ref: 'v7-recon', divergence_ref: 'ledger/jumps/v7-divergence.json',
+    divergence_sha256: sha256(fs.readFileSync(path.join(dir, 'ledger/jumps/v7-divergence.json'), 'utf8')),
+    generated_at: '2026-12-02T00:00:00Z',
+    covered_operators: ['J1_crack_refraction', 'J2_boundary_bypass', 'J3_bridge_projection', 'J4_voi_challenger'],
+    candidates: chosen.map(({ q, eigr, leverage }) => ({
+      question_id: q.id, operator: q.op, target_cells: ['C01a'], question_text: `v7 candidate question ${q.id}`,
+      decision_stake: 'fixture decision', prior_basis: 'fixture prior basis',
+      power_inputs: { dataset_id: 'NCT-V7-1', endpoint_header: 'Change in CRP', metric_kind: 'continuous_mean', theta_target: 2, sigma_prior: 1 },
+      f_recon: 1, c_compute: 1, eigr, linked_crack_refs: q.id === 'Q1' ? ['CR-0001'] : [],
+      disposition: 'parked_frontier',
+    })).map((c) => (c.question_id === best.q.id ? { ...c, disposition: 'selected_primary' } : c)),
+    selected_question_id: best.q.id,
+  });
+  // SP v2：一次合法 cell_refine（C01 → C01a/C01b），高价值格有映射
+  writeJson(dir, 'map/spaces/SP-0001.json', {
+    schema: 'drwho.construction_space.v1', schema_version: 2, space_id: 'SP-0001', domain_id: 'clinical_rct',
+    topic: 'v7 topology fixture', updated_at: '2026-12-02T00:00:00Z',
+    axes: [
+      { axis_id: 'A1', name: 'route', orthogonality_rationale: 'route independent of layer', levels: ['film', 'lozenge'] },
+      { axis_id: 'A2', name: 'layer', orthogonality_rationale: 'layer independent of route', levels: ['oral', 'systemic'] },
+      { axis_id: 'A3', name: 'host', orthogonality_rationale: 'host independent', levels: ['naive', 'smoker'] },
+    ],
+    cells: [
+      { cell_id: 'C01a', coordinates: { A1: 'film', A2: 'oral', A3: 'naive' }, status: 'contested_crack', high_value: true, summary: 'refined child cell' },
+      { cell_id: 'C01b', coordinates: { A1: 'film', A2: 'oral', A3: 'smoker' }, status: 'unexplored_blank', high_value: false, summary: 'refined child cell' },
+      { cell_id: 'C02', coordinates: { A1: 'lozenge', A2: 'oral', A3: 'naive' }, status: 'unexplored_blank', high_value: false, summary: 'comparator cell' },
+      { cell_id: 'C03', coordinates: { A1: 'lozenge', A2: 'systemic', A3: 'naive' }, status: 'unexplored_blank', high_value: false, summary: 'blank cell' },
+      { cell_id: 'C04', coordinates: { A1: 'film', A2: 'systemic', A3: 'naive' }, status: 'unexplored_blank', high_value: false, summary: 'blank cell' },
+      { cell_id: 'C05', coordinates: { A1: 'film', A2: 'oral', A3: 'naive' }, status: 'unexplored_blank', high_value: false, summary: 'blank cell' },
+      { cell_id: 'C06', coordinates: { A1: 'lozenge', A2: 'oral', A3: 'smoker' }, status: 'unexplored_blank', high_value: false, summary: 'blank cell' },
+    ],
+    evolution_log: [{
+      op: 'cell_refine', at: '2026-12-02T00:00:00Z', reason: 'contested cell split by host severity',
+      before: { axis_ids: ['A1', 'A2', 'A3'], cell_ids: ['C01', 'C02', 'C03', 'C04', 'C05', 'C06'], high_value_cell_ids: ['C01'] },
+      after: { axis_ids: ['A1', 'A2', 'A3'], cell_ids: ['C01a', 'C01b', 'C02', 'C03', 'C04', 'C05', 'C06'] },
+      parent_cell_id: 'C01', child_cell_ids: ['C01a', 'C01b'],
+      cell_mapping: [{ from: 'C01', to: 'C01a' }], retired_high_value: [], artifact_refs: ['CR-0001'],
+    }],
+  });
+}
+

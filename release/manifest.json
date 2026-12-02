@@ -1,7 +1,7 @@
 {
   "schema": "drwho.release_manifest.v1",
   "engine_version": "6.5.0-dev",
-  "engine_commit": "cf5146a4dd34ed05fc1735fa3caeb71be9730760",
+  "engine_commit": "3639be70e94e26eb592bbbcd629948064f5832d1",
   "hash_policy": "bytes-v1",
   "files": [
     {
@@ -281,8 +281,8 @@
     },
     {
       "path": "scripts/judge.mjs",
-      "size": 178182,
-      "bytes_sha256": "sha256:d179b60674ffacdf2a64ce192b82e6492ec7c0f92466ad54418da8f7dc5cc6ca"
+      "size": 185230,
+      "bytes_sha256": "sha256:ad406c72d6a85a3d913b95536bb7a7ec02e9dd9f2928c0daf2ab8453d628bd44"
     },
     {
       "path": "scripts/lenses/handlers/case.mjs",
@@ -318,6 +318,11 @@
       "path": "scripts/power/mde.mjs",
       "size": 4915,
       "bytes_sha256": "sha256:723d6f4c7f9d99786f38111218606d96122a2804590e297bc52d8e9f591e52a2"
+    },
+    {
+      "path": "scripts/power/metrics.mjs",
+      "size": 2696,
+      "bytes_sha256": "sha256:05ddeb1a96f8d6bb404fdc88a7ae58dc971f30afca2566d831ee8dd3d2dd92e2"
     },
     {
       "path": "scripts/predictions.mjs",
@@ -365,19 +370,24 @@
       "bytes_sha256": "sha256:958698de565c349a34ff5feb8eefe0629f41832e20e4b7e263575567a8ed2c01"
     },
     {
+      "path": "scripts/rules/space-topology.mjs",
+      "size": 4660,
+      "bytes_sha256": "sha256:d13eacac626d9a2aa2077266feda56f5ce5335ad1f78ceae202ca3485bd45310"
+    },
+    {
       "path": "scripts/studies.mjs",
       "size": 34773,
       "bytes_sha256": "sha256:a80c8238ab52f406c8274fa090f098594d745667f2341969ee5e3dc3e3cd4479"
     },
     {
       "path": "scripts/test-judge.mjs",
-      "size": 114237,
-      "bytes_sha256": "sha256:863915dcdd038a172cbc7b88c442831560e3ab0d25bd6c2e54720957ff4491a1"
+      "size": 116531,
+      "bytes_sha256": "sha256:cb2d6e512b9ba3dd787045885a93255b4103a956ce7750b6dde88aecb89484a4"
     },
     {
       "path": "scripts/testing/campaign-fixture.mjs",
-      "size": 19735,
-      "bytes_sha256": "sha256:bdf7fb1945161ddc05c687c71344010aeda3878ae119653825df9e4a09e7c02f"
+      "size": 28514,
+      "bytes_sha256": "sha256:ff2ceab37b5f644c931647bdc8ee0071a283a3480c3d07e44eb2e7e745475fb5"
     },
     {
       "path": "scripts/testing/fixture-builder.mjs",
@@ -446,8 +456,8 @@
     },
     {
       "path": "team/conventions.md",
-      "size": 12116,
-      "bytes_sha256": "sha256:4d4161b74e04bb9850e90fe7d886bec6140c59003fd33e541374efb19e465f87"
+      "size": 13623,
+      "bytes_sha256": "sha256:986432527ee9db3fa4449f6778a29c03cca6212ea8509c2835f391b29d206b0d"
     },
     {
       "path": "tools/adapters/legacy-result-adapter.json",

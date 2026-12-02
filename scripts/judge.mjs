@@ -33,6 +33,8 @@ import { compileContract, compileProjection, COMPILER_VERSION } from './campaign
 import { snrWeight, zResidual, logBF } from './rules/residual.mjs';
 import { checkFamilyConvergence } from './rules/convergence.mjs';
 import { qnorm } from './power/mde.mjs';
+import { normalizedEntropy, powerForCandidate, isOpenCrack, countUnattackedHighValue } from './power/metrics.mjs';
+import { replaySpaceState, checkHighValueConservation } from './rules/space-topology.mjs';
 
 const args = process.argv.slice(2);
 const taskFilter = valueOf('--task');
@@ -267,6 +269,14 @@ for (const file of walk(path.join(WS, 'map', 'spaces'), (p) => /^SP-[0-9]{4}\.js
     }
   }
   if (doc.space_id) spaceIndex.set(doc.space_id, { doc, where, ids });
+  if (Number(doc.schema_version) >= 2) {
+    try {
+      replaySpaceState(doc);
+      for (const err of checkHighValueConservation(doc)) errors.push(`${where}: ${err}`);
+    } catch (e) {
+      errors.push(`${where}: ${e.code || 'space_topology_invalid'}: ${e.message}`);
+    }
+  }
 }
 
 const RECON_LEAK_KEYS = /"(numAffected|affected|rr|or|rd|hr|p_value|ci95)"\s*:/i;
@@ -337,6 +347,7 @@ for (const file of walk(path.join(WS, 'ledger', 'jumps'), (p) => /^JP-[0-9]{4}\.
   }
   const seen = new Set();
   for (const cand of candidates) {
+    if (Number(doc.schema_version) >= 2) continue; // v2 走 §闸门 0b 的 DIGR 重算
     if (!cand || typeof cand !== 'object') continue;
     const id = String(cand.question_id || '?');
     if (seen.has(id)) errors.push(`${where}: duplicate question_id ${id}`);
@@ -352,6 +363,9 @@ for (const file of walk(path.join(WS, 'ledger', 'jumps'), (p) => /^JP-[0-9]{4}\.
       errors.push(`${where}: candidate ${id} is missing a numeric score factor (${nums.join('/')})`);
     }
   }
+  if (Number(doc.schema_version) >= 2) {
+    // v2：选中规则由闸门 0b 的 DIGR argmax 校验；此处不套用旧 JumpScore。
+  } else {
   const selected = candidates.find((c) => c && String(c.question_id) === String(doc.selected_question_id));
   if (!selected) {
     errors.push(`${where}: selected_question_id ${doc.selected_question_id} is not among the candidates`);
@@ -368,6 +382,7 @@ for (const file of walk(path.join(WS, 'ledger', 'jumps'), (p) => /^JP-[0-9]{4}\.
     if (typeof selected.expected_jump_score === 'number' && selected.expected_jump_score < best - 1e-9) {
       errors.push(`${where}: selected_question_id ${selected.question_id} is not the highest-scoring non-pruned jump (${selected.expected_jump_score} < ${best})`);
     }
+  }
   }
   jumpDocs.push({ doc, where });
 }
@@ -2771,6 +2786,94 @@ for (const { doc: dm, where: mw } of dmDocs) {
   const mask = readJsonSafe(path.join(WS, 'judge', `power-mask-${camp}.json`));
   if (!mask) errors.push(`${mw}: power_mask_missing — run compile-contract --write`);
   else if (mask.campaign_id !== camp) errors.push(`${mw}: power_mask_campaign_mismatch`);
+}
+
+/* 闸门 0b · JP v2 DIGR（PR-09B / V7D）：全部因子由 judge 从 divergence/recon/SP/CR 重算 */
+for (const { doc: jp, where: jw } of jumpDocs) {
+  if (!(Number(jp.schema_version) >= 2)) continue;
+  const divPath = jp.divergence_ref ? path.join(WS, String(jp.divergence_ref)) : null;
+  if (!divPath || !inside(WS, divPath) || !fs.existsSync(divPath)) {
+    errors.push(`${jw}: divergence_missing ${jp.divergence_ref || '?'}`);
+    continue;
+  }
+  if (sha256(readText(divPath)) !== jp.divergence_sha256) errors.push(`${jw}: divergence_sha256_mismatch`);
+  const div = readJsonSafe(divPath);
+  const pool = draftsByCampaign.get(jp.campaign_id) || [];
+  const poolIds = pool.map((p) => p.doc && p.doc.draft_id).filter(Boolean);
+  if (!div || !Array.isArray(div.draft_ids) || div.draft_ids.length < 6) errors.push(`${jw}: divergence needs >=6 draft ids`);
+  for (const id of poolIds) {
+    if (!div || !Array.isArray(div.draft_ids) || !div.draft_ids.includes(id)) errors.push(`${jw}: divergence not covering ${id}`);
+  }
+  const reconCamp = reconDocsForCampaign(jp.campaign_id)[0] && reconDocsForCampaign(jp.campaign_id)[0].doc;
+  const spaceEntry = spaceIndex.get(
+    (commitByCampaign.get(jp.campaign_id) && commitByCampaign.get(jp.campaign_id).doc.space_ref) || '',
+  );
+  const candidates = Array.isArray(jp.candidates) ? jp.candidates : [];
+  const scored = [];
+  for (const cand of candidates) {
+    const q = div && Array.isArray(div.questions) ? div.questions.find((x) => x && x.question_id === cand.question_id) : null;
+    if (!q || !Array.isArray(q.signs)) { errors.push(`${jw}: divergence question ${cand.question_id} missing sign table`); continue; }
+    for (const id of poolIds) if (!q.signs.some((s) => s && s.draft_id === id)) errors.push(`${jw}: divergence question ${cand.question_id} missing sign for ${id}`);
+    let hSplit;
+    try { hSplit = normalizedEntropy(q.signs.map((s) => s.sign)); }
+    catch (e) { errors.push(`${jw}: ${e.message}`); continue; }
+    const dsId = cand.power_inputs && cand.power_inputs.dataset_id;
+    const rec = reconCamp && Array.isArray(reconCamp.records) ? reconCamp.records.find((r) => r.dataset_id === dsId) : null;
+    if (!rec) { errors.push(`${jw}: candidate ${cand.question_id} power_inputs dataset not in recon`); continue; }
+    let power;
+    try { power = powerForCandidate(cand, rec); }
+    catch (e) { errors.push(`${jw}: ${e.message} for ${cand.question_id}`); continue; }
+    const leverage = 1
+      + 0.5 * (Array.isArray(cand.linked_crack_refs) ? cand.linked_crack_refs.filter((ref) => isOpenCrack(crackDocs, ref)).length : 0)
+      + 0.3 * countUnattackedHighValue(spaceEntry, cand.target_cells);
+    const fRecon = cand.f_recon === undefined ? cand.F_recon : cand.f_recon;
+    const cCompute = cand.c_compute === undefined ? cand.C_compute : cand.c_compute;
+    if (fRecon !== 0 && fRecon !== 1) errors.push(`${jw}: candidate ${cand.question_id} f_recon must be 0/1`);
+    if (!(cCompute > 0)) { errors.push(`${jw}: candidate ${cand.question_id} c_compute must be > 0`); continue; }
+    const eigr = hSplit * power.power * leverage * (fRecon === 1 ? 1 : 0) / cCompute;
+    if (Math.abs(Number(cand.eigr) - eigr) > 1e-9) errors.push(`${jw}: eigr_mismatch for ${cand.question_id} declared ${cand.eigr}, recomputed ${eigr}`);
+    const pruned = fRecon !== 1 ? 'pruned_zero_recon'
+      : power.power < 0.10 ? 'pruned_underpowered_wall'
+        : hSplit === 0 ? 'pruned_consensus_no_information' : null;
+    if (pruned && String(cand.disposition) !== pruned) errors.push(`${jw}: candidate ${cand.question_id} should be ${pruned}, declared ${cand.disposition}`);
+    if (!pruned) scored.push({ id: cand.question_id, eigr });
+  }
+  const selected = candidates.find((c) => c && c.question_id === jp.selected_question_id);
+  if (!selected) errors.push(`${jw}: selected_question_id not among candidates`);
+  else if (!scored.some((s) => s.id === selected.question_id)) errors.push(`${jw}: selected_question_id is pruned — no informative question selected`);
+  else {
+    const best = scored.reduce((m, s) => (s.eigr > m.eigr ? s : m), scored[0]);
+    if (Math.abs(best.eigr - scored.find((s) => s.id === selected.question_id).eigr) > 1e-9) {
+      errors.push(`${jw}: selected_question_id is not the highest non-pruned DIGR (${best.id} ${best.eigr} > ${selected.question_id})`);
+    }
+  }
+}
+
+/* 闸门 0c · recon v3 零泄漏先验（PR-09A / V7D） */
+for (const { doc: r, where: rw } of reconDocs) {
+  if (!(Number(r.schema_version) >= 3)) continue;
+  for (const rec of Array.isArray(r.records) ? r.records : []) {
+    const headers = new Set((Array.isArray(rec.outcome_measures_headers) ? rec.outcome_measures_headers : []).map((h) => h && h.title));
+    for (const d of Array.isArray(rec.denom_by_outcome) ? rec.denom_by_outcome : []) {
+      if (!headers.has(d.endpoint_header)) errors.push(`${rw}: denom_by_outcome endpoint ${d.endpoint_header} is not an outcome header`);
+      if (!(Number.isInteger(d.n_exposed) && d.n_exposed >= 2)) errors.push(`${rw}: denom n_exposed invalid for ${d.endpoint_header}`);
+      if (!(Number.isInteger(d.n_comparator) && d.n_comparator >= 2)) errors.push(`${rw}: denom n_comparator invalid for ${d.endpoint_header}`);
+      if (d.denominator_source === 'participant_flow_milestone' && (!rec.participant_flow_headers || rec.participant_flow_headers.has_flow_module !== true)) {
+        errors.push(`${rw}: denominator_source participant_flow_milestone needs a flow module`);
+      }
+    }
+    for (const kind of ['prior_sd_reference', 'prior_baseline_rate']) {
+      for (const p of Array.isArray(rec[kind]) ? rec[kind] : []) {
+        const srcPath = path.join(WS, 'sources', `${p.source_id}.json`);
+        const src = readJsonSafe(srcPath);
+        if (!src || src.source_status !== 'fetched') { errors.push(`${rw}: ${kind} source ${p.source_id} is missing or not fetched`); continue; }
+        if (p.text_span_anchor && (typeof src.text !== 'string' || !src.text.includes(p.text_span_anchor))) {
+          errors.push(`${rw}: ${kind} text_span_anchor is not a verbatim substring of sources/${p.source_id}.json`);
+        }
+        if (p.pre_trial !== true) warnings.push(`${rw}: ${kind} source ${p.source_id} is not pre_trial — it may not be the sole basis for a primary attack`);
+      }
+    }
+  }
 }
 
 /* 闸门 1 · 显式臂序与 H↔DM 双向镜像（V64-01 / V64-02） */
