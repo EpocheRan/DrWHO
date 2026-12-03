@@ -291,6 +291,13 @@ function verify() {
         const dest = path.join(tmp, name);
         fs.mkdirSync(path.dirname(dest), { recursive: true });
         fs.writeFileSync(dest, data);
+        // mtime_ms 是清单中保留的观测证据；审计必须按清单恢复时间，
+        // 否则按 ZIP 字母顺序写文件会让 recon 看似晚于矩阵（V64-04 误报）。
+        const original = invByPath.get(name);
+        if (original && Number.isFinite(original.mtime_ms)) {
+          const stamp = new Date(original.mtime_ms);
+          fs.utimesSync(dest, stamp, stamp);
+        }
       }
       const report = path.join(tmp, '..', `report-${path.basename(tmp)}.json`);
       const judge = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'judge.mjs'), '--root', tmp, '--report', report], { encoding: 'utf8', timeout: 120000 });

@@ -1,7 +1,7 @@
 {
   "schema": "drwho.release_manifest.v1",
   "engine_version": "6.5.0-dev",
-  "engine_commit": "e85301eec5a1ea3d673c589c695a5a267fdee226",
+  "engine_commit": "1e42ae2ee345b6fb2ddc24f0c055c3e3134ee821",
   "hash_policy": "bytes-v1",
   "files": [
     {
@@ -46,8 +46,8 @@
     },
     {
       "path": "policies/degraded-models.allowlist.json",
-      "size": 658,
-      "bytes_sha256": "sha256:205b3486e412d789bb69a7edf05c0fce73cc0ce0598168d997b48010db7c40d4"
+      "size": 1236,
+      "bytes_sha256": "sha256:75ee1145194da0ac0d821d353a10bb7435bd40455eaed01aa6a919c00f725dae"
     },
     {
       "path": "policies/empty.json",
@@ -206,8 +206,8 @@
     },
     {
       "path": "scripts/archive.mjs",
-      "size": 16346,
-      "bytes_sha256": "sha256:11280c4497dee3b13795adc0d5161f6cfd6885ddf0d59d68c66b32d9777e9794"
+      "size": 16755,
+      "bytes_sha256": "sha256:f244cfc8c1bcd92215fd8b2c9d14134af0e4e08a01c1b51db4d87a7809e4506b"
     },
     {
       "path": "scripts/board.mjs",
@@ -221,8 +221,8 @@
     },
     {
       "path": "scripts/campaign/compile-contract.mjs",
-      "size": 19432,
-      "bytes_sha256": "sha256:8c1eb1a8b61807a3885c1653548fd2fa9dc6617dca78c91def7a6d1837f22eea"
+      "size": 19564,
+      "bytes_sha256": "sha256:2a3a31f6ea0ba8b2ff0d3d536b9761bb9f5293c35a60ba62006ea257c9c468f5"
     },
     {
       "path": "scripts/campaign/create-governance.mjs",
@@ -281,8 +281,8 @@
     },
     {
       "path": "scripts/judge.mjs",
-      "size": 186847,
-      "bytes_sha256": "sha256:8debc922b49903219ef4ec2bbf5ccc6ac1c4c210cac8aeecfeabe9155fed8afa"
+      "size": 187836,
+      "bytes_sha256": "sha256:23f171dd265ef4171ead0cccecf379a67e5155526ab1c25c64af319b4f82cd11"
     },
     {
       "path": "scripts/lenses/handlers/case.mjs",

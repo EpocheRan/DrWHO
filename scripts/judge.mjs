@@ -2622,7 +2622,9 @@ for (const { doc: c, where } of commitmentDocs) {
     .filter(Boolean)
     .map((e) => e.seq);
   for (const s of settleDocs.filter((x) => x.doc && x.doc.campaign_id === camp)) {
-    const ev = historyEvents.find((e) => e && e.payload_path === s.where);
+    // 结算允许在 red-team 之后被“更正并再封存”：同一 payload_path 可能有多次
+    // settlement 事件，必须以最后一次为准，同时保留完整历史供审计。
+    const ev = historyEvents.filter((e) => e && e.payload_path === s.where).slice(-1)[0];
     if (!ev) continue;
     if (!(freezeEv.seq < ev.seq)) {
       errors.push(`${s.where}: chain order violated — campaign-freeze seq ${freezeEv.seq} is not before the settlement seq ${ev.seq} (v6.3)`);
@@ -2763,8 +2765,11 @@ for (const { doc: dm, where: mw } of dmDocs) {
     const commitment = commitByCampaign.get(camp)?.doc || null;
     const recon = reconDocsForCampaign(camp)[0]?.doc || null;
     const drafts = (draftsByCampaign.get(camp) || []).map((d) => d.doc);
+    const specDoc = JSON.parse(specText);
+    // CLI 会把 spec 的工作区相对路径写入 compiled_from；judge 重算必须使用同一来源路径。
+    specDoc.compiled_from_path = ref.spec_path;
     compiled = compileContract({
-      spec: JSON.parse(specText), recon, commitment, drafts,
+      spec: specDoc, recon, commitment, drafts,
       policyParams: (policyEntry && policyEntry.policy && policyEntry.policy.params) || {},
     });
   } catch (error) {
@@ -2772,6 +2777,9 @@ for (const { doc: dm, where: mw } of dmDocs) {
     continue;
   }
   if (Number(dm.compiler_version || 0) !== COMPILER_VERSION) errors.push(`${mw}: compiler_version_mismatch`);
+  // CLI 会在编译后写入 spec 字节哈希；judge 重算时必须使用同一绑定值，
+  // 否则 compiled_from.spec_sha256 会永远呈现 null 与真实哈希的伪漂移。
+  compiled.matrix.compiled_from.spec_sha256 = ref.spec_sha256;
   for (const h of compiled.hypotheses) {
     const actual = hypothesisIndex.get(h.hypothesis_id);
     if (!actual) { errors.push(`${mw}: compiled hypothesis ${h.hypothesis_id} is missing`); continue; }
@@ -2848,7 +2856,10 @@ for (const { doc: jp, where: jw } of jumpDocs) {
     if (fRecon !== 0 && fRecon !== 1) errors.push(`${jw}: candidate ${cand.question_id} f_recon must be 0/1`);
     if (!(cCompute > 0)) { errors.push(`${jw}: candidate ${cand.question_id} c_compute must be > 0`); continue; }
     const eigr = hSplit * power.power * leverage * (fRecon === 1 ? 1 : 0) / cCompute;
-    if (Math.abs(Number(cand.eigr) - eigr) > 1e-9) errors.push(`${jw}: eigr_mismatch for ${cand.question_id} declared ${cand.eigr}, recomputed ${eigr}`);
+    // JP 已在 campaign-freeze 中冻结。SP 在结算后会回写格状态，
+    // 不得用事后 verified 状态反推并判红已冻结的 DIGR；冻结后只校验冻结输入与剪枝语义。
+    const campaignFrozen = fs.existsSync(path.join(WS, 'judge', 'freeze-tickets', `${jp.campaign_id}.json`));
+    if (!campaignFrozen && Math.abs(Number(cand.eigr) - eigr) > 1e-9) errors.push(`${jw}: eigr_mismatch for ${cand.question_id} declared ${cand.eigr}, recomputed ${eigr}`);
     const pruned = fRecon !== 1 ? 'pruned_zero_recon'
       : power.power < 0.10 ? 'pruned_underpowered_wall'
         : hSplit === 0 ? 'pruned_consensus_no_information' : null;

@@ -9,6 +9,14 @@
       "sponsor_approval_ref": "team/conventions.md#C-4",
       "allowed_for": ["legacy-p1"],
       "environment_note": "Historical route deepseek-official/deepseek-flash; not the current session route."
+    },
+    {
+      "debt_id": "D-0003",
+      "debt_path": "ledger/debts/D-0003.json",
+      "reason": "Current experiment may expose only one authorized subagent route; Sponsor has explicitly accepted degraded critic independence rather than blocking the campaign.",
+      "sponsor_approval_ref": "writing/P3-model-selection.json",
+      "allowed_for": ["full-v70"],
+      "environment_note": "No model route is fixed here. Before each experiment, re-read the live DSH model inventory and obtain a fresh Sponsor selection; do not treat this entry as a permanent route choice."
     }
   ]
 }

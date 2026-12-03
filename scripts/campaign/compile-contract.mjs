@@ -256,6 +256,7 @@ export function compileContract({ spec, recon, commitment, drafts = [], policyPa
     draft_count: drafts.length,
     draft_refs: drafts.map((d) => d.draft_id),
     covered_draft_slots: [...new Set(drafts.map((d) => d.draft_slot))],
+    datasets_grouping: Array.isArray(spec.datasets_grouping) ? spec.datasets_grouping : [],
     regimes: compiledRegimes.map((r) => ({
       regime_id: r.regime_id,
       dataset_id: r.dataset_id,
@@ -273,6 +274,7 @@ export function compileContract({ spec, recon, commitment, drafts = [], policyPa
       predictions: h.doc.matrix_predictions.map((p) => orderSymbol(p.expected_order)),
       cell_orders: h.doc.matrix_predictions.map((p) => p.expected_order),
     })),
+    compiler_version: COMPILER_VERSION,
     compiled_from: { spec_path: spec.compiled_from_path || null, spec_sha256: null, compiler_version: COMPILER_VERSION },
   };
   matrixBody.matrix_hash = sha256(canonical(matrixBody));

@@ -1,0 +1,21 @@
+{
+  "schema": "drwho.release_approval.v1",
+  "id": "APPR-2026-12-03-721aba76",
+  "archive_manifest_sha256": "sha256:721aba769f01daa32a010af7e7ca78091d666b05b14b135bb25109840a336a5a",
+  "archive_kind": "public",
+  "workspace_id": "ws-5e484cd0-97ea-4660-9e1e-34092b346213",
+  "scope": "public",
+  "sponsor": "Human Sponsor",
+  "approved_at": "2026-12-03T03:02:40.896Z",
+  "basis": "completed_campaign",
+  "experiment_basis": {
+    "study_id": "P3-sleep-cardiac-crescent-v2",
+    "rel_path": "campaigns/P3-sleep-cardiac-crescent-v2",
+    "judge_status": "pass",
+    "judge_report_sha256": "sha256:39411a7a023a31d734c63a7001c3903beec7c7f9652880b0bbce9b4e342d51c9",
+    "settlement_ref": "campaigns/P3-sleep-cardiac-crescent-v2/writing/P3-sleep-cardiac-crescent-v2-settlement-final.json",
+    "settlement_sha256": "sha256:a5c534f434742a91017d46bb3a6fed6b9114d97a3464c01885cd5846f7a25ed2",
+    "study_status": "settled"
+  },
+  "note": "Approval records the exact manifest hash and the completed-campaign basis; archive verify must be called with --expect-manifest-hash."
+}

@@ -162,6 +162,29 @@ Sponsor 书面确认 D1–D5 与 C-12 全文（无修改），并补充两条指
   `node scripts/release/approve.mjs --archive <zip> --sponsor <name> --scope public --campaign <study-id>` 签。
 - C-10 的「第二模型路由」仍是待办：本会话 `list_subagent_models` 仅返回 `deepseek-official/deepseek-flash`，下一轮实验前需按新 C-10 读取清单并询问 Sponsor。
 
+## P3-sleep-cardiac-crescent 新战役（2026-12-03）
+
+- Sponsor 选择 root=`kimi-coding/k3.1-pro`，全部子代理默认 `deepseek-official/deepseek-flash`；`subagent_model_admin defaults_set` 后探针子代理返回 ROUTE_OK。选型只写本战役 `team/manifest.json.model_routing`、`writing/P3-model-selection.json`、任务卡，不写引擎默认。
+- 显式降级：`team/board.json.degraded_single_model=true`，未结债 `D-0003`（同路由非异构独立性），引擎 allowlist 增加 `D-0003` 且 `allowed_for=[full-v70]`，无固定 model id。
+- 构造空间 `SP-0001`（4 轴 8 格）；零结局 recon v3（MABP/ECV/LVEF）；JP v2（DIGR）；承诺卡 `C-0001`（retrospective_reanalysis）。
+- Abducer 8 草稿四槽；单源 spec `SPEC-P3` 经 compile-contract 生成 H-0001..0003、DM v4、power-mask；`power_ok` 全格、`maximin.min_pair_distance=0.9457913522725154`、`conjunctive_ok=true`。
+- 独立 PF `ready_to_freeze`；冻结 seq=3（2026-12-03T02:23:51.056Z）。另一个子代理曾冻结后覆盖 PF，已由原审者恢复原始字节与 mtime，hash 与票据一致。
+- TOOL-0004 重算：MABP MD=-0.6 CI[-2.53,1.39]；ECV MD=-0.27 CI[-1.24,0.70]；LVEF MD=-1.45 CI[-4.2593,1.3593]（MAD 36，CPAP 49）。3 张 v3 verified 护照 + IN-0001 + K-0001（v6）。判定均主要 `refuted_insufficient_benefit`，不等于绝对无效。
+- Lead 自留 `F-0001`：探路时误读旧归档 CMR 变化量，已记 retrospective，不冒充前瞻。
+- 引擎修复：`compile-contract` 增加 `datasets_grouping` 与 `compiler_version`；judge 编译投影补齐 `compiled_from_path/spec_sha256`；冻结后不再用 SP 的实时 verified 状态反算冻结 JP 的 eigr（解决 SP 回写后 `eigr_mismatch` 的时序耦合）。
+- 当前：Reader 与 Skeptic 正在完成盲读/红队输出；最终 judge、历史封存与 release approval 待完成。
+
+## P3 v2 干净重跑与发行（2026-12-03）
+
+- 首次 P3 的 `writing/P3-sleep-cardiac-crescent-settlement.json` 在入链后被编辑，导致 `payload_hash` 不一致；已将首次尝试原样归档为 `archives/P3-sleep-cardiac-crescent`（judge/historian fail），未改写其链，随后新建 `campaigns/P3-sleep-cardiac-crescent-v2` 并重建全部契约/证据。该过程错误已在本日志公开。
+- v2 以同一份 SPEC 重新编译，PF `ready_to_freeze`，冻结 seq=3（02:53:26Z）。3 张 verified 护照、IN-0001、独立 Skeptic K-0001、独立 Reader `recreated=true`。
+- `studies verify P3-sleep-cardiac-crescent-v2`：judge=0、historian=0；history 10 events 无错误。最终 settlement 为 `writing/P3-sleep-cardiac-crescent-v2-settlement-final.json`，seq=10，时间戳与冻结一致。
+- 归档：`archive pack` 238 files，manifest `sha256:721aba769f01daa32a010af7e7ca78091d666b05b14b135bb25109840a336a5a`；`archive verify --run-audit` PASS。
+- `scripts/release/approve.mjs` 生成 `release/approvals/APPR-2026-12-03-721aba76.json`，绑定 `basis=completed_campaign`、judge PASS 与 final settlement。
+- 发行验证：`test-judge` 152/152 must-fail、5/5 must-pass、overall PASS；`tests/architecture`（ARCH_ARCHIVES+ARCH_DIST）25/25；`build-portable` 与 `--check` PASS。
+- 过程中发现并修复：archive 审计在解包时未按 manifest 恢复 `mtime_ms`，按 ZIP 字母顺序写文件造成 recon/PF 时间倒序误报。`scripts/archive.mjs` 已按清单恢复 mtime，归档审计通过。
+- 首次失败过程文件未改写：归档失败尝试保留作审计，干净 v2 是当前唯一 active campaign。
+
 
 
 
