@@ -483,6 +483,10 @@ function freezeCampaign() {
     const existingFreezeTicket = fs.existsSync(path.join(WS, 'judge', 'freeze-tickets', `${campId}.json`));
     const specPath = matrixDoc.compiled_from && matrixDoc.compiled_from.spec_path
       ? path.join(WS, String(matrixDoc.compiled_from.spec_path)) : null;
+    if (specPath && !inside(WS, specPath)) {
+      console.error('refused: compiled_from.spec_path escapes the workspace');
+      process.exit(2);
+    }
     if (!existingFreezeTicket && specPath && fs.existsSync(specPath)) {
       const specDoc = readJsonSafe(specPath);
       const requireBasis = Boolean(policyDoc.params && policyDoc.params.mde

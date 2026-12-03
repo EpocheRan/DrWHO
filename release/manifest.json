@@ -1,7 +1,7 @@
 {
   "schema": "drwho.release_manifest.v1",
   "engine_version": "6.5.0-dev",
-  "engine_commit": "c5b34702d232adcaacc5635855e504041a82b133",
+  "engine_commit": "7caed24f343536ae892da4429162334a6ead9049",
   "hash_policy": "bytes-v1",
   "files": [
     {
@@ -271,8 +271,8 @@
     },
     {
       "path": "scripts/historian.mjs",
-      "size": 34089,
-      "bytes_sha256": "sha256:a6893beb0f3d1cd7f81c68c405afd2562b8678da29b7f0b8c093ad9c4032c909"
+      "size": 34242,
+      "bytes_sha256": "sha256:5020cb0c23ea91fd11cc9122dc48c94bd2187b29a8653b7429be746cd43d99da"
     },
     {
       "path": "scripts/init-workspace.mjs",
