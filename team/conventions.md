@@ -66,17 +66,16 @@
 
 ## C-10 · 研究/战役开工前的人工模型选择（2026-12-02，Human Sponsor 裁决）
 
-- **触发**：任何新研究或 full 战役，在写承诺卡/创建 campaign governance 之前，Lead 必须停一次并向 Sponsor 提问，不得替选、不得默认：
+- **触发**：任何新研究或 full 战役，在写承诺卡/创建 campaign governance 之前，Lead 必须停一次并向 Sponsor 提问，不得替选、不得默认。问题模板按**实测清单**生成，不得预设候选：
   「本轮独立模型（Skeptic / Reader / PreFreezeAuditor / BridgeScout）用哪条路由？
-   A) `kimi-coding/k3.1-pro`（已实测，推荐）
-   B) `aliyun/qwen4-max`（需先烟测）
-   C) 其他（需先配置 provider/key）
-   建造者固定 `deepseek-official/deepseek-flash`。」
-- **开跑前读取 DSH 可用模型清单（2026-12-03 Sponsor 补充）**：提上述问题之前，Lead 必须先调用 DSH 的模型发现能力（`list_subagent_models`；需要细分时再按 provider 查询）读取**当前实际可用/已授权的路由**，把完整清单原样呈给 Sponsor 选择。不得凭记忆列举候选、不得默认 `deepseek-official/deepseek-flash`、不得以「用户没回答」代替选择；若清单为空或只有一条路由，必须如实报告并按降级程序处理。
+   <把 `list_subagent_models`（必要时按 provider 查询）返回的实际 provider/model 原样列出>
+   建造者/Lead 路由：<由 Sponsor 指定，可与本轮独立角色不同>」
+- **开跑前读取 DSH 可用模型清单（2026-12-03 Sponsor 补充）**：提上述问题之前，Lead 必须先调用 DSH 的模型发现能力（`list_subagent_models`；需要细分时再按 provider 查询）读取**当前实际可用/已授权的路由**，把完整清单原样呈给 Sponsor 选择。不得凭记忆列举候选、不得默认某条路由、不得以「用户没回答」代替选择；若清单为空或只有一条路由，必须如实报告并按降级程序处理。
+- **不得固化选型（2026-12-03 Sponsor 补充）**：模型选型只能写入**本战役的数据工件**（`team/manifest.json.model_routing`、任务卡 `model_route`、`writing/` 的 selection record）；**不得**写进 `scripts/`、`policies/`、`domains/`、`tests/` 等引擎代码或任何全局默认配置。迁移到新环境后必须重新读取清单、重新询问 Sponsor，不得沿用旧选型。
 - **留痕**：Sponsor 的选择写入该战役 `team/manifest.json` 的 `model_routing`、承诺卡/任务卡 `model_route`，并在 `writing/` 留一条 selection record。没有记录不得开 full 战役。
 - **执行通道**（按本机 DSH 现状）：
   1. 若 `subagent` 显式 `provider/model` 被接受，直接传 Sponsor 选定的路由；
-  2. 若显式路由被拒（本机 DSH 未开会话级子代理模型授权时的现状），用 `subagent_model_admin defaults_set` 把默认路由切到选定模型，派完独立角色再切回 `deepseek-official/deepseek-flash`；一批只派一个角色，禁止混批；
+  2. 若显式路由被拒（本机 DSH 未开会话级子代理模型授权时的现状），用 `subagent_model_admin defaults_set` 把默认路由切到 Sponsor 选定的路由，派完独立角色再切回**本轮会话的默认路由**（以实际清单为准，不得写死某个 model id）；一批只派一个角色，禁止混批；
   3. 每次切换后用 `subagent_model_admin children_list` 或 Settings → Subagent models 的实时列表核对实际路由；任务卡必须与实跑一致，不一致按失败任务重派。
 - **禁止**：Lead 自选；把「用户没回答」当默认 deepseek；静默同模型互审；战役期间在其它会话派子代理（默认路由是全局的，会被同一份设置带走）。
 - **降级**：Sponsor 明确选择「没有第二模型/不开」时，本轮不得声称异构独立性；按旧降级程序（未结债务卡 + Sponsor attestation + 引擎降级白名单）处理，否则不开 full 战役。
