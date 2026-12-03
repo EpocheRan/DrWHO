@@ -1,7 +1,7 @@
 {
   "schema": "drwho.release_manifest.v1",
   "engine_version": "6.5.0-dev",
-  "engine_commit": "0781618721be460529b4b6c473b62630c39014ca",
+  "engine_commit": "e85301eec5a1ea3d673c589c695a5a267fdee226",
   "hash_policy": "bytes-v1",
   "files": [
     {
@@ -456,8 +456,8 @@
     },
     {
       "path": "team/conventions.md",
-      "size": 14374,
-      "bytes_sha256": "sha256:9cda4ad0d3790ca87f71528b3734533df5adf6a42dccd4fd96f3b08f40958524"
+      "size": 14890,
+      "bytes_sha256": "sha256:623ea78858c9ec271be83f356460c0e058b76df836d1149d36ba9c845af3ed5f"
     },
     {
       "path": "tools/adapters/legacy-result-adapter.json",
