@@ -101,5 +101,31 @@ ok('compile: unit_anomaly_override applied', () => {
   const good = compileContract({ spec: withOverride, recon: recon2, commitment, drafts });
   assert.equal(good.regimes[0].unit_factor, 1);
 });
+ok('compile: full-v70 rejects unanchored MCID target', () => {
+  const policyParams = { mde: { require_target_effect_basis: true } };
+  assert.throws(
+    () => compileContract({ spec, recon, commitment, drafts, policyParams }),
+    (e) => e instanceof CompileError && e.code === 'target_effect_basis_missing',
+  );
+});
+ok('compile: full-v70 accepts anchored MCID target', () => {
+  const anchored = {
+    ...spec,
+    regimes: spec.regimes.map((r) => ({
+      ...r,
+      target_effect: {
+        ...r.target_effect,
+        basis: {
+          kind: 'protocol_margin', source_ref: 'NCT-UNIT protocol',
+          value: r.target_effect.value, unit: r.target_effect.unit,
+          rationale: 'protocol prespecified non-inferiority margin for the primary endpoint',
+        },
+      },
+    })),
+  };
+  const policyParams = { mde: { require_target_effect_basis: true } };
+  const good = compileContract({ spec: anchored, recon, commitment, drafts, policyParams });
+  assert.equal(good.regimes.length, 2);
+});
 
 console.log(`contract tests: ${checks}/${checks} PASS`);

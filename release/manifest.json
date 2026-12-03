@@ -1,7 +1,7 @@
 {
   "schema": "drwho.release_manifest.v1",
   "engine_version": "6.5.0-dev",
-  "engine_commit": "fcc967c81e1b53472e7111a8b1c254150a877924",
+  "engine_commit": "e2ee2b8185d369df75bf484060b6499799dbe3b9",
   "hash_policy": "bytes-v1",
   "files": [
     {
@@ -151,8 +151,8 @@
     },
     {
       "path": "schemas/hypothesis_spec.schema.json",
-      "size": 7298,
-      "bytes_sha256": "sha256:79091a88390d3ef4ad53b4087563d85b947984d7264856d4ecea3f6691816403"
+      "size": 7993,
+      "bytes_sha256": "sha256:a791d2f96fa41564d8d860e90a9218efaf11b4715ef5ee70fd091a7f2a4b3b89"
     },
     {
       "path": "schemas/inference.schema.json",
@@ -172,7 +172,7 @@
     {
       "path": "schemas/manifest.json",
       "size": 3844,
-      "bytes_sha256": "sha256:899c6866053d3fd37b051853d3b7d4737b3daab7144fc6d784d0cc9bea7ef223"
+      "bytes_sha256": "sha256:2b02c62a6dbc4ceacd2ecac429e7e1832a70911262ecc159b7c736ab493f13d9"
     },
     {
       "path": "schemas/prediction.schema.json",
@@ -221,8 +221,8 @@
     },
     {
       "path": "scripts/campaign/compile-contract.mjs",
-      "size": 19564,
-      "bytes_sha256": "sha256:2a3a31f6ea0ba8b2ff0d3d536b9761bb9f5293c35a60ba62006ea257c9c468f5"
+      "size": 20037,
+      "bytes_sha256": "sha256:f43d7c6067b87a7ee10b26e681ba82a8caf08a28183f67d104c3f48208778517"
     },
     {
       "path": "scripts/campaign/create-governance.mjs",
@@ -271,8 +271,8 @@
     },
     {
       "path": "scripts/historian.mjs",
-      "size": 29507,
-      "bytes_sha256": "sha256:555d731b18d3e966f9539c3260535ae2efa2b3b1e9689897d333a8d2b08d58dd"
+      "size": 34089,
+      "bytes_sha256": "sha256:a6893beb0f3d1cd7f81c68c405afd2562b8678da29b7f0b8c093ad9c4032c909"
     },
     {
       "path": "scripts/init-workspace.mjs",
@@ -281,8 +281,8 @@
     },
     {
       "path": "scripts/judge.mjs",
-      "size": 187836,
-      "bytes_sha256": "sha256:23f171dd265ef4171ead0cccecf379a67e5155526ab1c25c64af319b4f82cd11"
+      "size": 189745,
+      "bytes_sha256": "sha256:9ffab78d97f2296caa79a8f69e9acf162f57b13ef168747d052fb53bd7203c25"
     },
     {
       "path": "scripts/lenses/handlers/case.mjs",
@@ -355,14 +355,24 @@
       "bytes_sha256": "sha256:f1036cf2765c290121ab8b360578bd4c300983cac96961e3772dc8bbe5302b4b"
     },
     {
+      "path": "scripts/rules/draft-divergence.mjs",
+      "size": 2896,
+      "bytes_sha256": "sha256:9fff49ea42e028cae0cd8ed3adb6c5007be766dd7f090521366df853415281d3"
+    },
+    {
+      "path": "scripts/rules/jump-digr.mjs",
+      "size": 7304,
+      "bytes_sha256": "sha256:23ac3a010bf550dbc34420882991a09bced50e1ffeef45baa42045f8d19c990c"
+    },
+    {
       "path": "scripts/rules/legacy/tool-results.mjs",
       "size": 1044,
       "bytes_sha256": "sha256:8ff25fd85137a98137c77b8d26548fdf6719689d70b435180b252e5f654d9606"
     },
     {
       "path": "scripts/rules/maximin.mjs",
-      "size": 5670,
-      "bytes_sha256": "sha256:ba9facd4959351c64e404b5ffef16507faeb086f067a9db0b31ea391171143a0"
+      "size": 7078,
+      "bytes_sha256": "sha256:1549092ef4551fb3cd45c43051eedbc81439443cf66abe0cbd8b3b6b35f8294b"
     },
     {
       "path": "scripts/rules/residual.mjs",
@@ -375,19 +385,24 @@
       "bytes_sha256": "sha256:d13eacac626d9a2aa2077266feda56f5ce5335ad1f78ceae202ca3485bd45310"
     },
     {
+      "path": "scripts/rules/target-effect.mjs",
+      "size": 3375,
+      "bytes_sha256": "sha256:327366ae91568564a3e54d98a621761a12b32df9a5a0fecbfbde606cbdb0543b"
+    },
+    {
       "path": "scripts/studies.mjs",
       "size": 34773,
       "bytes_sha256": "sha256:a80c8238ab52f406c8274fa090f098594d745667f2341969ee5e3dc3e3cd4479"
     },
     {
       "path": "scripts/test-judge.mjs",
-      "size": 129524,
-      "bytes_sha256": "sha256:492a7b5e46e7a85be9cfb042bba818d0a9ac5ba127e637c63d71a4310030cf18"
+      "size": 130254,
+      "bytes_sha256": "sha256:462952d94adb32d7ed46f8e3dcd096ab84e9c13da979d362d6f78c7d32e9a3a9"
     },
     {
       "path": "scripts/testing/campaign-fixture.mjs",
-      "size": 35170,
-      "bytes_sha256": "sha256:105a7f55102e190d1fca0e7694721c26e2f2585d3270db07eeb3cd41931df953"
+      "size": 35633,
+      "bytes_sha256": "sha256:def3869612d2bfbec65aa4af398d692111e4af6851a113e125cd08359e3399e2"
     },
     {
       "path": "scripts/testing/fixture-builder.mjs",

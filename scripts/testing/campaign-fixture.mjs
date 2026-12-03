@@ -580,6 +580,13 @@ export function seedV7Artifacts(dir) {
     { id: 'Q5', op: 'J2_boundary_bypass', signs: ['0', '+', '-', '+', '-', '0'] },
     { id: 'Q6', op: 'J1_crack_refraction', signs: ['+', '-', '0', '-', '+', '+'] },
   ];
+  // v7.0.1：草稿必须显式记录方向，divergence 不再允许由 Lead 手填符号。
+  for (let di = 0; di < 6; di++) {
+    const draftPath = path.join(dir, `hypotheses/drafts/${V7_CAMP}/HD-000${di + 1}.json`);
+    const draft = JSON.parse(fs.readFileSync(draftPath, 'utf8'));
+    draft.draft_predictions = qdefs.map((q) => ({ question_id: q.id, sign: q.signs[di] }));
+    fs.writeFileSync(draftPath, JSON.stringify(draft, null, 2) + '\n', 'utf8');
+  }
   const divergence = {
     schema: 'drwho.jump_divergence.v1', jump_id: 'JP-0001', campaign_id: V7_CAMP,
     draft_ids: Array.from({ length: 6 }, (_, i) => `HD-000${i + 1}`),

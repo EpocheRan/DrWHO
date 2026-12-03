@@ -2063,6 +2063,20 @@ add('V7D-16', 'must-fail', 'candidate c_compute 不得为 0', (d) => {
   jp.candidates[0].c_compute = 0;
   writeJson(d, 'ledger/jumps/JP-0001.json', jp);
 }, /c_compute/);
+add('V7D-17', 'must-fail', 'divergence 符号必须与 HD 草稿显式方向一致', (d) => {
+  seedV7Artifacts(d);
+  const p = path.join(d, 'hypotheses/drafts/P99-V7/HD-0001.json');
+  const draft = JSON.parse(fs.readFileSync(p, 'utf8'));
+  draft.draft_predictions[0].sign = '-';
+  writeJson(d, 'hypotheses/drafts/P99-V7/HD-0001.json', draft);
+}, /draft_direction_mismatch/);
+add('V7D-18', 'must-fail', 'Reader 的 needs_correction 不得为结算放行', (d) => {
+  seedV7Artifacts(d);
+  writeJson(d, 'writing/review/R-0001.json', {
+    schema: 'drwho.review.v1', review_id: 'R-0001', onepager: 'writing/onepager.md',
+    recreated: true, verdict: 'needs_correction', confusions: [],
+  });
+}, /reader verdict=needs_correction/);
 add('V7E-17', 'must-fail', 'IN contrast 的 se 必须为正', (d) => {
   seedV7ConvergenceArtifacts(d);
   const p = path.join(d, 'inferences/IN-0001.json');

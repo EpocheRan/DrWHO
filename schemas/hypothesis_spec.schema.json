@@ -39,7 +39,22 @@
           "target_effect": {
             "type": "object",
             "required": ["value", "unit"],
-            "properties": { "value": { "type": "number" }, "unit": { "type": "string" } }
+            "properties": {
+              "value": { "type": "number" },
+              "unit": { "type": "string" },
+              "basis": {
+                "type": "object",
+                "required": ["kind", "source_ref", "value", "unit", "rationale"],
+                "properties": {
+                  "kind": { "type": "string", "enum": ["protocol_margin", "published_mcid", "prior_scale_multiple", "expert_elicitation"] },
+                  "source_ref": { "type": "string", "minLength": 3 },
+                  "value": { "type": "number" },
+                  "unit": { "type": "string" },
+                  "multiple": { "type": "number", "minimum": 1e-12 },
+                  "rationale": { "type": "string", "minLength": 20 }
+                }
+              }
+            }
           },
           "power_inputs": { "type": "object" },
           "unit_anomaly_override": {

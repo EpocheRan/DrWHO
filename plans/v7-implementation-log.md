@@ -188,3 +188,16 @@ Sponsor 书面确认 D1–D5 与 C-12 全文（无修改），并补充两条指
 
 
 
+
+
+## v7.0.1 审计修复（2026-12-03）
+
+针对 P3 审计发现的实际漏洞，已落地并回归：
+
+1. **DIGR 冻结前复算**：新增 `scripts/rules/jump-digr.mjs`。`historian.mjs freeze-campaign` 在签票前用当时的 SP 快照复算 hSplit/power/leverage/eigr，检查剪枝、disposition、selected 最高 DIGR；签票后票据绑定 JP 字节，judge 才允许跳过事后 SP 的反算。修复“冻结后 eigr 校验被 `campaignFrozen` 旁路”。
+2. **Maximin 修复**：`compile-contract` 将 `se_prior` 传入 power weights；`maximin.mjs` 不再用 `r.se || 1` 伪造尺度，缺 SE 只保留符号距离并记录 `missing_se_cells`；允许至多一条 `role_in_set=null_or_artifact` 的全零基准假说，只要它与每个 contender 至少有一个 `w>=0.80, delta>=0.70` 的分水岭格，不再要求全零假说通过全局加权均值，避免为凑分把真零假设改成极端稻草人。
+3. **MCID 来源闸门**：新增 `scripts/rules/target-effect.mjs`。新 full-v70 契约的 `target_effect.basis` 必须绑定 protocol_margin / published_mcid / prior_scale_multiple / expert_elicitation，并带 source/rationale/value/unit；`prior_scale_multiple` 默认不得超过 2×sigma_prior。仅在**新签票前**执行，已冻结战役不因新规则重算而漂移。
+4. **草稿方向结构化**：新增 `scripts/rules/draft-divergence.mjs`。每份 HD 必须声明 `draft_predictions`（question_id 或 endpoint_header + sign），冻结前/未冻结 judge 逐格对账 divergence；草稿冲突即 `draft_direction_mismatch`。
+5. **Reader 闸门**：full-v70 战役的 review 必须 `recreated === true`、`status === pass`、`verdict ∈ {recreated,pass}`；仅 `affects_scientific_reconstruction=false` 的元数据差异记 warning，不阻断结算，并只对 full-v70 生效，避免误伤 legacy 归档。
+6. **回归**：新增 `tests/rules/v7-guards.test.mjs`（11 项）与 `test-judge` 的 `V7D-17/18`；全量负测 **154/154 must-fail、5/5 must-pass、0 false alarm**，`tests/contracts/units` 21/21，架构 25/25。
+7. **图表修复**：重新生成 P3 森林图/ECV/LVEF/功效/P2-P3 图，修正文字重叠、功效图缺字和阈值标签遮挡；详细报告内嵌图同步更新。

@@ -34,6 +34,7 @@ import { snrWeight, zResidual, logBF } from './rules/residual.mjs';
 import { checkFamilyConvergence } from './rules/convergence.mjs';
 import { qnorm } from './power/mde.mjs';
 import { normalizedEntropy, powerForCandidate, isOpenCrack, countUnattackedHighValue } from './power/metrics.mjs';
+import { validateDivergenceAgainstDrafts } from './rules/draft-divergence.mjs';
 import { replaySpaceState, checkHighValueConservation } from './rules/space-topology.mjs';
 
 const args = process.argv.slice(2);
@@ -2229,6 +2230,19 @@ for (const file of walk(path.join(WS, 'writing', 'review'), (p) => p.endsWith('.
   if (!doc) { errors.push(`${where}: invalid JSON`); continue; }
   if (schemas.review) validate(schemas.review, doc, where, errors);
   if (doc.reader_is_author === true) errors.push(`${where}: reader must not be the author`);
+  const readerGate = Boolean(board && board.campaign_policy === 'full-v70');
+  if (readerGate && doc.recreated !== true) errors.push(`${where}: reader reconstruction failed — recreated must be true before settlement`);
+  if (readerGate && doc.status !== undefined && doc.status !== 'pass') errors.push(`${where}: reader review status=${doc.status} — a failed/pending review cannot gate a settlement`);
+  if (readerGate && doc.verdict !== undefined && !['recreated', 'pass'].includes(String(doc.verdict))) {
+    const mismatches = Array.isArray(doc.mismatches) ? doc.mismatches : [];
+    const onlyMetadata = mismatches.length > 0
+      && mismatches.every((m) => m && m.affects_scientific_reconstruction === false);
+    if (onlyMetadata) {
+      warnings.push(`${where}: reader verdict=${doc.verdict} is metadata-only (all mismatches declare affects_scientific_reconstruction=false); fix before next archive, not a settlement blocker`);
+    } else {
+      errors.push(`${where}: reader verdict=${doc.verdict} — needs_correction/blocked reviews cannot gate a settlement`);
+    }
+  }
 }
 
 const inferenceDocs = [];
@@ -2768,9 +2782,15 @@ for (const { doc: dm, where: mw } of dmDocs) {
     const specDoc = JSON.parse(specText);
     // CLI 会把 spec 的工作区相对路径写入 compiled_from；judge 重算必须使用同一来源路径。
     specDoc.compiled_from_path = ref.spec_path;
+    const policyParams = JSON.parse(JSON.stringify((policyEntry && policyEntry.policy && policyEntry.policy.params) || {}));
+    // v7.0.1 的 MCID 来源闸门只约束“即将冻结”的新契约。已冻结战役在规则
+    // 生效前就已签票，不能因为重算时新规则上线而制造 compiled_artifact_drift。
+    if (fs.existsSync(path.join(WS, 'judge', 'freeze-tickets', `${camp}.json`)) && policyParams.mde) {
+      policyParams.mde.require_target_effect_basis = false;
+    }
     compiled = compileContract({
       spec: specDoc, recon, commitment, drafts,
-      policyParams: (policyEntry && policyEntry.policy && policyEntry.policy.params) || {},
+      policyParams,
     });
   } catch (error) {
     errors.push(`${mw}: ${error.code || 'compile_failed'} at ${error.jsonPath || '$'}: ${error.message}`);
@@ -2830,6 +2850,13 @@ for (const { doc: jp, where: jw } of jumpDocs) {
     if (!div || !Array.isArray(div.draft_ids) || !div.draft_ids.includes(id)) errors.push(`${jw}: divergence not covering ${id}`);
   }
   const reconCamp = reconDocsForCampaign(jp.campaign_id)[0] && reconDocsForCampaign(jp.campaign_id)[0].doc;
+  const campaignFrozen = fs.existsSync(path.join(WS, 'judge', 'freeze-tickets', `${jp.campaign_id}.json`));
+  if (!campaignFrozen) {
+    const draftDocs = (draftsByCampaign.get(jp.campaign_id) || []).map((p) => p.doc);
+    for (const msg of validateDivergenceAgainstDrafts({ jump: jp, divergence: div, drafts: draftDocs })) {
+      errors.push(`${jw}: ${msg}`);
+    }
+  }
   const spaceEntry = spaceIndex.get(
     (commitByCampaign.get(jp.campaign_id) && commitByCampaign.get(jp.campaign_id).doc.space_ref) || '',
   );
@@ -2857,8 +2884,8 @@ for (const { doc: jp, where: jw } of jumpDocs) {
     if (!(cCompute > 0)) { errors.push(`${jw}: candidate ${cand.question_id} c_compute must be > 0`); continue; }
     const eigr = hSplit * power.power * leverage * (fRecon === 1 ? 1 : 0) / cCompute;
     // JP 已在 campaign-freeze 中冻结。SP 在结算后会回写格状态，
-    // 不得用事后 verified 状态反推并判红已冻结的 DIGR；冻结后只校验冻结输入与剪枝语义。
-    const campaignFrozen = fs.existsSync(path.join(WS, 'judge', 'freeze-tickets', `${jp.campaign_id}.json`));
+    // 不得用事后 verified 状态反推并判红已冻结的 DIGR；冻结前由
+    // historian 的 jump-digr 闸门完成权威复算，票据再绑定 JP 字节。
     if (!campaignFrozen && Math.abs(Number(cand.eigr) - eigr) > 1e-9) errors.push(`${jw}: eigr_mismatch for ${cand.question_id} declared ${cand.eigr}, recomputed ${eigr}`);
     const pruned = fRecon !== 1 ? 'pruned_zero_recon'
       : power.power < 0.10 ? 'pruned_underpowered_wall'

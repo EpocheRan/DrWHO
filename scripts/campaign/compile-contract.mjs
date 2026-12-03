@@ -16,6 +16,7 @@ import { resolveCliWorkspace } from '../core/workspace.mjs';
 import { parseUnit, convert, classifyEstimandKind } from '../contracts/units.mjs';
 import { sePrior, mde80, powerAtTarget, powerBinary } from '../power/mde.mjs';
 import { computeMaximin } from '../rules/maximin.mjs';
+import { validateTargetEffectBasis } from '../rules/target-effect.mjs';
 
 export const COMPILER_VERSION = 1;
 
@@ -130,6 +131,15 @@ export function compileContract({ spec, recon, commitment, drafts = [], policyPa
       convert(1, regime.target_effect.unit, declaredUnit);
     } catch (error) {
       fail(error.code || 'unit_dimension_mismatch', `target_effect unit: ${error.message}`, at);
+    }
+    const requireTargetBasis = policyParams?.mde
+      ? policyParams.mde.require_target_effect_basis !== false : false;
+    for (const issue of validateTargetEffectBasis({
+      regime,
+      requireBasis: requireTargetBasis,
+      maxSdMultiple: policyParams?.mde?.max_target_sd_multiple ?? 2.0,
+    })) {
+      fail(issue.code, issue.message, at);
     }
     let power = null;
     try {
@@ -279,7 +289,11 @@ export function compileContract({ spec, recon, commitment, drafts = [], policyPa
   };
   matrixBody.matrix_hash = sha256(canonical(matrixBody));
 
-  const weights = compiledRegimes.map((r) => ({ regime_id: r.regime_id, w_r: r.power?.w_r ?? 0 }));
+  const weights = compiledRegimes.map((r) => ({
+    regime_id: r.regime_id,
+    w_r: r.power?.w_r ?? 0,
+    se_prior: r.power?.se_prior,
+  }));
   const maximin = computeMaximin({
     matrix: matrixBody,
     hypotheses: compiledHypotheses.map((h) => h.doc),

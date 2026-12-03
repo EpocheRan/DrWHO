@@ -56,10 +56,17 @@ export function computeMaximin({ matrix, hypotheses, powerWeights, policyParams 
   const regimes = Array.isArray(matrix?.regimes) ? matrix.regimes : [];
   const rows = Array.isArray(matrix?.rows) ? matrix.rows : [];
   const weightMap = powerWeights instanceof Map
-    ? powerWeights
-    : new Map((Array.isArray(powerWeights) ? powerWeights : []).map((x) => [x.regime_id, x.w_r]));
+    ? new Map([...powerWeights.entries()].map(([id, value]) => [id, typeof value === 'number'
+      ? { w: Number(value), se: undefined }
+      : { w: Number(value && value.w_r), se: Number(value && value.se_prior) }]))
+    : new Map((Array.isArray(powerWeights) ? powerWeights : []).map((x) => [x.regime_id, {
+      w: Number(x.w_r), se: Number(x.se_prior),
+    }]));
   const reachable = regimes
-    .map((r, i) => ({ ...r, index: i, w: Number(weightMap.get(r.regime_id) || 0) }))
+    .map((r, i) => {
+      const meta = weightMap.get(r.regime_id) || { w: 0, se: undefined };
+      return { ...r, index: i, w: meta.w, se_prior: meta.se };
+    })
     .filter((r) => r.reachability === 'exists_now' && r.w > 0);
 
   const hById = new Map((Array.isArray(hypotheses) ? hypotheses : []).map((h) => [h.hypothesis_id, h]));
@@ -78,6 +85,13 @@ export function computeMaximin({ matrix, hypotheses, powerWeights, policyParams 
   const pairs = [];
   let noPoweredCell = true;
   let conjunctiveOk = true;
+  let missingSeCells = 0;
+  const pureNullIds = new Set(rows.filter((row) => {
+    const h = hById.get(row.hypothesis_id);
+    return h && h.role_in_set === 'null_or_artifact'
+      && (row.cell_orders || []).every((c) => c === 'indistinguishable');
+  }).map((row) => row.hypothesis_id));
+  const gatedDistances = [];
   for (let i = 0; i < rows.length; i++) {
     for (let j = i + 1; j < rows.length; j++) {
       const a = orders.get(rows[i].hypothesis_id) || [];
@@ -92,7 +106,9 @@ export function computeMaximin({ matrix, hypotheses, powerWeights, policyParams 
         if (!ca || !cb) continue;
         let d = deltaFor(ca.order, cb.order, deltaTable);
         if (ca.center !== undefined && cb.center !== undefined) {
-          d = Math.max(d, numericDelta(ca.center, cb.center, r.se || 1));
+          // 不再用 `r.se || 1` 伪造尺度：SE 必须来自 power mask；缺失时只保留符号距离。
+          if (!(Number(r.se_prior) > 0)) missingSeCells++;
+          else d = Math.max(d, numericDelta(ca.center, cb.center, r.se_prior));
         }
         if (r.w >= 0.80) hasPowerOk = true;
         num += r.w * d;
@@ -100,16 +116,23 @@ export function computeMaximin({ matrix, hypotheses, powerWeights, policyParams 
         if (r.w >= separatorWeight && d >= separatorDelta) separator = true;
       }
       const distance = den > 0 ? num / den : 0;
-      if (distance + eps < minPairDistance) conjunctiveOk = conjunctiveOk && false;
+      const nullBaselinePair = pureNullIds.has(rows[i].hypothesis_id) || pureNullIds.has(rows[j].hypothesis_id);
+      // 一条全零 null_or_artifact 是基准线而非“竞争者”。允许它不被全局
+      // min_pair_distance 惩罚，但必须仍有至少一个高功效分水岭格，否则一律拒签。
+      if (!nullBaselinePair) {
+        gatedDistances.push(distance);
+        if (distance + eps < minPairDistance) conjunctiveOk = false;
+      }
       if (!separator) conjunctiveOk = false;
       if (hasPowerOk) noPoweredCell = false;
       pairs.push({
         a: rows[i].hypothesis_id, b: rows[j].hypothesis_id,
-        distance, separator, minPairDistance,
+        distance, separator, null_baseline_pair: nullBaselinePair, minPairDistance,
       });
     }
   }
-  const minDistance = pairs.length ? Math.min(...pairs.map((p) => p.distance)) : 0;
+  if (pureNullIds.size > 1) conjunctiveOk = false;
+  const minDistance = gatedDistances.length ? Math.min(...gatedDistances) : (pureNullIds.size > 0 ? 1 : 0);
   const strawman = rows.every((row) => (row.cell_orders || []).every((c) => c === 'indistinguishable'));
   return {
     schema: 'drwho.maximin.v1',
@@ -118,6 +141,8 @@ export function computeMaximin({ matrix, hypotheses, powerWeights, policyParams 
     conjunctive_ok: conjunctiveOk,
     no_powered_cell: noPoweredCell,
     strawman,
+    pure_null_baseline_count: pureNullIds.size,
+    missing_se_cells: missingSeCells,
     delta_table: deltaTable,
     thresholds: { min_pair_distance: minPairDistance, separator_min_weight: separatorWeight, separator_min_delta: separatorDelta },
   };

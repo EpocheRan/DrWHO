@@ -27,6 +27,9 @@ import {
 } from './lib.mjs';
 import { assertWritableWorkspace, resolveCliWorkspace } from './core/workspace.mjs';
 import { computeMaximin } from './rules/maximin.mjs';
+import { validateJumpPortfolioForFreeze } from './rules/jump-digr.mjs';
+import { validateTargetEffectBasis } from './rules/target-effect.mjs';
+import { validateDivergenceAgainstDrafts } from './rules/draft-divergence.mjs';
 
 const cliArgs = process.argv.slice(2);
 const rootAt = cliArgs.indexOf('--root');
@@ -477,8 +480,32 @@ function freezeCampaign() {
       process.exit(2);
     }
     const policyDoc = readJsonSafe(path.join(ROOT, 'policies', `${String(board.campaign_policy || '')}.json`)) || {};
+    const existingFreezeTicket = fs.existsSync(path.join(WS, 'judge', 'freeze-tickets', `${campId}.json`));
+    const specPath = matrixDoc.compiled_from && matrixDoc.compiled_from.spec_path
+      ? path.join(WS, String(matrixDoc.compiled_from.spec_path)) : null;
+    if (!existingFreezeTicket && specPath && fs.existsSync(specPath)) {
+      const specDoc = readJsonSafe(specPath);
+      const requireBasis = Boolean(policyDoc.params && policyDoc.params.mde
+        && policyDoc.params.mde.require_target_effect_basis !== false);
+      const basisErrors = [];
+      for (const regime of Array.isArray(specDoc?.regimes) ? specDoc.regimes : []) {
+        for (const issue of validateTargetEffectBasis({
+          regime,
+          requireBasis,
+          maxSdMultiple: policyDoc.params?.mde?.max_target_sd_multiple ?? 2.0,
+        })) basisErrors.push(`${regime.regime_id || '?'}: ${issue.code}: ${issue.message}`);
+      }
+      if (basisErrors.length) {
+        console.error(`refused: target_effect_basis_invalid — cannot freeze a power mask with an unanchored/inflated MCID:\n  - ${basisErrors.join('\n  - ')}`);
+        process.exit(2);
+      }
+    } else if (!existingFreezeTicket && policyDoc.params?.mde && policyDoc.params.mde.require_target_effect_basis !== false) {
+      console.error('refused: target_effect_basis_unavailable — matrix has no readable compiled_from.spec_path');
+      process.exit(2);
+    }
     const maximinParams = (policyDoc.params && policyDoc.params.maximin) || {};
-    const weightMap = new Map((Array.isArray(mask.regimes) ? mask.regimes : []).map((r) => [r.regime_id, r.w_r]));
+    const weightMap = new Map((Array.isArray(mask.regimes) ? mask.regimes : [])
+      .map((r) => [r.regime_id, { w_r: r.w_r, se_prior: r.se_prior }]));
     const maximin = computeMaximin({
       matrix: matrixDoc, hypotheses: hyps.map((h) => h.doc), powerWeights: weightMap, policyParams: maximinParams,
     });
@@ -499,10 +526,67 @@ function freezeCampaign() {
       console.error('refused: matrix_strawman_hypothesis — all rows predict indistinguishable; no discriminative contrast (v7)');
       process.exit(2);
     }
+    if (maximin.missing_se_cells > 0) {
+      console.error(`refused: maximin_se_missing — ${maximin.missing_se_cells} reachable cell(s) have no power-mask SE; numeric separation would silently fall back to symbol-only (v7.0.1)`);
+      process.exit(2);
     }
+    // v7.0.1：DIGR 的 leverage 依赖 SP 的「未 verified 高价值格」；签票后 SP 会被回写，
+    // 因此必须在 freeze 前用当时的 SP 快照做一次权威复算，否则冻结后的 judge 只能盲信 JP。
+    if (!existingFreezeTicket) {
+    if (!jumpRef || !spaceRef) {
+      console.error('refused: v7 freeze requires commitment.space_ref and commitment.jump_ref');
+      process.exit(2);
+    }
+    const spacePath = path.join(WS, 'map', 'spaces', `${spaceRef}.json`);
+    const spaceDoc = readJsonSafe(spacePath);
+    if (!spaceDoc) {
+      console.error(`refused: SP ${spaceRef} missing for DIGR freeze gate`);
+      process.exit(2);
+    }
+    const jumpDoc = jumps[0].doc;
+    const divPath = path.join(WS, String(jumpDoc.divergence_ref || ''));
+    if (!jumpDoc.divergence_ref || !inside(WS, divPath) || !fs.existsSync(divPath)) {
+      console.error(`refused: JP divergence_ref ${jumpDoc.divergence_ref || '?'} missing/outside workspace`);
+      process.exit(2);
+    }
+    const divergenceText = readText(divPath);
+    const divergence = readJsonSafe(divPath);
+    const draftDir = path.join(WS, 'hypotheses', 'drafts', campId);
+    const draftDocs = fs.existsSync(draftDir)
+      ? fs.readdirSync(draftDir).filter((n) => /^HD-[0-9]{4}\.json$/.test(n)).sort()
+        .map((n) => readJsonSafe(path.join(draftDir, n))).filter(Boolean)
+      : [];
+    const poolIds = draftDocs.map((d) => d.draft_id).filter(Boolean);
+    const draftDivergenceErrors = validateDivergenceAgainstDrafts({
+      jump: jumpDoc, divergence, drafts: draftDocs,
+    });
+    if (draftDivergenceErrors.length) {
+      console.error(`refused: draft_divergence_invalid — divergence signs do not match HD draft predictions:\n  - ${draftDivergenceErrors.join('\n  - ')}`);
+      process.exit(2);
+    }
+    const crackDocs = [];
+    const crackDir = path.join(WS, 'map', 'cracks');
+    if (fs.existsSync(crackDir)) {
+      for (const n of fs.readdirSync(crackDir).filter((x) => /^CR-[0-9]{4}\.json$/.test(x))) {
+        const doc = readJsonSafe(path.join(crackDir, n));
+        if (doc) crackDocs.push({ doc });
+      }
+    }
+    const jumpAudit = { ...jumpDoc, _computedDivergenceSha256: sha256(divergenceText) };
+    const digr = validateJumpPortfolioForFreeze({
+      jump: jumpAudit, recon: recon.doc, spaceDoc, crackDocs,
+      divergence, divergenceText, poolIds,
+    });
+    if (digr.errors.length) {
+      console.error(`refused: jump_portfolio_digr_invalid — pre-freeze DIGR replay failed:\n  - ${digr.errors.join('\n  - ')}`);
+      process.exit(2);
+    }
+
+    }
+    } // close v7 power/DIGR block
     pfBinding = { path: rel(pfPath, WS), sha256: sha256(readText(pfPath)) };
     reconBinding = { path: rel(recon.abs, WS), sha256: recon.hash };
-  }
+  } // close v6.4 campaign block
 
   const identity = requireWriteIdentity();
   const releaseLock = acquireHistoryLock();

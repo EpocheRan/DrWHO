@@ -64,8 +64,8 @@
     },
     {
       "file": "hypothesis_spec.schema.json",
-      "bytes_sha256": "sha256:79091a88390d3ef4ad53b4087563d85b947984d7264856d4ecea3f6691816403",
-      "size": 7298
+      "bytes_sha256": "sha256:a791d2f96fa41564d8d860e90a9218efaf11b4715ef5ee70fd091a7f2a4b3b89",
+      "size": 7993
     },
     {
       "file": "inference.schema.json",
