@@ -79,7 +79,7 @@ v6.2 把「学科方言」搬出内核（`domains/`）、把猜想语境与辩�
 扩展角色（按触发器加，不按计划加）：`Toolsmith`、`Calibrator`、`Instrument Scout`、`Taste Auditor`、`Auditor`。
 
 - 任务卡必须写 `model_route: { provider, model }`（v6.2）；同一战役内 `Skeptic`/`Reader` 的 `provider+model` 不得等于 `Abducer`/`Experimenter`。
-- 当前 DSH 默认路由为 `deepseek-official/deepseek-flash`，另有候选独立模型 `kimi-coding/k3.1-pro`（已实测）与 `aliyun/qwen4-max`。**任何新研究/战役开工前，Lead 必须按 `team/conventions.md` C-10 请 Sponsor 选定独立模型并留痕；未选定不得开 full 战役，也不得静默同模型互审。** 历史 P0/P1 的 D-0002/D-0006 已随 `archives/P0-P1-legacy` 封存留档。
+- 当前 DSH 默认路由为 `deepseek-official/deepseek-flash`，另有候选独立模型 `kimi-coding/k3.1-pro`（已实测）与 `aliyun/qwen4-max`。**任何新研究/战役开工前，Lead 必须先用 `list_subagent_models` 读取当前 DSH 实际可用模型清单、原样呈给 Sponsor 选定独立模型并按 C-10 留痕；不得凭记忆列候选、不得默认 deepseek、未选定不得开 full 战役，也不得静默同模型互审。** 历史 P0/P1 的 D-0002/D-0006 已随 `archives/P0-P1-legacy` 封存留档。
 
 ## 三、任务板协议（DSH 共享任务）
 
@@ -174,6 +174,7 @@ node tests/contracts/units.test.mjs             # 量纲/估计量/单源编译�
 node tests/decision/p2-replay.test.mjs          # P2 七态回放（演示，非重判）
 node tests/power/p2-replay.mjs                  # P2 MDE/功效回放（15.61 / 0.0649）
 node tests/rules/convergence-maximin.test.mjs   # 残差/BF、Maximin、ECS
+node tests/release/approve.test.mjs            # release approval 前置门：完整实验 + judge PASS + settlement
 node scripts/campaign/compile-contract.mjs --root <ws> --spec hypotheses/spec/SPEC-X.json --write
 node scripts/studies.mjs design lock <exp-id> [--force --reason <text>]
 node scripts/studies.mjs promote <exp-id> --to <camp-id> --spec <hypothesis_spec.json>

@@ -8,11 +8,11 @@
 
 | PR | 状态 | 关键证据 / 剩余 |
 |---|---|---|
-| PR-07A 主干止血 | **完成（实测通过）** | 全量 111/111 must-fail、3/3 must-pass、arch 24/24（ARCH_ARCHIVES=1）、studies PASS、E2E 真实签票 |
-| PR-07B 七态/二级火箭 | **完成（实测通过）** | states/kill v6/judge 重算/mde/design lock/promote/P2 replay 4/1；V7B 4/4 + 1 must-pass |
-| PR-08 单源契约/透镜 | **代码完成，判卷接入完成；待全量复跑** | units/spec/compiler/maximin/H4/DM4/三透镜；contracts 19/19；judge compiled_artifact_drift 闸门 |
-| PR-09 MDE/DIGR/SP | **部分完成** | recon v3/JP v2/SP v2 schema 已有；JP v2 DIGR、SP v2 拓扑、recon v3 分母/先验门的 judge 校验**尚未接入**（见剩余事项） |
-| PR-10 残差/Maximin/ECS/激活 | **部分完成** | inference v2/residual/convergence/maximin/historian 票绑定已接入；full-v70 `enabled:true`；ECS 熔断/抗噪 gate 已接入但需专项测试；docs/C-12/发行未收尾 |
+| PR-07A 主干止血 | **完成（实测通过）** | 全量 152/152 must-fail、5/5 must-pass、arch 25/25、studies PASS、E2E 真实签票 |
+| PR-07B 七态/二级火箭 | **完成（实测通过）** | states/kill v6/judge 重算/mde/design lock/promote/P2 replay 4/1 |
+| PR-08 单源契约/透镜 | **完成（实测通过）** | units/spec/compiler/maximin/H4/DM4/三透镜；contracts 19/19；judge compiled_artifact_drift 闸门 |
+| PR-09 MDE/DIGR/SP | **完成（实测通过）** | recon v3/JP v2 DIGR/SP v2 拓扑闸门；V7D 覆盖 |
+| PR-10 残差/Maximin/ECS/激活 | **完成（实测通过）** | inference v2/residual/convergence/maximin/historian 票绑定；full-v70 `enabled:true`；V7E 覆盖 |
 
 ## PR-07A 记录（完成）
 
@@ -132,6 +132,7 @@
 | `architecture`（`ARCH_ARCHIVES=1` + `ARCH_DIST=1`） | **25/25** |
 | `tests/studies` | **PASS** |
 | `tests/contracts` / `tests/decision` / `tests/power` / `tests/rules` | **19/19 / PASS / PASS / 6/6** |
+| `tests/release/approve.test.mjs` | **PASS**：无战役/未过判/未结算被拒；已结算生成 approval 并绑定 experiment_basis |
 | `registry check TOOL-0001..0004` | **全部 PASS** |
 | `build-portable`（含归档硬门） / `--check` | **PASS / PASS**（dist files=136） |
 | C-12 / AGENTS / README | 已落盘（v7 命令与约定） |
@@ -141,6 +142,25 @@
 **遗留（非阻塞，Sponsor 复核项）**：v7.1 的严格 MDL/BF、曲线形状检验（non_monotone）、跨战役只读快照、C-10 模型独立性债务，均记录在方案 §17.2 与本日志前文。
 
 **测试矩阵差距（已关闭）**：方案 §11.3 目标 must-fail ≥150，当前实测 **152**（含基线 103；v7 新增 49）；must-pass 5/5。覆盖 V7A 护照/伪造冻结、V7B 七态/边界/parked、V7D JP/SP/recon 三门、V7E IN v2/抗噪/ECS、V7-POLICY 版本门。`--only` 仅用于调试，最终以 `scope=all` 报告为准。
+
+## Sponsor 确认记录（2026-12-03）
+
+Sponsor 书面确认 D1–D5 与 C-12 全文（无修改），并补充两条指令：
+
+| 项 | 确认 | 代码/文档落点 |
+|---|---|---|
+| D1 | 剪枝 0.10 / 分水岭 0.80 / v7.0 拒收 `non_monotone` | `policies/full-v70.json`、`scripts/power/mde.mjs`、`scripts/decision/states.mjs`、测试 |
+| D2 | C-12 双闸：`decided_count>=10` 且 CP95 下界>=0.50；比率仅描述 | `scripts/decision/states.mjs`、kill v6 闸门、C-12 |
+| D3 | P2 回放公开，三件套措辞获批 | C-12、`tests/decision/p2-replay.test.mjs` |
+| D4 | v7.0 同 WS 代际链；跨战役留 v7.1 | `scripts/rules/convergence.mjs`、judge supersedes 闸门 |
+| D5 | 归档条件硬门（有库 PASS / 无库 SKIPPED / --check 不跑） | `scripts/build-portable.mjs`、`tests/architecture/run.mjs` |
+| C-10 补充 | 实验前先读 DSH 可用模型清单（`list_subagent_models`），原样呈给 Sponsor 询问；不得默认 deepseek | `team/conventions.md` C-10、`AGENTS.md` §二 |
+| Release approval | 先改代码，等一次完整实验后再签 | `scripts/release/approve.mjs`：必须 `--campaign`，且 judge pass + settlement；批准件记录 `experiment_basis`；`tests/release/approve.test.mjs` |
+
+- C-12 标题已改为「2026-12-02 起草；2026-12-03 Human Sponsor 确认」，并加确认范围说明。
+- **release approval 批准件尚未生成**：`release/approvals/` 不为空前不应把 dist 当正式发布；等一次完整实验结算后，用
+  `node scripts/release/approve.mjs --archive <zip> --sponsor <name> --scope public --campaign <study-id>` 签。
+- C-10 的「第二模型路由」仍是待办：本会话 `list_subagent_models` 仅返回 `deepseek-official/deepseek-flash`，下一轮实验前需按新 C-10 读取清单并询问 Sponsor。
 
 
 

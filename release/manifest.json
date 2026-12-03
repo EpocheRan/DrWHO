@@ -1,7 +1,7 @@
 {
   "schema": "drwho.release_manifest.v1",
   "engine_version": "6.5.0-dev",
-  "engine_commit": "2f435158b77836799fa12fea8e110b1c4f3ccb7d",
+  "engine_commit": "e1fc2d691faf04ea58e3ed31e44dc699c1b84095",
   "hash_policy": "bytes-v1",
   "files": [
     {
@@ -16,8 +16,8 @@
     },
     {
       "path": "AGENTS.md",
-      "size": 29239,
-      "bytes_sha256": "sha256:a4b5c8b60ae66a70a66d9815627b5cc6b11e951e432a14b1eb6dc36659884f09"
+      "size": 29468,
+      "bytes_sha256": "sha256:77615b8f6b0f4c65d7be69b67240a4be5a80940d6a4e8aa392e5dfef7699b5a8"
     },
     {
       "path": "docs/v6-dsh-blueprint.html",
@@ -336,8 +336,8 @@
     },
     {
       "path": "scripts/release/approve.mjs",
-      "size": 1831,
-      "bytes_sha256": "sha256:c0ffabaf084a451d0be16b53710a432197863b26eec6691bb948bf08c632ad54"
+      "size": 6375,
+      "bytes_sha256": "sha256:61cbd412d0a362eb510a9770c8dbed7909872e60a6af5e8f552f071616d8bf6a"
     },
     {
       "path": "scripts/release/generate-manifest.mjs",
@@ -456,8 +456,8 @@
     },
     {
       "path": "team/conventions.md",
-      "size": 13623,
-      "bytes_sha256": "sha256:986432527ee9db3fa4449f6778a29c03cca6212ea8509c2835f391b29d206b0d"
+      "size": 14374,
+      "bytes_sha256": "sha256:9cda4ad0d3790ca87f71528b3734533df5adf6a42dccd4fd96f3b08f40958524"
     },
     {
       "path": "tools/adapters/legacy-result-adapter.json",

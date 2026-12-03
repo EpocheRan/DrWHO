@@ -1,7 +1,7 @@
 # DrWHO v7 具体实施方案：单源契约编译器与抗噪梯度收敛引擎
 
-> 状态：**v1.2 · 三轮对抗审查（BLOCK 项已处理）＋ Sponsor 五项裁决已落定**（审查见 §16.1–§16.4，裁决见 §16.5）
-> 修订：v1.1 修正了 v1.0 的 5 个 BLOCKER（schema 登记、historian 分权顺序、commitment 版本、E2E 夹具、v7 版本准入）与数学契约（双侧功效、七态优先级、聚合、D_power 归一、ECS 定位、单位表）；v1.2 按 Sponsor 2026-12-02 裁决固化：偏差 0.10/0.80/拒收 non_monotone、C-12 判别率双闸、P2 回放公开、跨战役限同 WS、归档回归条件硬门。
+> 状态：**v1.3 · Sponsor 已书面确认 D1–D5 与 C-12（2026-12-03）；C-10 已补充「开跑前读取 DSH 可用模型清单」；release approval 改为「完整实验后签」并已加代码前置门**
+> 修订：v1.1 修正了 v1.0 的 5 个 BLOCKER（schema 登记、historian 分权顺序、commitment 版本、E2E 夹具、v7 版本准入）与数学契约（双侧功效、七态优先级、聚合、D_power 归一、ECS 定位、单位表）；v1.2 按 Sponsor 2026-12-02 裁决固化：偏差 0.10/0.80/拒收 non_monotone、C-12 判别率双闸、P2 回放公开、跨战役限同 WS、归档回归条件硬门；v1.3 记录 2026-12-03 Sponsor 确认，并把 release approval 重定义为「一次完整实验之后」的动作（见 §19）。
 > 目标发行：EpistemeLab **v7.0.0**（引擎版本号由 `6.5.0-dev` 升为 `7.0.0`）
 > 基线：`main@733e995`（v6.4.1 引擎根 `D:\DrWho`；研究库 `D:\DrWho-studies`）
 > 依据：`plans/v7-epistemic-convergence-blueprint.html`（v7 蓝图，2026-12-02）
@@ -2041,7 +2041,7 @@ C-12 · v7 判别率与单源契约（2026-12-02，Human Sponsor 裁决）
 
 ## 17. Sponsor 裁决与剩余事项
 
-### 17.1 已裁决（2026-12-02，Sponsor）
+### 17.1 已确认（2026-12-03，Sponsor 书面确认）
 
 | 编号 | 事项 | 裁决 |
 |---|---|---|
@@ -2068,3 +2068,26 @@ C-12 · v7 判别率与单源契约（2026-12-02，Human Sponsor 裁决）
 4. PR-08A：`units.mjs`（修正因子 + 20 黄金用例）+ `hypothesis_spec`（数组写法）+ `compile-contract` + H v4/DM v4 分支 + schema 登记 + V7C-14。
 5. 每周五跑 `ARCH_ARCHIVES=1` 全量并记录；**PR-07A 未达标前不进入 PR-08**；`full-v70` 引擎级激活必须单独 PR-10C 并由 Sponsor 批准。
 6. **已裁决项不再回头讨论**（§16.5 D1–D5）：0.10/0.80/无 non_monotone、C-12 双闸、P2 回放公开、同 WS 代际链、归档条件硬门；实现中若发现新证据，走「新 PR + Sponsor 复议」，不得在 PR 内静默改口径。
+
+---
+
+## 19. Sponsor 确认记录（2026-12-03）
+
+2026-12-03 Sponsor 对 §16.5 / §17.1 的 D1–D5 与 C-12 全文作出书面确认，无修改；同时补充两条指令：
+
+| 项 | 确认/指令 | 落点 |
+|---|---|---|
+| D1 | 接受 剪枝 0.10 / 分水岭 0.80 / v7.0 拒收 `non_monotone` | `policies/full-v70.json`、`scripts/power/mde.mjs`、`scripts/decision/states.mjs`、测试 |
+| D2 | 接受 C-12 的「`decided_count ≥ 10` 且 CP95 下界 ≥ 0.50」双闸；比率仅描述 | `scripts/decision/states.mjs`、kill v6 闸门、C-12 |
+| D3 | 同意 P2 回放公开；批准「旧 5/5 → 新 4/1 + 原因 + 演示非重判」三件套 | C-12、`tests/decision/p2-replay.test.mjs`、发行说明模板 |
+| D4 | v7.0 维持同 WS 代际链；跨战役留 v7.1 | `scripts/rules/convergence.mjs`、judge supersedes 闸门 |
+| D5 | 接受归档条件硬门（有库必须 PASS；无库 SKIPPED 记录；`--check` 不跑） | `scripts/build-portable.mjs`、`tests/architecture/run.mjs` |
+| **C-10 补充** | 实验/战役开始前必须先读取 DSH 当前可用模型清单（`list_subagent_models`），原样呈给 Sponsor 选择并询问；不得凭记忆列候选、不得默认 deepseek | `team/conventions.md` C-10、`AGENTS.md` §二 |
+| **Release approval** | 改为「**先跑完一次完整实验，再签**」；在此之前只改代码、不生成批准件 | `scripts/release/approve.mjs` 增加前置门：必须 `--campaign <id>`，且该战役 `judge/report.json=pass` 并有 `writing/*-settlement.json`；批准件记录 `experiment_basis` |
+
+**代码变更证据**：
+- `scripts/release/approve.mjs`：无 `--campaign` → usage（exit 2）；战役不存在/未过判/未结算 → 拒绝（exit 1）；通过后批准件绑定 `archive_manifest_sha256` + `experiment_basis`（study/judge/settlement 哈希）。
+- `tests/release/approve.test.mjs`：覆盖上述四类拒绝与一类成功，全部通过。
+- C-12 标题已补「2026-12-03 Human Sponsor 确认」与范围说明；C-10 已加「开跑前读取 DSH 可用模型清单」。
+
+**当前未做**：正式 release approval 批准件尚未生成（按 Sponsor 指令，等一次完整实验跑完后再签）；`release/approvals/` 目录仍为空/不存在。

@@ -72,6 +72,7 @@
    B) `aliyun/qwen4-max`（需先烟测）
    C) 其他（需先配置 provider/key）
    建造者固定 `deepseek-official/deepseek-flash`。」
+- **开跑前读取 DSH 可用模型清单（2026-12-03 Sponsor 补充）**：提上述问题之前，Lead 必须先调用 DSH 的模型发现能力（`list_subagent_models`；需要细分时再按 provider 查询）读取**当前实际可用/已授权的路由**，把完整清单原样呈给 Sponsor 选择。不得凭记忆列举候选、不得默认 `deepseek-official/deepseek-flash`、不得以「用户没回答」代替选择；若清单为空或只有一条路由，必须如实报告并按降级程序处理。
 - **留痕**：Sponsor 的选择写入该战役 `team/manifest.json` 的 `model_routing`、承诺卡/任务卡 `model_route`，并在 `writing/` 留一条 selection record。没有记录不得开 full 战役。
 - **执行通道**（按本机 DSH 现状）：
   1. 若 `subagent` 显式 `provider/model` 被接受，直接传 Sponsor 选定的路由；
@@ -90,7 +91,9 @@
 - **不入库**：`../DrWho-studies` 不进入本仓库 Git；迁移到该目录前先做 archive manifest 与链校验，迁移后不得把旧 `research/` 或 `DrWho-runs/` 作为活入口。
 
 
-## C-12 · v7 判别率与单源契约（2026-12-02，Human Sponsor 裁决）
+## C-12 · v7 判别率与单源契约（2026-12-02 起草；2026-12-03 Human Sponsor 确认）
+
+> Sponsor 确认：Human Sponsor（2026-12-03），确认范围 D1–D5 与本节全文。变更须按「新裁决 → 同步 conventions / policy / 代码 / 测试」处理，不得在 PR 内静默改口径。
 
 - **七态与双比率**：`verdict` 不再只有 kill/survive。对比级与假设级分别报告 `EffectiveDiscriminativeRate = |refuted|/|decided|`、`InformationYield = |decided|/|tested|`；两比率只作描述性指标，必须带 `decided_count`、Clopper-Pearson 95% 区间与 `not_estimable`（空分母禁止写 0/100%）。
 - **C-2 豁免双闸**：只有 `decided_count >= 10` 且 CP95 下界 `>= 0.50` 时，判别率才可用于 C-2 的击杀率豁免；3/3、4/4 一律不达标。欠功效 `inconclusive_underpowered` 从分子/分母剔除，并写入 `map/boundaries/B-*.json`（`boundary_class: sample_size_wall`）。
