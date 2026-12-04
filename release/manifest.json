@@ -1,7 +1,7 @@
 {
   "schema": "drwho.release_manifest.v1",
-  "engine_version": "6.5.0-dev",
-  "engine_commit": "9ac571d1febdab0d01aa77f105303a5e9eaccb77",
+  "engine_version": "8.0.0",
+  "engine_commit": "49c14bdd801f560c61ae1e07c86083d06494d5b9",
   "hash_policy": "bytes-v1",
   "files": [
     {
@@ -11,13 +11,13 @@
     },
     {
       "path": ".gitignore",
-      "size": 3154,
-      "bytes_sha256": "sha256:2473f0f4df28b75e437dfa510270f2694860fe2f9364cd6f8a50dce5a33fae07"
+      "size": 3275,
+      "bytes_sha256": "sha256:ffda28bd54a5339385c5f97a8209c6b8a18c54d8f51a2aed1a642f22caba6fe2"
     },
     {
       "path": "AGENTS.md",
-      "size": 29468,
-      "bytes_sha256": "sha256:77615b8f6b0f4c65d7be69b67240a4be5a80940d6a4e8aa392e5dfef7699b5a8"
+      "size": 38536,
+      "bytes_sha256": "sha256:48515cfd21b98a8a8d1ab3d29d7604257cba40977d385efa2fc2bf9d57d6e41a"
     },
     {
       "path": "docs/v6-dsh-blueprint.html",
@@ -46,8 +46,8 @@
     },
     {
       "path": "policies/degraded-models.allowlist.json",
-      "size": 1236,
-      "bytes_sha256": "sha256:75ee1145194da0ac0d821d353a10bb7435bd40455eaed01aa6a919c00f725dae"
+      "size": 1949,
+      "bytes_sha256": "sha256:1e2e7a3cf53c18efa37e755ae1794ea8cbb016661ccdb71fdafc9eea12120a2b"
     },
     {
       "path": "policies/empty.json",
@@ -90,6 +90,11 @@
       "bytes_sha256": "sha256:806a5d4e70f0807bae9041c55bc44b1c88cc74c6112e0b3b406ee468b4a026cd"
     },
     {
+      "path": "policies/philosopher-v8.json",
+      "size": 2385,
+      "bytes_sha256": "sha256:095d8b84fb43279d31433f7f23fbaf0a4374011de2d8992bc28d6692c79801cc"
+    },
+    {
       "path": "schemas/bridge.schema.json",
       "size": 1396,
       "bytes_sha256": "sha256:1bd8f4ea7c9f7d5c5ba54ef164605426ed2b14db2330502da6502dbb7a16f233"
@@ -100,14 +105,19 @@
       "bytes_sha256": "sha256:41c8639d960ca203e5b55f97a9eb96a8f0589d387e9b7945249b47b79da53913"
     },
     {
+      "path": "schemas/clerk_manifest.schema.json",
+      "size": 4119,
+      "bytes_sha256": "sha256:be6acf19874b921d7ff6f4eb69bdc138aecfb3c8637f1ff80691a13c7ddd360b"
+    },
+    {
       "path": "schemas/clinical_recon_v2.schema.json",
       "size": 897,
       "bytes_sha256": "sha256:a4919a06fcff8bfd5a07793621ff19101b202d03d041b617afc91ec8cb321bb7"
     },
     {
       "path": "schemas/commitment.schema.json",
-      "size": 2694,
-      "bytes_sha256": "sha256:76747483ac2adcfb6ba10b99413a129da2178783a536fa1b1d51f7bfe4497d51"
+      "size": 3321,
+      "bytes_sha256": "sha256:5dbd5426af977d5758275f62808dd3e3c5c8da33345e0f4f3d24e9ca4146b84a"
     },
     {
       "path": "schemas/construction_space.schema.json",
@@ -125,9 +135,14 @@
       "bytes_sha256": "sha256:ad43958442df900d58a989ea1c0592e75e6c97fc4f44a8c5f501a5b3b976bd55"
     },
     {
+      "path": "schemas/discovery_report.schema.json",
+      "size": 3572,
+      "bytes_sha256": "sha256:314a92640b93ae53f05269e046564693110e33bd455c536f04c9e7a965f33877"
+    },
+    {
       "path": "schemas/discrimination_matrix.schema.json",
-      "size": 6211,
-      "bytes_sha256": "sha256:30ce23941cfb83b6622dd17f4d02c94a72bc745eeb620d2b950b0cd77eb27676"
+      "size": 6620,
+      "bytes_sha256": "sha256:b284e2f82c43dbffebdbf3399e1689bf85d61a8d833254ed894381a92aa67214"
     },
     {
       "path": "schemas/domain_lens.schema.json",
@@ -136,18 +151,18 @@
     },
     {
       "path": "schemas/evidence_passport.schema.json",
-      "size": 4755,
-      "bytes_sha256": "sha256:224c8b34345c1f7329444a47e6a0255073040493d3213b69b421784a22c858e6"
+      "size": 6338,
+      "bytes_sha256": "sha256:86ca56e284feb794018ebd41788297a36cc587252ea165fe794f69ad5624b87a"
     },
     {
       "path": "schemas/freeze_ticket.schema.json",
-      "size": 3261,
-      "bytes_sha256": "sha256:95d3fbe0745551589ae547524b7d3747fd775aa73605f0e7065101a63eda6901"
+      "size": 3808,
+      "bytes_sha256": "sha256:8b9efd0b2f14447056693a39809aabd71c8c19a496655a22754f9e7f05bda5ee"
     },
     {
       "path": "schemas/hypothesis.schema.json",
-      "size": 6825,
-      "bytes_sha256": "sha256:fea57ab52948c91bcb8dd5d1ad9e4198ca5b505d1c4b76599486734a9c0be060"
+      "size": 8080,
+      "bytes_sha256": "sha256:7d86e036026d1175770d254d97b55a443f077b89d5d2442d7073ed1bcf75c317"
     },
     {
       "path": "schemas/hypothesis_spec.schema.json",
@@ -156,23 +171,23 @@
     },
     {
       "path": "schemas/inference.schema.json",
-      "size": 1548,
-      "bytes_sha256": "sha256:e56385c4085486fce720683c975f51814c4fc38327640df4dfe4cbcaeef5c1de"
+      "size": 2265,
+      "bytes_sha256": "sha256:2ac86d8c32732541f2ad4d81fe1e37ccc97992bd1f8dfac36fc3ea7beb2d2690"
     },
     {
       "path": "schemas/jump_portfolio.schema.json",
-      "size": 4077,
-      "bytes_sha256": "sha256:913e2e5162fde322352e61bb9a30aa76867fc1cf605162bf32671de3c029fe46"
+      "size": 4099,
+      "bytes_sha256": "sha256:2f79639983f859c44bcb5f7bdd173f851149c975074a18c9bb5bfc13bd5dbdcd"
     },
     {
       "path": "schemas/kill.schema.json",
-      "size": 5513,
-      "bytes_sha256": "sha256:a82cdb20c82bcf356895ecd3f9a3ed44b2e8256475a49afe0152c790746a2e00"
+      "size": 6408,
+      "bytes_sha256": "sha256:c9c74d38f07eb031122368a2a0138c34373433f675a0fd6cdb6f4885b6a6f6ea"
     },
     {
       "path": "schemas/manifest.json",
-      "size": 3844,
-      "bytes_sha256": "sha256:2b02c62a6dbc4ceacd2ecac429e7e1832a70911262ecc159b7c736ab493f13d9"
+      "size": 4192,
+      "bytes_sha256": "sha256:e91d65caa43f9b910d6df6a6b6e1f8e89210a5a294e4f271fd4f7271993170b7"
     },
     {
       "path": "schemas/prediction.schema.json",
@@ -196,8 +211,8 @@
     },
     {
       "path": "schemas/task_card.schema.json",
-      "size": 2754,
-      "bytes_sha256": "sha256:c258d2aba5d23dc0108ab052399a0a2ac2280400e408896a53984412ce122b85"
+      "size": 2816,
+      "bytes_sha256": "sha256:c4daeeed1181376e9a81466d812b34975d485e7cd591720398a53ba1c0b4176b"
     },
     {
       "path": "schemas/tool_card.schema.json",
@@ -221,18 +236,28 @@
     },
     {
       "path": "scripts/campaign/compile-contract.mjs",
-      "size": 20037,
-      "bytes_sha256": "sha256:f43d7c6067b87a7ee10b26e681ba82a8caf08a28183f67d104c3f48208778517"
+      "size": 23341,
+      "bytes_sha256": "sha256:73976d89d39caff79b7945bcbf47624b3793fc03f08337be85c51c5bce2892e4"
     },
     {
       "path": "scripts/campaign/create-governance.mjs",
-      "size": 3848,
-      "bytes_sha256": "sha256:50fb636dff769b69faaac2263eec352045560f8f08c9afcecf8d50591194f620"
+      "size": 5158,
+      "bytes_sha256": "sha256:4b645e3644fff09fc941458c95588e88be3ad84fc335e01a113115fa10d85ed2"
     },
     {
       "path": "scripts/campaign/governance.mjs",
-      "size": 4532,
-      "bytes_sha256": "sha256:4adaf7fc081e62aab30ad97b392c66802a9042301f96483af9172372492d3ac4"
+      "size": 5654,
+      "bytes_sha256": "sha256:45afdf2af06f34635681932060496a97248c5aa29df62848021547035043ebbd"
+    },
+    {
+      "path": "scripts/clerk/manuscript.mjs",
+      "size": 6134,
+      "bytes_sha256": "sha256:ae535723fcf307eed5e6977d4c11a27d53a8748662098e58cf02ca49c6991b53"
+    },
+    {
+      "path": "scripts/clerk/pack-workspace.mjs",
+      "size": 29519,
+      "bytes_sha256": "sha256:918446d981d591f6387b9d37b707f292845c2cfe5277018febca3df58f746af7"
     },
     {
       "path": "scripts/contracts/policy.mjs",
@@ -251,8 +276,8 @@
     },
     {
       "path": "scripts/core/findings.mjs",
-      "size": 5276,
-      "bytes_sha256": "sha256:342e696a02886873409894c8b399df4aba9d00cc6028735f00d000056c117d30"
+      "size": 7116,
+      "bytes_sha256": "sha256:04fc997fa32b051724f9c36956f42d0e3f6c725eb49546fb8098e119cdc6b0a0"
     },
     {
       "path": "scripts/core/report.mjs",
@@ -265,24 +290,44 @@
       "bytes_sha256": "sha256:de413274137caed01f8edbd2a519f48f0702ab83f8841f9f64401e02303cef10"
     },
     {
+      "path": "scripts/decision/shape.mjs",
+      "size": 7179,
+      "bytes_sha256": "sha256:677f157faf912e7027c6aeb8e0be6f590e4c322a26e5e2bb24a9969c7bf8bfe6"
+    },
+    {
       "path": "scripts/decision/states.mjs",
       "size": 10116,
       "bytes_sha256": "sha256:3cd5165f429ce1e55df7f6e854e58ebabef602b6ce5eb91d7a9cbfb8976c104e"
     },
     {
+      "path": "scripts/discovery/surprise.mjs",
+      "size": 5561,
+      "bytes_sha256": "sha256:b0aa3e5b4a68ee57bc09ff6ce597f46170d0cbfb45641d8d4e547f9b24302e7b"
+    },
+    {
+      "path": "scripts/discovery/tension.mjs",
+      "size": 4266,
+      "bytes_sha256": "sha256:bb479804dc3d6ae3f1f67257160ac39980e1c99dd455b7a259382747821fb02a"
+    },
+    {
+      "path": "scripts/discovery/triggers.mjs",
+      "size": 4350,
+      "bytes_sha256": "sha256:ef438cf820cee80979841a999689ae610ce38658ed7890a97600b10aede0ccd4"
+    },
+    {
       "path": "scripts/historian.mjs",
-      "size": 34242,
-      "bytes_sha256": "sha256:5020cb0c23ea91fd11cc9122dc48c94bd2187b29a8653b7429be746cd43d99da"
+      "size": 40753,
+      "bytes_sha256": "sha256:50ed851aad9a45f0e0fc40e93060e633097b8759a7778df5453f14abcd955d18"
     },
     {
       "path": "scripts/init-workspace.mjs",
-      "size": 10155,
-      "bytes_sha256": "sha256:84802335f4cc84c512751b257d7d95e1ace83dca34c4d8ed7609a6efdd2c61b7"
+      "size": 10918,
+      "bytes_sha256": "sha256:252670d96482a599c8d2b6f323d7a458ca3e065c371f70d993949e67f38ed64f"
     },
     {
       "path": "scripts/judge.mjs",
-      "size": 189745,
-      "bytes_sha256": "sha256:9ffab78d97f2296caa79a8f69e9acf162f57b13ef168747d052fb53bd7203c25"
+      "size": 217235,
+      "bytes_sha256": "sha256:6d9eb3c106ed7495a19937d6fbefba86dcbf1d40a0392460324bb28a2647f712"
     },
     {
       "path": "scripts/lenses/handlers/case.mjs",
@@ -341,13 +386,23 @@
     },
     {
       "path": "scripts/release/generate-manifest.mjs",
-      "size": 1336,
-      "bytes_sha256": "sha256:160cb0a3c924eb6c83fb30761c27e4f53f92dd88956999e27c0b50d6f7f26c21"
+      "size": 1332,
+      "bytes_sha256": "sha256:e16dcbd03fc1ee5becf8c9500ee3c53f5e3b3d5dd08d4336abad3f59b37082f2"
     },
     {
       "path": "scripts/release/media.mjs",
       "size": 2161,
       "bytes_sha256": "sha256:0ce6050482b567236923be258d771e038b4fe762747517ce53570bdc3b6c2604"
+    },
+    {
+      "path": "scripts/reports/discovery-html.mjs",
+      "size": 8249,
+      "bytes_sha256": "sha256:a37d1abaa91a4d92474c8ef56ff093fef5ad24430e1e667443e4e9fac8c19e89"
+    },
+    {
+      "path": "scripts/rules/confidence-spectrum.mjs",
+      "size": 11176,
+      "bytes_sha256": "sha256:3a37cc31255785627697774793044fcff91302068c7e756baf1bae86a8dffb62"
     },
     {
       "path": "scripts/rules/convergence.mjs",
@@ -361,8 +416,8 @@
     },
     {
       "path": "scripts/rules/jump-digr.mjs",
-      "size": 7304,
-      "bytes_sha256": "sha256:23ac3a010bf550dbc34420882991a09bced50e1ffeef45baa42045f8d19c990c"
+      "size": 7664,
+      "bytes_sha256": "sha256:904b8ec2eb7a4e05118d33926fd1052f9a4b67bf872a558b78205a9e8a19980c"
     },
     {
       "path": "scripts/rules/legacy/tool-results.mjs",
@@ -396,13 +451,13 @@
     },
     {
       "path": "scripts/test-judge.mjs",
-      "size": 130254,
-      "bytes_sha256": "sha256:462952d94adb32d7ed46f8e3dcd096ab84e9c13da979d362d6f78c7d32e9a3a9"
+      "size": 140980,
+      "bytes_sha256": "sha256:ad16ddfc37b13e9e50491f9067899fc37cb3904a3d67aa35e870c889aee40965"
     },
     {
       "path": "scripts/testing/campaign-fixture.mjs",
-      "size": 35633,
-      "bytes_sha256": "sha256:def3869612d2bfbec65aa4af398d692111e4af6851a113e125cd08359e3399e2"
+      "size": 90325,
+      "bytes_sha256": "sha256:04e6e9abba72ca3b2442f5b7da1c454dc76fa6b9176d413ec180057bb53642e8"
     },
     {
       "path": "scripts/testing/fixture-builder.mjs",
@@ -471,8 +526,8 @@
     },
     {
       "path": "team/conventions.md",
-      "size": 14890,
-      "bytes_sha256": "sha256:623ea78858c9ec271be83f356460c0e058b76df836d1149d36ba9c845af3ed5f"
+      "size": 18498,
+      "bytes_sha256": "sha256:e89bedcdff051efcc6a4ca308471ce8d9bd2e7d8d9d3161281584033c8517013"
     },
     {
       "path": "tools/adapters/legacy-result-adapter.json",
@@ -560,14 +615,24 @@
       "bytes_sha256": "sha256:5cf7cc2f58b1e58c9dac58dc7c4b97841bc656eb2a11624253363dc9fa7d3e0c"
     },
     {
+      "path": "tools/calibration/TOOL-0005-calibrate.mjs",
+      "size": 25604,
+      "bytes_sha256": "sha256:b6e0dd3d8fc9e0bcccc95cf3e8f028e6f71380f0dd36fd67cbb6a0ead00da546"
+    },
+    {
+      "path": "tools/calibration/TOOL-0005-report.json",
+      "size": 11128,
+      "bytes_sha256": "sha256:6ec6712aed41482262a8d2ec30e6135404f2c468ccf3cf27636e25febc118ed8"
+    },
+    {
       "path": "tools/calibration/contracts.json",
-      "size": 5225,
-      "bytes_sha256": "sha256:c252e716155d431e21cbfe722aacb0dd376c1db1a8dc2a590dd9b19631d25ae9"
+      "size": 6328,
+      "bytes_sha256": "sha256:dd09c6ef1ba5ee3c7f9b9adc614e07b02b161d59740d471d5a2ad92bf0c36a06"
     },
     {
       "path": "tools/calibration/dependencies.json",
-      "size": 2049,
-      "bytes_sha256": "sha256:a26697509df6817781de4df37e1b142c7a104719f9dccea5789a90686f2db090"
+      "size": 2406,
+      "bytes_sha256": "sha256:a2bf1fa3a2821c0a0edddfa6823e083b4bdfbe914e734f21287efc0ddc629ed5"
     },
     {
       "path": "tools/calibration/tool-0001-selftest.txt",
@@ -588,6 +653,11 @@
       "path": "tools/calibration/tool-0004-selftest.txt",
       "size": 424,
       "bytes_sha256": "sha256:40cadc597a3ed335c8c69cabbb9b1a4cb899b46a67f2498e86fbb98b7420b0e3"
+    },
+    {
+      "path": "tools/calibration/tool-0005-selftest.txt",
+      "size": 1594,
+      "bytes_sha256": "sha256:3111f7bcb68eee9d17b07750cacea237cbed67f042291603e370f8bed9e6d7aa"
     },
     {
       "path": "tools/cards/.gitkeep",
@@ -625,9 +695,16 @@
       "mutable_reason": "workspace registration state"
     },
     {
+      "path": "tools/cards/TOOL-0005.json",
+      "size": 11836,
+      "bytes_sha256": "sha256:60c926bbfd70c2ef944351389321270d9eb2a0643d51f27da8a42fd70832a184",
+      "mutable": true,
+      "mutable_reason": "workspace registration state"
+    },
+    {
       "path": "tools/registry.json",
-      "size": 5192,
-      "bytes_sha256": "sha256:098a47ed5c7e91037a80ede1cd282e5bc1c0524cca40c114835b75d4967ccda9",
+      "size": 5909,
+      "bytes_sha256": "sha256:7ab8460232a88881b4db129f33a3b882f265851b9f05d4b912286006aa14b3bd",
       "mutable": true,
       "mutable_reason": "workspace registration state"
     },
@@ -645,6 +722,11 @@
       "path": "tools/sandbox/TOOL-0002-card-draft.json",
       "size": 21485,
       "bytes_sha256": "sha256:35afe7ddb2e5a2ec101235bee7feda6fccc869b722f8c86dc23105452a0a12f8"
+    },
+    {
+      "path": "tools/sandbox/TOOL-0005-card-draft.json",
+      "size": 11762,
+      "bytes_sha256": "sha256:0f31090b8c820145e265f3b1345981f904b95c9af595750ee78e4089d45e7fe5"
     },
     {
       "path": "tools/sandbox/fixtures/ctgov-search-page1.json",
@@ -690,6 +772,11 @@
       "path": "tools/sandbox/tool-0004.mjs",
       "size": 8968,
       "bytes_sha256": "sha256:86d1df82103ff26426ccf0079862737364391c65ef0a935c74a815917d21ac64"
+    },
+    {
+      "path": "tools/sandbox/tool-0005.mjs",
+      "size": 21993,
+      "bytes_sha256": "sha256:baaa739774dd3d730e3b1ae203071987505c41244b191281f42e19e3954996a0"
     }
   ]
 }

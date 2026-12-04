@@ -16,7 +16,7 @@ const files = collectMediaPaths(ROOT).map((relPath) => {
 const git = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: ROOT, encoding: 'utf8' });
 const manifest = {
   schema: 'drwho.release_manifest.v1',
-  engine_version: '6.5.0-dev',
+  engine_version: '8.0.0',
   engine_commit: git.status === 0 ? git.stdout.trim() : 'unknown',
   hash_policy: 'bytes-v1',
   files,

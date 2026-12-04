@@ -1,6 +1,8 @@
-# DrWHO · 处境引擎（EpistemeLab v6.4.1 on DeepSeek Harness）
+# DrWHO · 处境引擎（EpistemeLab v8.0.0 on DeepSeek Harness）
 
 本工作区是 DrWHO 的项目根。这里不做「功能堆叠」，只做一件事：把 v6 的处境——**四本债**——落到 DSH 的**会话、子代理与共享任务板**上。
+
+v8「机器哲人」不再增加门，而是拆掉一整套合规税：**哲人只写自然语言手稿与探针脚本，Clerk 子代理负责把 Markdown 组装成全部契约 JSON，确定性脚本只做回执/哈希校验，Judge 只守原数、置信度层级与历史链。** 证据与推断一律挂 `L3/L2/L1/L0` 四阶光谱：只有 L3 可以 `verified`，L2 只能 `directional_signal` / `post_freeze_exploratory`；弱信号（欠功效、观察性、组内轨迹、跨界类比、非单调）不再被拒收，而是如实挂牌。`locked_decision` 允许冻结后追加 L2 拼图；`exploratory_open` 不冻结、不结算、`confirmed` 必须为空。惊奇由五类触发器驱动（残差 / 组内-组间背离 / 同表劈叉 / 跨血统冲突 / 牛虻漏挖），不做 Bonferroni 门，最多 2 轮且每轮必须有新证据。v8 只新增两张 JSON：`clerk_manifest.json` 与 `writing/<campaign>-discovery.json`；`notebook/` 是科学私域（不入库）。v7 的 `full-v70` / `full-v641` 代码路径与历史归档字节完全保留。
 
 v6.2 把「学科方言」搬出内核（`domains/`）、把猜想语境与辩护语境切开（`drafts/` → `matrices/`）、给假说一条合法进化链（`supersedes`）、给积压裂缝一条强制合龙路径（`map/fingerprints/` + `map/bridges/`）、给未来判断一本到期账（`ledger/predictions/`）。v6.3 再把**算力重心前移到「问题发现内环」**：先测绘正交**构造空间**（`map/spaces/`）、用**四算子先验跳跃**提名候选问题（`ledger/jumps/`）、用**零结局表头探路**低成本剪除死墙（`sources/recon/`），再签一张**物理冻结票据**（`judge/freeze-tickets/` + 链上 `campaign-freeze`）把预注册钉死，最后才允许开牌提取结局。v6.4 再往上游两步：**显式臂序编译器**把裸正负号换成 `expected_order` 并做 H↔DM 双向镜像，**按 dataset 分桶的 100% 术语字典**强制全模态入桶；**锁前契约盲审**（`judge/prefreeze-reviews/PF-*.json`）把审图挪到浇筑水泥之前。v6.4.1 收口六项底座：v3 分组字典单轨、v3 推导词表不再接受排除项、真实 `freeze-campaign` 前置复核、must-pass 误报参与退出码、便携初始化补齐 `inferences/`、工具卡按源码/报告/有效域做实质核验。
 
@@ -27,6 +29,17 @@ v6.2 把「学科方言」搬出内核（`domains/`）、把猜想语境与辩�
 19. **审图必须在浇筑之前。** v6.4 冻结前必须由独立的 PreFreezeAuditor 写 `judge/prefreeze-reviews/PF-<campaign>.json`（`verdict: ready_to_freeze` + C/DM/H/recon 四个哈希）；`freeze-campaign` 拒绝无 PF 或哈希不符的票据（V64-06）。
 20. **全模态与源内审计。** recon（v2）必须记录 `adverse_event_terms_present / outcome_measures_headers / participant_flow_headers`；红队（v5）必须做 `intra_source_completeness`，检查本战役已抓 `src-*.json` 的主疗效与退组模块是否被漏挖，并把 `recomputed` 摘要回读到真实 `recompute-K*.json`（V64-08/09/10）。
 
+## 零·五、v8 机器哲人铁律（21–28，与上面二十条同权）
+
+21. **哲人不写 JSON。** `Philosopher / Explorer / Gadfly / Reader / BridgeWeaver` 只写 `notebook/**/*.md` 与 `probes/*.mjs`；`SP/JP/C/spec/H/DM/CL/IN/K/DIV/clerk_manifest/discovery_report` 一律由 `Clerk` 子代理生成。`Clerk` 不得改 `tier_basis/status/null_band/threshold/predicted/target_effect/expected_order`，只能做结构映射与格式修复（`format_edits.kind ∈ formatting|default_metadata|hash_refresh`）；有歧义就写 `notebook/clerk/QUEUE.md` 并标 `NEEDS_PHILOSOPHER_DECISION`，不猜（INV-V8-04）。
+22. **双回执防撞锁。** 锁前用 `notebook/clerk/PREFREEZE-RECEIPT.{md,ack}`（绑入冻结票据，锁后只读）；锁后结案前用 `FINAL-RECEIPT.{md,ack}`（入 `clerk_manifest.final_*`，**不进**冻结票据，因此锁后追加 `CL/IN/K` 不会触发 `mutated_after_campaign_freeze`）。`pack-workspace --finalize-pre|--finalize-final` 是唯一写这两个哈希的入口（INV-V8-04）。
+23. **四阶光谱与反虚标。** 每张护照/推断必须挂 `L3/L2/L1/L0`；L3 才可 `verified`，L2 只能 `directional_signal` / `post_freeze_exploratory`，L1/L0 只能 `hypothesis`。L3 需要一手 A/B + 本地重算 + （`power_at_target>=0.80` 或承诺卡声明的预注册 holdout）与 `notebook/` 源注锚点；L3 的 holdout 抓取时间不得早于 H 的生成时间（`holdout_contaminated`）。先验封顶：L1≤0.25、L0≤0.10、L2 合成≤0.50（INV-V8-02/03）。
+24. **弱信号不拒收，但必须如实挂牌。** 低功效不再拒签：`power.advisory=true`、`maximin.advisory=true`、JP 低功效候选落 `parked_weak_signal`；无逐点 SE 的形态结论软降级为 `inconclusive_shape_untested`；L2 shape 不得单独把假说判为 `refuted`。
+25. **三角互证有上限。** 血统从 `dataset_id/nct_id` 派生，同 dataset 的切片只算一条；每条血统只取 `max(logBF)`，绝不累加；`independent_lineages>=2` 才可 `triangulated`，且合成最高 `L2`（INV-V8-03）。
+26. **惊奇是五类触发器，不是 Bonferroni 门。** `residual_z / within_between_divergence / same_table_divergence / cross_lineage_conflict / gadfly_unmined`；最多 2 轮、每轮 ≤8 个新对比，且每轮必须有新 `source_id` 或新 `contrast_id`，否则关闭并落 `B-*`/`PR-*`。轮次只内嵌在 `writing/<campaign>-discovery.json`，不新增 `surprise.json`（INV-V8-06）。
+27. **两种 discovery_mode 的物理区别。** `locked_decision` 必须真实 `freeze-campaign`（绑 PREFREEZE 回执），锁后可追加 L2 拼图但不得进 `confirmed`；`exploratory_open` **不签票**、用 `historian.mjs open-exploration` 把锁前回执锚上链（`exploration-opened`）、`IN.freeze_seq` 指向该事件、永不结算、`confirmed=[]`。
+28. **新增 JSON 只有两张。** 只允许 `clerk_manifest.json` 与 `writing/<campaign>-discovery.json`。严禁重新引入 `BRIEF.json / access-log.json / lineages.json / surprise.json / tension-pool.json`（judge 报 `new_json_expansion_forbidden`）；张力池是 `notebook/TENSIONS.md`，惊奇轮次只在发现报告里。
+
 ## 一、目录与写作用域
 
 | 目录 | 内容 | 唯一可写角色 |
@@ -37,6 +50,9 @@ v6.2 把「学科方言」搬出内核（`domains/`）、把猜想语境与辩�
 | `ledger/jumps/` | 四算子先验跳跃池 `JP-*.json`（候选问题 + 四维先验分 + 探路剪枝） | Lead |
 | `map/spaces/` | 领域构造空间 `SP-*.json`（3–5 条正交轴 + 覆盖状态，跨轮共享） | MapKeeper |
 | `sources/recon/` | 零结局表头探路快照 `*-recon.json`（**只准表头**） | Scout |
+| `notebook/` | v8 科学私域：`NOTES.md` 手稿、`observations/`、`REPORT.md`、`SURPRISE-LOG.md`、`TENSIONS.md`、`clerk/` 回执（**不入库**） | Philosopher / Explorer / MapKeeper / BridgeWeaver / Gadfly（Clerk 只写 `notebook/clerk/`） |
+| `clerk_manifest.json` | v8 Clerk 转录账本（手稿哈希、双回执哈希、artifact map、numeric anchors） | Clerk |
+| `writing/<campaign>-discovery.json` | v8 三层发现报告（L3/L2/L0 + surprise_rounds + limitations） | Clerk |
 | `judge/freeze-tickets/` | 物理冻结票据 `FT-*.json`（只由 Historian 脚本写） | Historian（脚本） |
 | `judge/prefreeze-reviews/` | 锁前契约盲审 `PF-*.json`（ready_to_freeze 才可签票） | PreFreezeAuditor |
 | `domains/` | 声明式领域透镜 `domain_id.json`（**学科方言只准住在这里**） | Builder |
@@ -73,12 +89,18 @@ v6.2 把「学科方言」搬出内核（`domains/`）、把猜想语境与辩�
 | Reader | `subagent` 或人类 | 不得是作者 | 参与写作 |
 | PreFreezeAuditor | `subagent`（全新上下文） | 必须早于冻结、独立于作者 | 改 C/DM/H、签票 |
 | BridgeScout | 异模型/全新上下文 | 只读 FP 指纹 | 读裂缝原文、读原始材料 |
+| Philosopher（v8） | `subagent`（高推理） | 建造者；只写 `notebook/` 与 `writing/` | 写任何 JSON 契约、判卷 |
+| Explorer（v8） | `subagent` | 建造者；只写 `notebook/observations/`、`probes/`、`sources/` | 写 `evidence/*.json`（Clerk 代劳） |
+| BridgeWeaver（v8） | `subagent` | 只写 `notebook/`、`map/fingerprints/`、`map/bridges/` | 改证据/假说 JSON |
+| Gadfly（v8 牛虻） | `subagent`（**fresh + 异构模型**） | 只写 `notebook/review/`；可阻止结案 | 与建造者共享上下文、改 H/DM |
+| Clerk（v8 书记官） | `subagent`（低成本） | JSON 唯一格式化者：SP/JP/C/spec/H/DM/CL/IN/K/DIV/manifest/discovery | 改数值/阈值/方向/层级，写 `notebook/NOTES.md` |
 | Judge / Historian / Registry / Predictions | 脚本（`node scripts/*.mjs`） | — | 被 LLM 覆盖 |
 | Human Sponsor | 人类 | — | — |
 
 扩展角色（按触发器加，不按计划加）：`Toolsmith`、`Calibrator`、`Instrument Scout`、`Taste Auditor`、`Auditor`。
 
 - 任务卡必须写 `model_route: { provider, model }`（v6.2）；同一战役内 `Skeptic`/`Reader` 的 `provider+model` 不得等于 `Abducer`/`Experimenter`。
+- **v8 异构分工**：建造者 `Philosopher / Explorer / BridgeWeaver` 用高推理模型；批评者 `Gadfly / Reader` 必须 `fresh-subagent` 且 **不同 provider/model**；`Clerk` 用低成本快模型且绝不与哲人共享上下文。任务卡 `owner_role` 允许上述新角色；`Clerk` 不参与建造者/批评者的异构比较。
 - 当前 DSH 默认路由为 `deepseek-official/deepseek-flash`，另有候选独立模型 `kimi-coding/k3.1-pro`（已实测）与 `aliyun/qwen4-max`。**任何新研究/战役开工前，Lead 必须先用 `list_subagent_models` 读取当前 DSH 实际可用模型清单、原样呈给 Sponsor 选定独立模型并按 C-10 留痕；不得凭记忆列候选、不得默认 deepseek、未选定不得开 full 战役，也不得静默同模型互审。** 历史 P0/P1 的 D-0002/D-0006 已随 `archives/P0-P1-legacy` 封存留档。
 
 ## 三、任务板协议（DSH 共享任务）
@@ -100,6 +122,13 @@ v6.2 把「学科方言」搬出内核（`domains/`）、把猜想语境与辩�
 - 两个来源矛盾时，写进 `map/cracks/`，不许取平均。
 - 模型记忆不是来源。所有引用必须来自 `sources/` 中已抓取的工件。
 - **透镜分发**：护照声明 `domain_id` 后，卫生门按 `domains/<domain_id>.json` 的 `evidence_hygiene.mode` 校验——`clinical_2x2`（稀疏降权：单臂 n<20 或 RR CI 上下限比值>10 必须 `sparse_underpowered=true`）、`accounting_identity`（必须写 `denominator_rule` 与 `unit_dimension`；同 `denominator_family` 的分母定义必须逐字一致）、`intervention_curve`（必须写 `ablation_baseline`）、`case_specificity`（必须写 ≥3 条 `specificity_anchors`；自陈材料只能 `status=hypothesis`）。未声明 `domain_id` 的存量护照走 `legacy_v61` 兼容路径。
+
+### v8 置信度光谱（护照 v4，philosopher-v8 下强制）
+
+- `epistemic_tier ∈ {L3,L2,L1,L0}` 与 `status` 一一对应：`L3→verified`、`L2→directional_signal|post_freeze_exploratory`、`L1/L0→hypothesis`；L2 标 verified 判红（`only_l3_may_be_verified`）。
+- `tier_basis` 必须写 `regime_id` 与 `power_at_target`（judge 从 `judge/power-mask-<camp>.json` 复算，不一致即 `tier_mismatch`）。L3 需 `power_at_target>=0.80` 或 `commitment.holdout_declaration` 声明的预注册 holdout，且必须带 `notebook/` 内的 `source_note_anchor`。
+- 锁后追加的 L2 拼图进 `exploratory_contrasts` 与 `triangulation`，永不进 `confirmed`；`composite_refs` 非空的证据最高 L2。
+- 形态假说（`prediction_shape ∈ u_shaped|threshold_saturation|biphasic_time_course`）必须在 `falsifier_specs[].shape_rule` 预注册 `curve_family / pre_registered_windows / turning_point_in_range / shape_metric / tool_id / delta1`；无逐点 SE 或切点越窗 → `inconclusive_shape_untested`（不得 refuted）。工具不硬认 `TOOL-0005`：连续曲线用 TOOL-0005，离散分层可用 TOOL-0001/TOOL-0004 的两段对比，judge 只核对该卡 `allowed_result_modes` 含 `continuous_or_curve`。
 
 ### 探针链（Phase 0/1 的硬约束）
 
@@ -175,6 +204,17 @@ node tests/decision/p2-replay.test.mjs          # P2 七态回放（演示，非
 node tests/power/p2-replay.mjs                  # P2 MDE/功效回放（15.61 / 0.0649）
 node tests/rules/convergence-maximin.test.mjs   # 残差/BF、Maximin、ECS
 node tests/release/approve.test.mjs            # release approval 前置门：完整实验 + judge PASS + settlement
+
+# v8 机器哲人
+node scripts/clerk/pack-workspace.mjs --root <ws> [--check] [--emit-pre-receipt] [--emit-final-receipt] [--finalize-pre] [--finalize-final]
+node scripts/historian.mjs open-exploration <campaign_id>   # exploratory_open 的物理睁眼点（只锚锁前回执，不签票）
+node scripts/discovery/tension.mjs --root <ws> [--print]    # 四本债 → notebook/TENSIONS.md（Markdown，不是 JSON）
+node tools/sandbox/tool-0005.mjs --selftest                 # 曲线形态/分层形态重算器自检
+node scripts/test-judge.mjs --only V8-                       # v8：33 条 Clerk/光谱/发现报告/惊奇用例
+node tests/philosopher/confidence-spectrum.test.mjs          # 四阶光谱 12 项
+node tests/philosopher/composite-evidence.test.mjs           # 血统/合成 5 项
+node tests/philosopher/shape-states.test.mjs                 # 形态软降级 6 项
+node tests/philosopher/receipt.test.mjs                      # 双回执防撞锁 4 组
 node scripts/campaign/compile-contract.mjs --root <ws> --spec hypotheses/spec/SPEC-X.json --write
 node scripts/studies.mjs design lock <exp-id> [--force --reason <text>]
 node scripts/studies.mjs promote <exp-id> --to <camp-id> --spec <hypothesis_spec.json>
@@ -242,3 +282,11 @@ node tests/studies/run.mjs                      # 研究库 init/append/verify/a
 - 不要在 v3 矩阵里同时保留逐 dataset 字典和旧的 `operational_grouping_spec`（P22 冻结兼容副本除外；新矩阵判 `dual_grouping_dictionary`）。
 - 不要在 v3 推导里引用 `excluded_with_reason` 的术语，也不要让 `freeze-campaign` 在缺 PF、时间倒序或术语漏桶时签票。
 - 不要把 must-pass FALSE-ALARM 当无关紧要：测试器会因此非零退出；不要用 `--only` 的报告冒充全量 `scope=all`。
+
+- 不要在没有 `PREFREEZE-RECEIPT.ack` 的情况下冻结 v8 战役，也不要让 `FINAL-RECEIPT` 混进冻结票据（锁后追加会撞 `mutated_after_campaign_freeze`）。
+- 不要让 Clerk 改 `threshold/target_effect/expected_order/tier_basis`；Clerk 只做转录，改科学字段必须回到 Philosopher 手稿重签回执。
+- 不要把 L2 写进 `confirmed`，不要用单条血统自称 `triangulated`，不要把同 dataset 的多个切片累加当独立证据（`same_lineage_inflation`）。
+- 不要在 `philosopher-v8` 下给 `exploratory_open` 结算、签发冻结票据或写非空 `confirmed`。
+- 不要在惊奇回旋里无新证据硬撑第 3 轮；没有新源就关闭并落 `B-*`/`PR-*`。
+- 不要重新引入 `BRIEF.json / access-log.json / lineages.json / surprise.json / tension-pool.json`（`new_json_expansion_forbidden`）。
+- 不要在 v8 下修复低功效的「办法」是抬高 target_effect：MCID 必须绑定 `target_effect.basis` 且不得超过 2×prior SD。

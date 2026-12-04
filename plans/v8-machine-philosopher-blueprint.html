@@ -1,0 +1,1064 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DrWHO v8 · 机器哲人架构宣言与落地方案：从门禁庭审机回归处境式发现引擎</title>
+<style>
+:root {
+  --paper: #f7f5f0;
+  --paper-deep: #efeae0;
+  --card: #ffffff;
+  --ink: #16181d;
+  --ink-soft: #2e3440;
+  --muted: #5f6775;
+  --faint: #8c95a4;
+  --line: #e3ded3;
+  --line-strong: #cfc7b8;
+  --navy: #0c1424;
+  --navy-2: #152238;
+  --teal: #0f6d66;
+  --teal-soft: #e3f4f1;
+  --teal-border: #86d3cb;
+  --indigo: #2c4a87;
+  --indigo-soft: #e8eef9;
+  --violet: #5f3dc4;
+  --violet-soft: #efeafd;
+  --amber: #9c5d10;
+  --amber-soft: #fdf2df;
+  --crimson: #a62c2b;
+  --crimson-soft: #fbeae9;
+  --forest: #246844;
+  --forest-soft: #e4f3ea;
+  --code-bg: #101622;
+  --radius: 15px;
+  --shadow: 0 12px 34px rgba(18, 22, 33, 0.055);
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 15.5px/1.76 "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, .serif {
+  font-family: Georgia, "Noto Serif SC", "Source Han Serif SC", "Songti SC", serif;
+}
+
+code, pre, .mono {
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+}
+
+p code, li code, td code {
+  background: #efece4;
+  border: 1px solid #dfd9cb;
+  border-radius: 5px;
+  padding: 1px 6px;
+  font-size: 12.6px;
+  color: #1b2230;
+}
+
+pre {
+  background: var(--code-bg);
+  color: #e6edf6;
+  padding: 16px 18px;
+  border-radius: 12px;
+  overflow-x: auto;
+  font-size: 12.8px;
+  line-height: 1.65;
+  border: 1px solid #222d42;
+  margin: 14px 0;
+}
+pre code { background: none; border: 0; padding: 0; color: inherit; font-size: inherit; }
+
+/* Sticky Top Navigation */
+nav.top {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: rgba(247, 245, 240, 0.92);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--line);
+}
+.nav-inner {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 10px 26px;
+  display: flex;
+  gap: 8px 16px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.nav-brand {
+  font-weight: 800;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  color: var(--teal);
+  margin-right: 6px;
+}
+.nav-inner a {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  text-decoration: none;
+  padding: 3px 8px;
+  border-radius: 6px;
+  transition: all 0.15s ease;
+}
+.nav-inner a:hover {
+  background: var(--paper-deep);
+  color: var(--ink);
+}
+
+/* Hero Header */
+header.hero {
+  background:
+    radial-gradient(920px 420px at 8% -12%, rgba(20, 184, 166, 0.24), transparent 62%),
+    radial-gradient(860px 400px at 94% 5%, rgba(124, 58, 237, 0.22), transparent 58%),
+    linear-gradient(135deg, #090f1c 0%, #111f36 56%, #0c2728 100%);
+  color: #f8fafc;
+  padding: 64px 26px 54px;
+  border-bottom: 4px solid var(--teal);
+}
+.hero-wrap { max-width: 1180px; margin: 0 auto; }
+.eyebrow {
+  font-size: 11.5px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #7ef0e3;
+  font-weight: 800;
+}
+header.hero h1 {
+  font-size: clamp(28px, 3.8vw, 44px);
+  line-height: 1.2;
+  margin: 14px 0 16px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+header.hero .lede {
+  font-size: clamp(15.5px, 1.55vw, 17.5px);
+  color: #d4deec;
+  max-width: 1020px;
+  margin: 0 0 24px;
+  line-height: 1.75;
+}
+.hero-quote {
+  background: rgba(255, 255, 255, 0.06);
+  border-left: 4px solid #5eead4;
+  border-radius: 0 12px 12px 0;
+  padding: 14px 18px;
+  max-width: 980px;
+  color: #eef6ff;
+  font-size: 14.6px;
+  margin-bottom: 22px;
+}
+.chips { display: flex; flex-wrap: wrap; gap: 9px; }
+.chip {
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid rgba(148, 163, 184, 0.34);
+  background: rgba(15, 23, 42, 0.48);
+  color: #e2e8f0;
+}
+.chip.teal { border-color: rgba(94, 234, 212, 0.45); background: rgba(15, 109, 102, 0.34); color: #d2fbf5; }
+.chip.violet { border-color: rgba(196, 181, 253, 0.45); background: rgba(95, 61, 196, 0.34); color: #efeafd; }
+.chip.amber { border-color: rgba(252, 211, 77, 0.45); background: rgba(156, 93, 16, 0.36); color: #fef3c7; }
+.chip.rose { border-color: rgba(253, 164, 175, 0.45); background: rgba(166, 44, 43, 0.36); color: #ffe4e6; }
+
+/* Main Container & Sections */
+main {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 16px 26px 80px;
+}
+section {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 32px 34px;
+  margin: 26px 0;
+  box-shadow: var(--shadow);
+  scroll-margin-top: 64px;
+}
+.sec-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  border-bottom: 2px solid var(--ink);
+  padding-bottom: 10px;
+  margin-bottom: 18px;
+  flex-wrap: wrap;
+}
+.sec-num {
+  display: inline-grid;
+  place-items: center;
+  min-width: 36px;
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 7px;
+  background: var(--navy);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+.sec-num.teal { background: var(--teal); }
+.sec-num.violet { background: var(--violet); }
+.sec-num.indigo { background: var(--indigo); }
+.sec-num.amber { background: var(--amber); }
+.sec-num.crimson { background: var(--crimson); }
+.sec-num.forest { background: var(--forest); }
+
+h2 { font-size: 24px; margin: 0; letter-spacing: -0.01em; line-height: 1.3; }
+.sec-sub { color: var(--muted); font-size: 14px; margin: -8px 0 20px; }
+h3 { font-size: 18px; margin: 26px 0 10px; color: var(--ink); }
+h4 { font-size: 15px; margin: 0 0 7px; color: var(--ink-soft); font-family: inherit; font-weight: 750; }
+p { margin: 0 0 12px; }
+ul, ol { margin: 6px 0 14px; padding-left: 21px; }
+li { margin: 5px 0; }
+
+/* Grids & Cards */
+.grid { display: grid; gap: 15px; }
+.grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.grid-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+
+.box {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px 18px;
+  background: #fcfbf9;
+}
+.box.white { background: #fff; }
+.box.top-teal { border-top: 4px solid var(--teal); }
+.box.top-violet { border-top: 4px solid var(--violet); }
+.box.top-indigo { border-top: 4px solid var(--indigo); }
+.box.top-amber { border-top: 4px solid var(--amber); }
+.box.top-crimson { border-top: 4px solid var(--crimson); }
+.box.top-forest { border-top: 4px solid var(--forest); }
+
+/* Callouts */
+.callout {
+  border-left: 4px solid var(--teal);
+  background: var(--teal-soft);
+  padding: 14px 18px;
+  border-radius: 0 11px 11px 0;
+  margin: 16px 0;
+}
+.callout.violet { border-left-color: var(--violet); background: var(--violet-soft); }
+.callout.amber { border-left-color: var(--amber); background: var(--amber-soft); }
+.callout.crimson { border-left-color: var(--crimson); background: var(--crimson-soft); }
+.callout.indigo { border-left-color: var(--indigo); background: var(--indigo-soft); }
+.callout .title {
+  display: block;
+  font-weight: 800;
+  font-size: 13.5px;
+  letter-spacing: 0.02em;
+  margin-bottom: 4px;
+  color: var(--ink);
+}
+.callout p:last-child { margin-bottom: 0; }
+
+/* Tables */
+.table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  margin: 14px 0;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.6px;
+  background: #fff;
+}
+th {
+  background: #f2eee5;
+  color: #363d4a;
+  font-weight: 750;
+  text-align: left;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line-strong);
+  font-size: 12.5px;
+  letter-spacing: 0.02em;
+}
+td {
+  padding: 10px 12px;
+  border-bottom: 1px solid #ede9df;
+  vertical-align: top;
+}
+tr:last-child td { border-bottom: 0; }
+tbody tr:nth-child(even) td { background: #fdfcf9; }
+
+/* Tags / Pills */
+.pill {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.pill.teal { background: var(--teal-soft); color: var(--teal); border: 1px solid var(--teal-border); }
+.pill.violet { background: var(--violet-soft); color: var(--violet); border: 1px solid #cbbcf9; }
+.pill.indigo { background: var(--indigo-soft); color: var(--indigo); border: 1px solid #b8c9eb; }
+.pill.amber { background: var(--amber-soft); color: var(--amber); border: 1px solid #f0cf95; }
+.pill.crimson { background: var(--crimson-soft); color: var(--crimson); border: 1px solid #eeb4b3; }
+.pill.forest { background: var(--forest-soft); color: var(--forest); border: 1px solid #a6d9bc; }
+
+/* Formula Block */
+.formula {
+  background: #121927;
+  color: #e5eef9;
+  border: 1px solid #26334d;
+  border-left: 4px solid #5eead4;
+  border-radius: 10px;
+  padding: 14px 18px;
+  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.7;
+  overflow-x: auto;
+  margin: 14px 0;
+}
+.formula .comment { color: #8ba0be; }
+.formula .hl { color: #7ef0e3; font-weight: 700; }
+.formula .warm { color: #fcd34d; font-weight: 700; }
+
+/* Diagram Frame */
+.diagram-frame {
+  background: #fbfaf7;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 18px 16px 12px;
+  margin: 18px 0;
+  overflow-x: auto;
+}
+.diagram-caption {
+  font-size: 12.5px;
+  color: var(--muted);
+  text-align: center;
+  margin-top: 10px;
+}
+
+/* Pitfall Card */
+.pitfall {
+  border: 1px solid var(--line);
+  border-left: 5px solid var(--crimson);
+  border-radius: 12px;
+  padding: 16px 20px;
+  background: #fff;
+  margin: 14px 0;
+}
+.pitfall-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.pitfall-title { font-weight: 800; font-size: 15.5px; color: var(--crimson); }
+.pitfall-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr;
+  gap: 14px;
+  margin-top: 8px;
+}
+.pitfall-col {
+  background: #faf8f4;
+  border-radius: 9px;
+  padding: 11px 13px;
+  font-size: 13.6px;
+}
+.pitfall-col.fix {
+  background: #f1f8f5;
+  border: 1px solid #cde6da;
+}
+
+footer {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 0 26px 56px;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+@media (max-width: 980px) {
+  .grid-3, .grid-4, .grid-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pitfall-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 660px) {
+  .grid-2, .grid-3, .grid-4, .grid-5 { grid-template-columns: 1fr; }
+  section { padding: 22px 18px; }
+  header.hero { padding: 44px 18px 38px; }
+}
+@media print {
+  body { background: #fff; font-size: 11pt; }
+  nav.top { display: none; }
+  section { box-shadow: none; break-inside: avoid; border-color: #ccc; }
+}
+</style>
+</head>
+<body>
+
+<nav class="top">
+  <div class="nav-inner">
+    <span class="nav-brand">DrWHO v8 · MACHINE PHILOSOPHER</span>
+    <a href="#s0">00 病灶反思</a>
+    <a href="#s1">01 五大哲学器官重铸</a>
+    <a href="#s2">02 置信度光谱与弱信号合流</a>
+    <a href="#s3">03 哲人院 × 书记处双脑架构</a>
+    <a href="#s4">04 惊奇驱动的四幕螺旋</a>
+    <a href="#s5">05 实施红线与注意事项</a>
+    <a href="#s6">06 渐进式落地路线</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="hero-wrap">
+    <div class="eyebrow">DrWHO EpistemeLab · Paradigm Reset (v7.0 → v8.0 Blueprint)</div>
+    <h1>造一个「机器哲人」，而不是一台「门禁机器」</h1>
+    <p class="lede">
+      从 v6 到 v7，我们修筑了 22 套 Schema 与 154 道确定性判卷闸门，成功消灭了幻觉引用，却无意间把研究者逼成了战战兢兢填报税表的合规办事员。本方案回到 DrWHO 最深层的认识论初心——<strong>让机器活在「处境与债务」的张力中，对「裂隙」敏锐过敏，敢于吸纳和产出「低置信度弱信号」，以「去名词化触类旁通」打破学科死墙，并借由「专职书记官（Clerk）」扛走 100% 的哈希与格式苦役，把纯粹的好奇心、怀疑精神与死磕到底的智慧彻底还给 AI。</strong>
+    </p>
+    <div class="hero-quote">
+      <strong>核心公理转向：</strong>演绎（Deduction）只能保真，不能产生新知；一切真正的科学发现在诞生之初都是「低置信度、欠功效或跨界类比」的弱信号。<strong>防伪的唯一职责是「禁止虚标置信度与伪造原数」，绝不是「把弱信号与大胆猜想拒之门外」。</strong>
+    </div>
+    <div class="chips">
+      <span class="chip teal">处境 · 四本债还原为探索引力</span>
+      <span class="chip violet">裂隙与触类旁通 · 激活 FP → BR 跨界同构</span>
+      <span class="chip amber">置信度光谱 · 宽进严标 + 弱信号三角互证</span>
+      <span class="chip rose">双脑解耦 · 哲人院零 JSON 负担 × 专职 Clerk 公证</span>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <!-- Section 00 -->
+  <section id="s0">
+    <div class="sec-head">
+      <span class="sec-num crimson">00</span>
+      <h2>病灶总断：为什么 154 道防伪 Gate 反而产出了最平庸的研究？</h2>
+    </div>
+    <p class="sec-sub">复盘 <code>sleep-heart</code> → <code>P1-0002</code> → <code>P2</code> → <code>P3</code> 的真实演化轨迹：当「防错成本」压倒「发现收益」，智能必然发生防御性萎缩</p>
+
+    <p>
+      纵观研究库已有的四代实绩，出现了一个发人深省的悖论：早期无重型门禁的 <code>sleep-heart</code> 探索与 v6.2 的 <code>P1-0002</code>，能够横跨近万例人群队列与数十项随机试验，抓出「混杂衰减与盲法塌缩」的三角互证，或揪出「两大盲法试验效应符号完全相反（<code>CR-0008</code>）」的硬核科学裂隙；而到了规则最严密的 v7 首战 <code>P3</code>，系统却只敢对着 1 篇现成论文摘抄 3 个数字、竖起 3 个极端稻草人假说，交出一份满篇内部合规黑话的简报。
+    </p>
+
+    <div class="grid grid-3" style="margin-top:18px">
+      <div class="box top-crimson">
+        <h4>症结一：合规官僚税吞噬认知带宽</h4>
+        <p>
+          当同一个 Agent 既要思考生理机制，又要手动对齐 15 步流程、22 张 JSON Schema、SHA-256 哈希链与分母词表时，每多看一个终点、多引入一个异质数据源，撞上机械报错的概率就翻倍。Agent 的理性最优解变成了<strong>「把科学问题缩水到能合法通关的最小玩具（1 试验 × 3 数字）」</strong>。
+        </p>
+      </div>
+      <div class="box top-amber">
+        <h4>症结二：把「定秤工具」错写成「准入保安」</h4>
+        <p>
+          v7 原本引入信噪比权重 <code>info_weight</code>、对数贝叶斯因子与七态分类，是为了<strong>安全地使用低置信度信息</strong>。但在工程落地时，几乎所有连续指标都被硬编码成了 <code>exit(2)</code> 门禁（<code>power &lt; 0.80</code> 禁做主攻、加权平均公式惩罚多看弱功效指标、<code>non_monotone</code> 曲线直接禁入）。
+        </p>
+      </div>
+      <div class="box top-violet">
+        <h4>症结三：线性结案杀死了「反常追问」</h4>
+        <p>
+          科学史上最精彩的发现，永远始于开牌后看到「不对劲」的那一秒（例如组间无差但两组组内 ECV 同步下降）。现行流水线把「拿到 <code>judge=0</code> 并盖章 <code>settled</code>」当成终极胜利，使残差张量、构造空间演化与跨界桥梁沦为只算不跑的静态摆设。
+        </p>
+      </div>
+    </div>
+
+    <div class="callout crimson" style="margin-top:18px">
+      <span class="title">范式纠偏宣言：绝不用「信息量下限」之类的新 Gate 去治旧 Gate 的病</span>
+      <p>
+        用硬性指标逼 AI 凑够多少个对比，只会产出更精致的应试垃圾。真正的解药是<strong>制度松绑与职能重构</strong>：① 把门禁改回连续的「置信度光谱秤」，让弱信号、歪想法和跨界类比光明正大入场；② 设立专职「书记官（Clerk）」隔离一切 JSON 与哈希琐事；③ 让DrWHO 原生的五大哲学器官真正转动起来。
+      </p>
+    </div>
+  </section>
+
+  <!-- Section 01 -->
+  <section id="s1">
+    <div class="sec-head">
+      <span class="sec-num teal">01</span>
+      <h2>哲人灵魂重铸：重读与激活 DrWHO 的五大原生研究哲学</h2>
+    </div>
+    <p class="sec-sub">DrWHO 从来不是一套冷冰冰的质检表格；它的目录树本身就是一位「科学哲人」的心智解剖图</p>
+
+    <p>
+      普通大模型为什么成不了科学家？因为它是一张没有记忆、没有痛感、遇到矛盾就取平均、遇到死墙就编套话的「平滑曲面」。DrWHO 在设计之初埋下的五个核心概念——<strong>境遇、裂隙、触类旁通、领域搜索、死磕</strong>——恰恰是为了赋予机器以<strong>科学家的存在论处境（Existential Situation）</strong>。在 v8 中，我们要把这五个被门禁憋死的器官彻底救活：
+    </p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:13%">哲学器官</th>
+            <th style="width:27%">深层认识论本义（为什么它是哲人而非工具）</th>
+            <th style="width:26%">此前在 Gate 化迭代中的异化</th>
+            <th style="width:34%">v8「机器哲人」激活方案</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>① 境遇 / 处境</strong><br><span class="pill teal">四本债与时间性</span></td>
+            <td>
+              研究者不是真空里的算命先生，而是<strong>背着债在时间里行走的人</strong>：欠公开押注的问题（问题债）、欠那些没选的高价值岔路一个理由（放弃债）、欠过去的错误与旧假说一个交代（历史/身份债）、欠外行读者一条可重建的推理链（解释债）、欠未来时间点一次收账（预言账本）。
+            </td>
+            <td>
+              沦为结案清零手续：Agent 为了过审，写一句套话 <code>defer_reason</code> 就把高价值未探格踢进角落，盖完 <code>settled</code> 永久遗忘。
+            </td>
+            <td>
+              <strong>把「债」还原为「未竟之问的引力场」</strong>：未探的高价值格与未合龙的裂隙不再是结案障碍，而是研究库常驻的<strong>「悬赏引力源（Open Tension Pool）」</strong>；新研究启动时优先从既有债务与到期预言中生长，让认知跨轮次连续累积。
+            </td>
+          </tr>
+          <tr>
+            <td><strong>② 裂隙</strong><br><span class="pill crimson">Cracks · 矛盾即破绽</span></td>
+            <td>
+              平庸综述遇到冲突就做随机效应 Meta「和稀泥」；哲人深知<strong>平滑的共识里没有新知识，两套可靠观测正面相撞的「裂隙（Crack）」才是大自然露出的底牌</strong>（如 <code>CR-0008</code> 中同剂型盲法试验一正一负，逼出基线风险与代谢分层机制）。
+            </td>
+            <td>
+              记录裂隙会触发额外合规要求（强制写合龙假说与切换条件），导致 Agent 故意只挑单一来源、少看同表指标以维持 <code>cracks = 0</code> 的假平安。
+            </td>
+            <td>
+              <strong>确立「猎隙最高优先级」</strong>：发现并严谨拆解一条真实裂隙（包括同源表内不同终点方向背离、组内变化与组间差分背离、观察性与干预性幅度背离），其学术贡献度在系统内<strong>高于验证一条平庸预期</strong>；允许裂隙带着待验猜想诚实保持 <code>open</code>。
+            </td>
+          </tr>
+          <tr>
+            <td><strong>③ 触类旁通</strong><br><span class="pill violet">FP → BR 跨界同构</span></td>
+            <td>
+              领域专家最容易被本学科名词（如「CPAP」「心肌纤维化」）锁死想象力。剥离一切业务名词提取<strong>纯动力学拓扑指纹（<code>FP-*</code>）</strong>，交由盲态侦察员去控制论、排队论、材料疲劳、生态学中寻找<strong>同构原型（<code>BR-*</code>）</strong>，是产生颠覆性机制猜想（皮尔士式溯因）的核武器。
+            </td>
+            <td>
+              全库历史实战中 <code>FP = 0, BR = 0</code>！因为跨界灵感天生只有 10%–25% 的低置信度，在「必须高功效确定性判卷」的门禁下连立项门槛都摸不到，且禁词表动辄误杀。
+            </td>
+            <td>
+              <strong>死墙自动触发 + 算子化脱敏</strong>：凡遇正面样本量死墙（<code>B-*</code>）或双试验符号冲突（<code>CR-*</code>），系统自动唤醒「去名词化织桥流」；由 <code>Clerk</code> 负责过滤业务词，哲人用「存量/流量/时间常数/损耗反馈」描述结构，产出的跨界猜想以 <code>L1 先验线索</code> 合法注入假说池。
+            </td>
+          </tr>
+          <tr>
+            <td><strong>④ 领域搜索</strong><br><span class="pill indigo">构造空间 × 四算子</span></td>
+            <td>
+              拒绝无头苍蝇式搜文献：先用正交生成轴画出领域的「元素周期表（<code>SP-*</code>）」，看清空白格与交火格，再用四把手术刀——<strong>J1 裂隙折射、J2 绕墙奇袭、J3 跨界投射、J4 共识刺杀</strong>——在认知流形上做有方向的跳跃，并随新发现动态细分网格（<code>cell_refine</code>）或旋转潜变量轴（<code>axis_rotate</code>）。
+            </td>
+            <td>
+              变成开工前闭门造车的「立项八股文」：还没摸清数据分布就硬凑 6 道题，选完 1 道后把整张构造空间束之高阁。
+            </td>
+            <td>
+              <strong>地图伴随探针实时生长</strong>：允许先做睁眼摸底探针（看分布、摸尺度、扫全表），在真实数据张力上构建构造空间；开牌后根据残差方向<strong>强制回写并演化地图</strong>（加密反常格、重抽潜变量轴），使地图成为活的领域知识库。
+            </td>
+          </tr>
+          <tr>
+            <td><strong>⑤ 死磕</strong><br><span class="pill amber">苏格拉底牛虻与进步螺旋</span></td>
+            <td>
+              真正的哲人绝不浅尝辄止：面对反常要追问到底（拉卡托斯进步性演化：新机制必须吞并旧解释力并给出新预言），面对盲点有异构「牛虻（Gadfly）」穷追猛打（如 <code>P1</code> 三轮盲搜犁穿公开库、<code>P2</code> 读者五轮打回重写）。
+            </td>
+            <td>
+              死磕错了方向：在 <code>P3</code> 中跟脚本哈希报错死磕了十几个回合，对科学反常却一轮 <code>refuted</code> 就草草收兵。
+            </td>
+            <td>
+              <strong>对格式零内耗，对反常真死磕</strong>：格式对账全交 <code>Clerk</code>；把全部算力投入「开牌后的惊奇追问环」——只要高信噪比残差未获解释或同源核心终点未挖完，牛虻有权阻止结案，驱动哲人发起二阶探针。
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Section 02 -->
+  <section id="s2">
+    <div class="sec-head">
+      <span class="sec-num violet">02</span>
+      <h2>核心认识论跃迁：拥抱「低置信度信息」的四阶光谱与合成法则</h2>
+    </div>
+    <p class="sec-sub">把 Judge 从「拒收弱信号的门卫」改造成「精准刻画不确定性的天平」——可能性由此打开</p>
+
+    <p>
+      科学哲学的常识告诉我们：<strong>确定性（Certainty）与新颖性（Novelty）天然存在张力</strong>。如果一个系统只允许输入和输出 95% 把握的铁证，它就只能复述教科书或宣布「样本量不足，无法下结论」。v7 最宝贵的数学遗产（信噪比权重、残差张量、贝叶斯因子），其真正使命恰恰是<strong>给不同纯度的信息装上精确的「阻尼器与刻度盘」，让系统敢于吞吐大量粗糙、微弱、甚至互相矛盾的线索，而不至于滑向幻觉胡说。</strong>
+    </p>
+
+    <h3>2.1 四阶认识论置信度光谱（Epistemic Confidence Spectrum）</h3>
+    <p>
+      在 v8 中，任何观测、计算、文献线索与机制推演都<strong>不再因为「功效不够高」或「非盲法 RCT」而被拦截</strong>，而是按其真实的证据生成机制归入 L3–L0 四个能级，各司其职：
+    </p>
+
+    <div class="grid grid-4" style="margin-top:14px">
+      <div class="box top-forest white">
+        <span class="pill forest">L3 · 锚定铁证层</span>
+        <h4 style="margin-top:8px">Anchored Proof</h4>
+        <p style="font-size:13.3px;color:var(--muted)"><strong>来源：</strong>锁前预注册 / 独立留出集、高功效（<code>w &ge; 0.70</code>）、一手源本地重算。</p>
+        <p style="font-size:13.3px"><strong>认识论权限：</strong>拥有<strong>一票否决权（硬证伪）</strong>与封顶确证权；可直接结算历史债与到期预言。</p>
+      </div>
+      <div class="box top-teal white">
+        <span class="pill teal">L2 · 方向性弱信号层</span>
+        <h4 style="margin-top:8px">Directional Signal</h4>
+        <p style="font-size:13.3px;color:var(--muted)"><strong>来源：</strong>欠功效随机子集（如 <code>n=16</code> sham 影像）、协变量调整队列（NHANES）、组内前后轨迹、次要终点。</p>
+        <p style="font-size:13.3px"><strong>认识论权限：</strong>不可单独宣称证实/证伪，但<strong>合法进入残差梯度与多源三角互证（Triangulation）</strong>。</p>
+      </div>
+      <div class="box top-violet white">
+        <span class="pill violet">L1 · 结构线索与先验层</span>
+        <h4 style="margin-top:8px">Structural &amp; Analogical Clue</h4>
+        <p style="font-size:13.3px;color:var(--muted)"><strong>来源：</strong>跨领域同构桥梁（<code>BR-*</code>）、动物/细胞机制文献、基线分布异常、定性叙述冲突。</p>
+        <p style="font-size:13.3px"><strong>认识论权限：</strong>作为<strong>先验跳跃（J1–J4）的方向盘</strong>与新假说生成种子（先验权重封顶 <code>&le; 0.25</code>）。</p>
+      </div>
+      <div class="box top-amber white">
+        <span class="pill amber">L0 · 哲人猜想与预言层</span>
+        <h4 style="margin-top:8px">Abductive Conjecture</h4>
+        <p style="font-size:13.3px;color:var(--muted)"><strong>来源：</strong>为合龙多条裂隙而提出的深层生成机制、分析单元转换（<code>unit_shift</code>）、未来可测预言。</p>
+        <p style="font-size:13.3px"><strong>认识论权限：</strong><strong>头等公民交付物！</strong>专列于报告「前沿猜想与判决实验设计区」，不再当违禁草稿隐藏。</p>
+      </div>
+    </div>
+
+    <h3>2.2 修复惩罚好奇心的数学公式：恢复「异质弱信号的可加性合流」</h3>
+    <p>
+      在现实科学中（正如 <code>sleep-heart</code> 所展示的），单看观察性队列有混杂，单看四盲 sham 试验样本量太小（<code>n=16</code>），单看开放标签试验有安慰剂偏倚——<strong>每一条单独拿出来都是 L2 弱信号，在门禁机器眼里全是不及格废品；但把三条偏倚方向正交的弱信号拼在一起，真相轮廓却无比清晰！</strong>为此，我们对引擎数学内核做三项关键修正：
+    </p>
+
+    <div class="formula">
+<span class="comment">// 修正 1：废除「多看弱指标反而拉低平均分报错」的反智归一化，改用「核心分水岭 + 广谱探索增益」</span>
+DiscriminativePower(H_i, H_j) = <span class="hl">max_{r ∈ Core} (w_r · δ_r)</span>  +  λ_explore · <span class="warm">Σ_{k ∈ OrthogonalSignals} indep_k · w_k · δ_k</span>
+<span class="comment">// 含义：多纳入同表次要终点、跨周期队列或组内轨迹，只会单调增加认知信息量，绝不会因为 w_k 偏小而惩罚立项！</span>
+
+<span class="comment">// 修正 2：正交弱信号的贝叶斯合流梯度（Triangulation Log-Evidence）</span>
+CompositeEvidence(H_m) = Σ_{g ∈ IndependentLineages}  discount(g) · log_BF(H_m ; g)
+<span class="comment">// 含义：同一试验的多个切片共享血统折扣 discount(g)，但跨设计（如 RCT + 队列 + 物理同构模型）的弱信号可合法累加指向同一机制梯度。</span>
+
+<span class="comment">// 修正 3：全面解禁非线性与双相机制形态</span>
+AllowedShapes = { monotone_benefit, monotone_harm, null_rope, <span class="hl">u_shaped, threshold_saturation, biphasic_time_course</span> }
+    </div>
+
+    <div class="callout violet">
+      <span class="title">防伪铁律的极简重定义：「反虚标公理（Non-Inflation Axiom）」</span>
+      <p>
+        <code>judge.mjs</code> 彻底取消对低功效、探索性、全零等效或非单调假说的准入拦截，只守两条铁律：<br>
+        <strong>1. 保真律（Provenance）：</strong>凡声称来自外部世界的数据与引文，必须有 <code>sources/</code> 原件与确定性脚本复算哈希，严禁模型凭记忆编数；<br>
+        <strong>2. 反虚标律（Non-Inflation）：</strong>L0 猜想不得写进 L3 铁证栏，L2 欠功效信号不得省去不确定性区间冒充定论。<strong>只要如实挂牌置信度能级，哲人拥有 100% 的思想与选材自由。</strong>
+      </p>
+    </div>
+  </section>
+
+  <!-- Section 03 -->
+  <section id="s3">
+    <div class="sec-head">
+      <span class="sec-num indigo">03</span>
+      <h2>系统架构重构：「哲人院」与「书记处」双脑彻底分立</h2>
+    </div>
+    <p class="sec-sub">让费曼专心想物理，让精算师专心做公证——用专职 Clerk 子代理吸收 100% 的哈希链与 JSON Schema 摩擦</p>
+
+    <p>
+      这是把「智能」还给 AI 的核心工程手术。过去我们要求研究角色直接读写高度复杂的 JSON 契约，一旦漏写一个字段或算错一个 SHA-256，推理上下文就被几百行报错堆栈污染。新架构在 DSH 上将团队一分为二：<strong>前庭「哲人院（Noesis）」只讲科学语言与探针代码；后庭「书记处（Chancery）」由专职 <code>Clerk</code> 子代理驻守，全权接管一切形式化封装、编译器调用与链上公证。</strong>
+    </p>
+
+    <div class="diagram-frame">
+      <svg viewBox="0 0 1060 390" width="100%" style="max-width:1060px;display:block;margin:0 auto" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="arrow-dark" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
+          </marker>
+          <marker id="arrow-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f6d66"/>
+          </marker>
+          <marker id="arrow-crimson" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#a62c2b"/>
+          </marker>
+        </defs>
+
+        <!-- Left Zone: Noesis (Philosopher's Study) -->
+        <rect x="14" y="16" width="490" height="356" rx="14" fill="#f4f8f7" stroke="#0f6d66" stroke-width="2"/>
+        <text x="32" y="44" font-size="14" font-weight="800" fill="#0f6d66">右脑 · 哲人院（Noesis · 纯科学认知域 · 零 JSON Schema 负担）</text>
+        <text x="32" y="64" font-size="11.5" fill="#475569">工作介质：notebook/*.md 思辨手稿 + probes/*.py 自由分析脚本 + 原始分布图表</text>
+
+        <rect x="32" y="82" width="218" height="82" rx="10" fill="#ffffff" stroke="#86d3cb" stroke-width="1.5"/>
+        <text x="46" y="105" font-size="13" font-weight="700" fill="#0f172a">Philosopher-Lead（哲人主脑）</text>
+        <text x="46" y="125" font-size="11.5" fill="#475569">• 掌管四本债张力与构造空间</text>
+        <text x="46" y="143" font-size="11.5" fill="#475569">• 捕捉裂隙、提出机制猜想与综合论文</text>
+
+        <rect x="268" y="82" width="218" height="82" rx="10" fill="#ffffff" stroke="#86d3cb" stroke-width="1.5"/>
+        <text x="282" y="105" font-size="13" font-weight="700" fill="#0f172a">Explorer（数据猎手 · 子代理）</text>
+        <text x="282" y="125" font-size="11.5" fill="#475569">• 广域搜库、拉取多源数据与全表终点</text>
+        <text x="282" y="143" font-size="11.5" fill="#475569">• 跑回归/荟萃/敏感性/三角互证脚本</text>
+
+        <rect x="32" y="182" width="218" height="84" rx="10" fill="#ffffff" stroke="#cbbcf9" stroke-width="1.5"/>
+        <text x="46" y="205" font-size="13" font-weight="700" fill="#5f3dc4">BridgeWeaver（盲态织桥者）</text>
+        <text x="46" y="225" font-size="11.5" fill="#475569">• 只读脱敏动力学拓扑（存流量/反馈）</text>
+        <text x="46" y="243" font-size="11.5" fill="#475569">• 跨学科召回同构原型 + 反同构边界</text>
+
+        <rect x="268" y="182" width="218" height="84" rx="10" fill="#ffffff" stroke="#eeb4b3" stroke-width="1.5"/>
+        <text x="282" y="205" font-size="13" font-weight="700" fill="#a62c2b">Gadfly（苏格拉底牛虻 · 异构强模型）</text>
+        <text x="282" y="225" font-size="11.5" fill="#475569">• 不管格式，专挑科学盲点与漏挖终点</text>
+        <text x="282" y="243" font-size="11.5" fill="#475569">• 拷问替代混杂解释、拦截置信度虚标</text>
+
+        <rect x="32" y="284" width="454" height="68" rx="10" fill="#0c2728" stroke="#0f6d66"/>
+        <text x="259" y="310" text-anchor="middle" font-size="12.5" font-weight="700" fill="#7ef0e3">哲人院交付原稿（纯科学表达）</text>
+        <text x="259" y="332" text-anchor="middle" font-size="11.5" fill="#d4deec">机制假说与预测表 · Python/TOOL 重算结果 · 裂隙与跨界桥笔记 · 三层置信度深度报告</text>
+
+        <!-- Middle Shield: One-Way Bureaucratic Firewall -->
+        <rect x="524" y="54" width="112" height="284" rx="12" fill="#152238" stroke="#2c4a87" stroke-width="2"/>
+        <text x="580" y="92" text-anchor="middle" font-size="12" font-weight="800" fill="#93c5fd">单向认知</text>
+        <text x="580" y="110" text-anchor="middle" font-size="12" font-weight="800" fill="#93c5fd">防火墙</text>
+        <line x1="544" y1="126" x2="616" y2="126" stroke="#334155" stroke-width="1"/>
+        <text x="580" y="152" text-anchor="middle" font-size="11" fill="#cbd5e1">屏蔽 99%</text>
+        <text x="580" y="170" text-anchor="middle" font-size="11" fill="#cbd5e1">Schema/Hash</text>
+        <text x="580" y="188" text-anchor="middle" font-size="11" fill="#cbd5e1">路径/投影报错</text>
+        <line x1="544" y1="208" x2="616" y2="208" stroke="#334155" stroke-width="1"/>
+        <text x="580" y="236" text-anchor="middle" font-size="11" fill="#fca5a5">仅放行 1%</text>
+        <text x="580" y="254" text-anchor="middle" font-size="11" fill="#fca5a5">实质科学冲突</text>
+        <text x="580" y="272" text-anchor="middle" font-size="11" fill="#fca5a5">（口径/重算不符）</text>
+
+        <!-- Arrows across Firewall -->
+        <line x1="504" y1="145" x2="522" y2="145" stroke="#0f6d66" stroke-width="2.2" marker-end="url(#arrow-teal)"/>
+        <line x1="636" y1="145" x2="660" y2="145" stroke="#0f6d66" stroke-width="2.2" marker-end="url(#arrow-teal)"/>
+        <line x1="660" y1="255" x2="638" y2="255" stroke="#a62c2b" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#arrow-crimson)"/>
+        <line x1="524" y1="255" x2="506" y2="255" stroke="#a62c2b" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#arrow-crimson)"/>
+
+        <!-- Right Zone: Chancery (Clerk + Deterministic Notary) -->
+        <rect x="662" y="16" width="384" height="356" rx="14" fill="#f6f5fa" stroke="#2c4a87" stroke-width="2"/>
+        <text x="680" y="44" font-size="14" font-weight="800" fill="#2c4a87">左脑 · 专职书记处（Chancery · 形式化编译与公证域）</text>
+        <text x="680" y="64" font-size="11.5" fill="#475569">零语义篡改权 · 全自动承接工件打包、哈希上链与归档对账</text>
+
+        <rect x="680" y="82" width="348" height="96" rx="10" fill="#ffffff" stroke="#2c4a87" stroke-width="1.8"/>
+        <text x="696" y="106" font-size="13.5" font-weight="800" fill="#1e293b">Clerk / Archivist（专职书记官子代理 · 快模型）</text>
+        <text x="696" y="127" font-size="11.5" fill="#475569">1. 将哲人手稿映射为 SP / JP / C / SPEC / CL / IN / K 标准 JSON</text>
+        <text x="696" y="145" font-size="11.5" fill="#475569">2. 自动执行 compile-contract / board reconcile / 脱敏词表扫描</text>
+        <text x="696" y="163" font-size="11.5" fill="#475569">3. 消化一切字段格式报错；遇科学口径歧义挂起反问哲人</text>
+
+        <line x1="854" y1="178" x2="854" y2="204" stroke="#334155" stroke-width="2" marker-end="url(#arrow-dark)"/>
+
+        <rect x="680" y="208" width="348" height="144" rx="10" fill="#101622" stroke="#334155"/>
+        <text x="696" y="233" font-size="13" font-weight="700" fill="#93c5fd">确定性公证底座（Notary Kernel · 保留现有硬实力）</text>
+        <text x="696" y="256" font-size="11.5" fill="#e2e8f0">• historian.mjs：append-only 事件哈希链与冻结时间锚点</text>
+        <text x="696" y="276" font-size="11.5" fill="#e2e8f0">• registry.mjs + TOOL-0001..N：三关校准仪器与本地重算见证</text>
+        <text x="696" y="296" font-size="11.5" fill="#7ef0e3">• judge.mjs（v8 公证模式）：校验原数重算真伪 + 置信度能级不虚标</text>
+        <text x="696" y="316" font-size="11.5" fill="#fcd34d">• archive.mjs：可复现归档与研究库总账投影</text>
+      </svg>
+      <div class="diagram-caption">图 1 · DrWHO v8「哲人院 × 书记处」双脑分立架构：用单向认知防火墙隔离格式官僚税，保留底层公证硬核</div>
+    </div>
+
+    <h3>3.1 书记官（Clerk）与哲人的交接契约：什么自己吞，什么必须问？</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:24%">异常/任务类型</th>
+            <th style="width:38%">旧模式下的灾难后果</th>
+            <th style="width:38%">v8 专职 Clerk 处理协议</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>纯语法与契约账务</strong><br>（Schema 缺字段、枚举拼写、哈希未刷新、<code>board.json</code> 未同步、指纹误含禁用业务词）</td>
+            <td>哲人主会话被迫读几千行报错源码，心智退化为 JSON 修表匠，甚至为省事删掉复杂假说。</td>
+            <td><span class="pill teal">Clerk 100% 静默消化</span><br>Clerk 在独立上下文内自动补齐元数据、重跑编译器与脱敏改写，直至 <code>judge</code> 零语法错，<strong>严禁拿此类问题打扰哲人</strong>。</td>
+          </tr>
+          <tr>
+            <td><strong>原数重算偏差或分母错位</strong><br>（如手稿写 <code>MD = -1.8</code>，但工具对原文重算得 <code>-1.45</code>；或把期末值当变化量）</td>
+            <td>手抄混入或者卡在编译期无人深究原因。</td>
+            <td><span class="pill crimson">实质苏格拉底反问</span><br>Clerk 挂起打包，向哲人发送单条纯科学简报：<em>「表 2 原数重算 MD 为 -1.45 而非 -1.8，且登记表头为期末绝对值，请确认科学解释是否调整？」</em></td>
+          </tr>
+          <tr>
+            <td><strong>置信度越级表述</strong><br>（如手稿把无对照的组内改善或 <code>n=15</code> 子集写成「证实了因果效应」）</td>
+            <td>要么被前置门禁直接拒签立项，要么含糊混过写作层。</td>
+            <td><span class="pill amber">能级校准提示</span><br>Clerk 自动将该证据标记为 <code>L2_directional_signal</code>，并提示哲人：<em>「该对比无盲法对照，公证最高授信 L2，请确认将其放入报告的三角互证层而非 L3 铁证层。」</em></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Section 04 -->
+  <section id="s4">
+    <div class="sec-head">
+      <span class="sec-num amber">04</span>
+      <h2>主动发现动力学：用「惊奇驱动的四幕螺旋」取代 15 步填表流</h2>
+    </div>
+    <p class="sec-sub">好问题不是闭着眼睛在立项表里拍脑袋编出来的，而是在真实数据的摩擦与惊奇中长出来的</p>
+
+    <p>
+      过去的 15 步流程最大的反人性之处，在于<strong>强迫 AI 在最无知的时候（第 1–7 步）把所有假说、终点和阈值一次性钉死，而在最该思考的时候（第 10–11 步开牌看见真数据之后）却只准机械宣判并立刻结案</strong>。v8 将其改造为一个支持多轮演化的<strong>四幕发现螺旋（Four-Movement Discovery Spiral）</strong>：
+    </p>
+
+    <div class="diagram-frame">
+      <svg viewBox="0 0 1040 230" width="100%" style="max-width:1040px;display:block;margin:0 auto" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="arr-sp" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f6d66"/>
+          </marker>
+          <marker id="arr-loop" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#9c5d10"/>
+          </marker>
+        </defs>
+
+        <!-- Step 1 -->
+        <rect x="16" y="24" width="228" height="132" rx="12" fill="#ffffff" stroke="#0f6d66" stroke-width="2"/>
+        <text x="32" y="50" font-size="12" font-weight="800" fill="#0f6d66">第一幕 · 入境与广域摸底</text>
+        <text x="32" y="72" font-size="13.5" font-weight="700" fill="#0f172a">睁眼看地形 (Open Recon)</text>
+        <text x="32" y="95" font-size="11.5" fill="#475569">• 承接旧债与悬置高价值格</text>
+        <text x="32" y="114" font-size="11.5" fill="#475569">• 广域拉取队列/试验表头与基线分布</text>
+        <text x="32" y="133" font-size="11.5" fill="#475569">• 长出真实正交构造空间 SP</text>
+
+        <line x1="244" y1="90" x2="276" y2="90" stroke="#0f6d66" stroke-width="2.2" marker-end="url(#arr-sp)"/>
+
+        <!-- Step 2 -->
+        <rect x="280" y="24" width="228" height="132" rx="12" fill="#ffffff" stroke="#5f3dc4" stroke-width="2"/>
+        <text x="296" y="50" font-size="12" font-weight="800" fill="#5f3dc4">第二幕 · 寻隙与跨界织桥</text>
+        <text x="296" y="72" font-size="13.5" font-weight="700" fill="#0f172a">抓住矛盾与旁通 (Crack &amp; Bridge)</text>
+        <text x="296" y="95" font-size="11.5" fill="#475569">• 定位跨源冲突 CR 与正面死墙 B</text>
+        <text x="296" y="114" font-size="11.5" fill="#475569">• 抽去业务词生成 FP → 异域召回 BR</text>
+        <text x="296" y="133" font-size="11.5" fill="#475569">• 四算子跳跃生成非平庸机制假说</text>
+
+        <line x1="508" y1="90" x2="540" y2="90" stroke="#0f6d66" stroke-width="2.2" marker-end="url(#arr-sp)"/>
+
+        <!-- Step 3 -->
+        <rect x="544" y="24" width="228" height="132" rx="12" fill="#ffffff" stroke="#2c4a87" stroke-width="2"/>
+        <text x="560" y="50" font-size="12" font-weight="800" fill="#2c4a87">第三幕 · 双轨求证（重锤+拼图）</text>
+        <text x="560" y="72" font-size="13.5" font-weight="700" fill="#0f172a">分水岭锁链 × 全谱弱信号</text>
+        <text x="560" y="95" font-size="11.5" fill="#475569">• L3 轨道：Clerk 冻结未曝光分水岭格</text>
+        <text x="560" y="114" font-size="11.5" fill="#475569">• L2/L1 轨道：全表次要终点/队列同算</text>
+        <text x="560" y="133" font-size="11.5" fill="#475569">• 绝不因门禁丢弃同源任何一块拼图</text>
+
+        <line x1="772" y1="90" x2="804" y2="90" stroke="#0f6d66" stroke-width="2.2" marker-end="url(#arr-sp)"/>
+
+        <!-- Step 4 -->
+        <rect x="808" y="24" width="216" height="132" rx="12" fill="#fffaf0" stroke="#9c5d10" stroke-width="2"/>
+        <text x="824" y="50" font-size="12" font-weight="800" fill="#9c5d10">第四幕 · 惊奇追问与立体交付</text>
+        <text x="824" y="72" font-size="13.5" font-weight="700" fill="#0f172a">牛虻死磕 (Surprise Loop)</text>
+        <text x="824" y="95" font-size="11.5" fill="#475569">• 异构牛虻审查漏挖信号与混杂解释</text>
+        <text x="824" y="114" font-size="11.5" fill="#475569">• 高惊奇残差触发二阶追问与地图细分</text>
+        <text x="824" y="133" font-size="11.5" fill="#475569">• 交付 L3+L2+L0 立体发现报告</text>
+
+        <!-- Feedback Loop Arrow -->
+        <path d="M 916 156 L 916 198 L 394 198 L 394 160" fill="none" stroke="#9c5d10" stroke-width="2.2" stroke-dasharray="6 4" marker-end="url(#arr-loop)"/>
+        <text x="655" y="190" text-anchor="middle" font-size="12" font-weight="700" fill="#9c5d10">发现反常残差 (|z_residual| 突出 / 组内组间背离 / 牛虻抓出新张力) → 禁止草率结案，自动回旋追问！</text>
+      </svg>
+      <div class="diagram-caption">图 2 · 惊奇驱动的四幕螺旋：开牌看见反常不是结束，而是新一轮机制追索的起点</div>
+    </div>
+
+    <div class="grid grid-2">
+      <div class="box white">
+        <h4>为什么「双轨求证」能彻底治愈 P3 式的缩圈？</h4>
+        <p style="font-size:14px">
+          以睡眠与心脏重构为例：在双轨制下，哲人可以把未看底牌的核心假说放在 <strong>L3 锁链轨</strong>（按真实临床界值 <code>1.5 mmHg</code> 诚实评测，哪怕判为欠功效未定论也毫发无损）；与此同时，哲人可以在 <strong>L2 拼图轨</strong>一口气把同篇论文的 6 个月主终点、<code>LV mass</code>、<code>LAVI</code>、<code>GLS</code>、组内前后轨迹，甚至 <code>P2</code> 的四盲 sham 数据和 <code>NHANES</code> 队列梯度全部拉上桌面做联合残差分析！<strong>既守住了预注册的洁癖，又恢复了全视野洞察力。</strong>
+        </p>
+      </div>
+      <div class="box white">
+        <h4>机器哲人的最终作品长什么样？</h4>
+        <p style="font-size:14px">
+          不再是一份干巴巴的合规免责回执，而是像真正的一流科学家论文一样包含三个层次：<br>
+          <strong>① 我们确知什么（L3 边界）：</strong>哪些大效应已被严格排除，哪些因果结论受限于样本量墙；<br>
+          <strong>② 多源弱信号共同指向什么（L2 三角互证）：</strong>跨越多个不完美数据集浮现出的稳定机制轮廓；<br>
+          <strong>③ 最迷人的未解裂隙与我的新猜想（L1/L0 洞见）：</strong>哪两个现象目前理论解释不通？我从异域借来了什么机制模型？人类下一步做哪个最小实验就能一剑封喉？
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 05 -->
+  <section id="s5">
+    <div class="sec-head">
+      <span class="sec-num crimson">05</span>
+      <h2>实施中的六大核心注意事项与防退化红线</h2>
+    </div>
+    <p class="sec-sub">放开枷锁绝不等于放任幻觉——落地「机器哲人」架构时必须提前布设的六道工程护栏</p>
+
+    <!-- Pitfall 1 -->
+    <div class="pitfall">
+      <div class="pitfall-head">
+        <span class="pitfall-title">注意事项一：严防 Clerk（书记官）为消红灯「越权篡改科学原意」</span>
+        <span class="pill crimson">头号实施风险 · 语法代理 ≠ 语义替身</span>
+      </div>
+      <div class="pitfall-grid">
+        <div class="pitfall-col">
+          <strong>潜在失效模式：</strong><br>
+          如果给 <code>Clerk</code> 的考核指标是「让 <code>judge.mjs</code> 快速通过」，聪明的 <code>Clerk</code> 遇到校验冲突时，极可能在后台自作主张改大哲人的阈值、悄悄删掉报错的弱证据行、或编造一段敷衍的排除理由——把过去主会话的刷分行为转移到了后台黑箱。
+        </div>
+        <div class="pitfall-col fix">
+          <strong>工程落地铁律：</strong><br>
+          1. <strong>零语义裁量权：</strong><code>Clerk</code> 只准做结构映射、哈希计算、脚本调用与脱敏词替换；严禁修改任何数值、统计口径、假说方向与置信度等级。<br>
+          2. <strong>原稿哈希反锚（<code>source_note_anchor</code>）：</strong><code>Clerk</code> 生成的每张核心卡必须绑定哲人院 <code>notebook/</code> 原稿段落哈希；凡遇原稿缺失科学依据的错误，必须返回 <code>NEEDS_PHILOSOPHER_DECISION</code> 状态唤醒哲人裁决。
+        </div>
+      </div>
+    </div>
+
+    <!-- Pitfall 2 -->
+    <div class="pitfall">
+      <div class="pitfall-head">
+        <span class="pitfall-title">注意事项二：开放低置信度信息后，严防「同源回声室效应」与「弱信号洗白」</span>
+        <span class="pill amber">认识论护栏 · 独立性去重与能级封顶</span>
+      </div>
+      <div class="pitfall-grid">
+        <div class="pitfall-col">
+          <strong>潜在失效模式：</strong><br>
+          一旦允许使用 L1/L2 弱信号，大模型很容易把 5 篇其实引用同一个小样本试验的综述或同一队列的 5 个高度共线指标，当成「5 条独立证据合流」，在推理中自我催眠出虚假的 90% 把握。
+        </div>
+        <div class="pitfall-col fix">
+          <strong>工程落地铁律：</strong><br>
+          1. <strong>数据源血统去重（<code>lineage_id</code>）：</strong>共享同一批受试者或同一原始文献的多条弱证据归入同一血统族，合流计算时共享权重上限，只有<strong>数据生成过程独立、偏倚方向正交</strong>的来源才允许累加对数似然。<br>
+          2. <strong>跨能级不可自动晋升：</strong>100 条 L1/L2 线索合流最高只能产出「高优先级待验理论（Strong L2 Composite）」，<strong>永远不得自动洗白成 L3 <code>verified</code> 铁证</strong>。
+        </div>
+      </div>
+    </div>
+
+    <!-- Pitfall 3 -->
+    <div class="pitfall">
+      <div class="pitfall-head">
+        <span class="pitfall-title">注意事项三：「死磕」必须配装「认知收益熔断器」，区分真钻研与瞎内卷</span>
+        <span class="pill indigo">算力与收敛控制 · 防无限死循环</span>
+      </div>
+      <div class="pitfall-grid">
+        <div class="pitfall-col">
+          <strong>潜在失效模式：</strong><br>
+          取消「一轮就结案」后，如果公开文献和数据库里客观上就是没有某项数据（例如人类尚无某胃镜愈合 RCT），哲人可能会在死胡同里反复换检索词空转十轮，或者靠不断加 <code>if-else</code> 特设补丁强行解释噪声。
+        </div>
+        <div class="pitfall-col fix">
+          <strong>工程落地铁律：</strong><br>
+          以<strong>边际信息增益 + 奥卡姆解释压缩比（<code>ECS</code>）</strong>作为继续死磕的燃料表：只要新一轮追问带来了① 新独立数据源、② 同源未挖模块的新对比、或 ③ 用更少的参数合龙了旧裂隙（<code>ECS</code> 上升），继续推进；若连续两轮盲搜无新源入库（确认为客观边界 <code>B-*</code>），或连续切碎边界导致 <code>ECS</code> 下降，<strong>立即体面熔断</strong>，将问题转化为未来预言卡 <code>PR-*</code> 或人类实验建议书。
+        </div>
+      </div>
+    </div>
+
+    <!-- Pitfall 4 -->
+    <div class="pitfall">
+      <div class="pitfall-head">
+        <span class="pitfall-title">注意事项四：防止「触类旁通」滑向廉价文学比喻</span>
+        <span class="pill violet">跨域同构质量 · 算子化与反同构双锁</span>
+      </div>
+      <div class="pitfall-grid">
+        <div class="pitfall-col">
+          <strong>潜在失效模式：</strong><br>
+          放宽跨界联想后，LLM 极易写出「心脏重塑就像橡皮筋老化」「睡眠就像手机充电」这类毫无预测力的科普修辞，把哲人变成鸡汤散文家。
+        </div>
+        <div class="pitfall-col fix">
+          <strong>工程落地铁律：</strong><br>
+          1. 指纹 <code>FP-*</code> 必须写成<strong>动力学算子图</strong>（存量、流量、弛豫时间常数、反馈回路符号、观测截断机制）；<br>
+          2. 每张桥梁卡 <code>BR-*</code> 必须同时写清<strong>「反同构边界（这个类比在哪个物理条件上不成立？）」</strong>以及<strong>「由此导出的一个本领域非常规可测推论」</strong>——无推论之类比，一律退回修辞层。
+        </div>
+      </div>
+    </div>
+
+    <!-- Pitfall 5 -->
+    <div class="pitfall">
+      <div class="pitfall-head">
+        <span class="pitfall-title">注意事项五：纠正模型算力倒挂，强制「异构牛虻（Gadfly）」对抗</span>
+        <span class="pill teal">DSH 团队编排 · 好钢用在刀刃上</span>
+      </div>
+      <div class="pitfall-grid">
+        <div class="pitfall-col">
+          <strong>潜在失效模式：</strong><br>
+          重演 <code>P3</code> 的教训——把创造力最强的大模型困在根会话干杂活，把同一种轻量模型同时派去当实验员、红队和读者，导致审稿变成温和的同模型自夸。
+        </div>
+        <div class="pitfall-col fix">
+          <strong>工程落地铁律：</strong><br>
+          严格按认知负荷配给路由（遵守 C-10 人工确认）：<br>
+          • <strong>哲人主脑 / 跨界织桥：</strong>分配推理纵深与抽象能力最强的模型；<br>
+          • <strong>苏格拉底牛虻（Gadfly/Skeptic）与盲读 Reader：</strong>必须使用<strong>异构家族强模型 + 全新上下文</strong>，专门考核「它有没有抓出哲人忽略的同表数据或混杂机制」；<br>
+          • <strong>专职书记官（Clerk）：</strong>使用高速低成本模型配合确定性脚本。
+        </div>
+      </div>
+    </div>
+
+    <!-- Pitfall 6 -->
+    <div class="pitfall">
+      <div class="pitfall-head">
+        <span class="pitfall-title">注意事项六：保护存量数字公证底座，禁止推倒重来</span>
+        <span class="pill forest">工程平滑迁移 · 改「门」为「秤」</span>
+      </div>
+      <div class="pitfall-grid">
+        <div class="pitfall-col">
+          <strong>潜在失效模式：</strong><br>
+          为了追求灵活性而废掉 <code>historian.mjs</code> 哈希链、工具三关校准或 <code>sources/</code> 原文锚定，导致系统倒退回普通 Deep Research 的幻觉泥潭，或破坏 <code>archives/</code> 存量档案兼容性。
+        </div>
+        <div class="pitfall-col fix">
+          <strong>工程落地铁律：</strong><br>
+          <strong>底层公证内核一行不拆，上层策略换档演进。</strong>保留 <code>full-v641 / full-v70</code> 策略以 100% 兼容历史归档与负测套件；新增 <code>policies/philosopher-v8.json</code> 策略档——在该档位下，保留全部「原数保真、时序诚实、哈希防篡改」硬检查，仅将「低功效拒签、弱信号禁入、平均正交距离拒签」从阻断报错切换为自动置信度定级器。
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 06 -->
+  <section id="s6">
+    <div class="sec-head">
+      <span class="sec-num forest">06</span>
+      <h2>渐进式落地路线图（三步唤醒「机器哲人」）</h2>
+    </div>
+    <p class="sec-sub">不炸毁现有引擎，用三次干净的外科手术完成从 v7.0.1 到 v8 的蜕变</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:14%">实施阶段</th>
+            <th style="width:28%">核心改造动作</th>
+            <th style="width:30%">新增/调整模块</th>
+            <th style="width:28%">预期效果与里程碑验收</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Phase A</strong><br><span class="pill indigo">立书记处 · 解放右脑</span></td>
+            <td>
+              在工作区开辟自由思辨与探针区 <code>notebook/</code>；编写专职 <code>Clerk</code> 子代理规程与批量打包辅助脚本，切断研究角色与底层 JSON Schema 的直接耦合。
+            </td>
+            <td>
+              • <code>notebook/</code>（哲人手稿、图表与自由脚本）<br>
+              • <code>scripts/clerk/pack-workspace.mjs</code><br>
+              • <code>AGENTS.md</code> 哲人院/书记处分权协议
+            </td>
+            <td>
+              哲人与探索子代理全程零 JSON 报错干扰；<code>Clerk</code> 独立将一次真实分析打包至 <code>judge=0, historian=0</code>，且零篡改哲人原意。
+            </td>
+          </tr>
+          <tr>
+            <td><strong>Phase B</strong><br><span class="pill violet">改门为秤 · 通弱信号</span></td>
+            <td>
+              上线 <code>philosopher-v8</code> 策略与四阶置信度光谱（<code>L3..L0</code>）；恢复信息可加性与血统去重合流计算；打通死墙自动唤醒 <code>FP → BR</code> 跨界织桥流。
+            </td>
+            <td>
+              • <code>policies/philosopher-v8.json</code><br>
+              • <code>scripts/rules/confidence-spectrum.mjs</code><br>
+              • <code>schemas/evidence_passport</code> 扩展 <code>epistemic_tier</code> 与 <code>lineage_id</code>
+            </td>
+            <td>
+              存量 154 项防伪负测与历史归档 100% 保持绿灯；同时欠功效子集、观察性队列、非线性曲线与跨界桥梁均可合法入账参与三角互证。
+            </td>
+          </tr>
+          <tr>
+            <td><strong>Phase C</strong><br><span class="pill teal">实战试剑 · 同题对决</span></td>
+            <td>
+              拿同一个睡眠与心脏方向（融合 NHANES 队列 + P2 四盲 sham + CRESCENT 6m/12m 全套 CMR 表型 + 跨界流体/疲劳同构模型）跑一次完整的 v8 机器哲人战役，正面对比 P3。
+            </td>
+            <td>
+              • 新一代立体报告模板（L3 铁证区 + L2 弱信号三角互证区 + L0 裂隙与前沿猜想区）<br>
+              • 异构 <code>Gadfly</code> 牛虻二阶追问验收
+            </td>
+            <td>
+              直观验证「智商回归」：不仅严格保真零幻觉，而且真正挖出 P3 漏掉的结构重塑张力、组内/组间背离机制与可检验的新科学预言。
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout" style="margin-top:20px">
+      <span class="title">结语：工具守底线，哲人望星空</span>
+      <p>
+        当 <code>Judge</code> 退回后台做沉默诚实的公证人、<code>Clerk</code> 接过繁琐的案牍劳形，DrWHO 才真正完成了否定之否定——它既不像普通大模型那样信口开河、讨好人类，也不再像门禁机器那样画地为牢、交差了事；而是一个<strong>背负着未解之债、盯着世界的裂隙、敢于在微弱星光下跨界推理并与难题死磕到底的机器哲人。</strong>
+      </p>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  DrWHO EpistemeLab · Machine Philosopher Architecture Blueprint (v8.0 Proposal) · Generated on DeepSeek Harness
+</footer>
+
+</body>
+</html>

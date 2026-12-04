@@ -34,6 +34,8 @@ import { createFixtureBase, copyFixture } from './testing/fixture-builder.mjs';
 import { isWorkspaceRoot } from './core/workspace.mjs';
 import {
   E2E_CAMPAIGN, seedV641Campaign, freezeV641, addV3Passport, applyV3Tamper, seedV7Artifacts, seedV7ConvergenceArtifacts,
+  V8_CAMPAIGN, V8_DISCOVERY, V8_TICKET, V8_NOTES, V8_OBS, V8_SPEC,
+  seedV8Campaign, appendV8PostArtifact, addV8BridgeScenario, resignV8FinalReceipt,
 } from './testing/campaign-fixture.mjs';
 import { computeRateSnapshot } from './decision/states.mjs';
 
@@ -2197,6 +2199,196 @@ add('V7-POLICY-02', 'must-fail', 'full-v70 下 v1 构造空间必须被版本门
 /* ---------------- runner ---------------- */
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'drwho-negative-'));
 let copyNo = 0;
+/* ================================================================== *
+ * v8 机器哲人负向/正向用例（V8-01..V8-33）
+ * ================================================================== */
+function editJsonFile(dir, relPath, mutate) {
+  const p = path.join(dir, relPath);
+  const doc = JSON.parse(fs.readFileSync(p, 'utf8'));
+  mutate(doc);
+  fs.writeFileSync(p, JSON.stringify(doc, null, 2) + '\n', 'utf8');
+  return doc;
+}
+function rewriteInference(dir, mutate) {
+  editJsonFile(dir, 'inferences/IN-0001.json', (doc) => {
+    mutate(doc);
+    doc.derivation_hash = sha256(canonical({
+      contrasts: doc.contrasts,
+      exploratory_contrasts: doc.exploratory_contrasts === undefined ? [] : doc.exploratory_contrasts,
+      residuals: doc.residuals,
+      triangulation: doc.triangulation === undefined ? {} : doc.triangulation,
+    }));
+  });
+}
+function rewriteDiscoveryReport(dir, mutate) {
+  editJsonFile(dir, V8_DISCOVERY, mutate);
+}
+function rewriteClerkManifest(dir, mutate) {
+  editJsonFile(dir, 'clerk_manifest.json', mutate);
+}
+
+add('V8-01', 'must-pass', 'locked_decision + L3 + freeze + discovery report 全程合规', (d) => {
+  seedV8Campaign(d);
+});
+add('V8-02', 'must-pass', 'exploratory_open + L2 拼图 + exploration-opened，不结算', (d) => {
+  seedV8Campaign(d, { mode: 'exploratory_open' });
+});
+add('V8-03', 'must-fail', 'L2 证据被标成 verified', (d) => {
+  seedV8Campaign(d);
+  editJsonFile(d, 'evidence/CL-9902.json', (doc) => { doc.status = 'verified'; });
+}, /only_l3_may_be_verified|tier_mismatch|l3_requires_verified/);
+add('V8-04', 'must-fail', 'L3 护照没有本地重算/手稿锚点', (d) => {
+  seedV8Campaign(d);
+  editJsonFile(d, 'evidence/CL-9901.json', (doc) => { delete doc.source_note_anchor; delete doc.recompute; });
+}, /source_note_anchor_missing|recompute/);
+add('V8-05', 'must-fail', 'L2 合成证据自称 L3', (d) => {
+  seedV8Campaign(d);
+  rewriteInference(d, (doc) => { doc.triangulation.composite_evidence[0].max_tier = 'L3'; });
+}, /composite_requires_two_lineages|only_l3_may_be_verified/);
+add('V8-06', 'must-fail', '同一 dataset 被计成两条独立血统', (d) => {
+  seedV8Campaign(d);
+  rewriteInference(d, (doc) => {
+    const first = doc.triangulation.lineages[0];
+    doc.triangulation.lineages.push({ ...first, lineage_id: 'LIN-0009' });
+  });
+}, /same_lineage_inflation|triangulation_lineage_mismatch/);
+add('V8-07', 'must-fail', 'confirmed 区塞进 L2 结论', (d) => {
+  seedV8Campaign(d);
+  rewriteDiscoveryReport(d, (doc) => {
+    doc.confirmed.push({ claim_id: 'D-0009', tier: 'L2', statement: 'a directional slice disguised as proof', evidence_refs: ['CL-9902'], decision: 'corroborated' });
+  });
+}, /l2_claim_in_confirmed_section/);
+add('V8-08', 'must-fail', 'frontier 把 L2 猜想写成 L3', (d) => {
+  seedV8Campaign(d);
+  rewriteDiscoveryReport(d, (doc) => { doc.frontier[0].tier = 'L3'; });
+}, /tier_mismatch/);
+add('V8-09', 'must-fail', 'Clerk 编译后手改 target_effect 数值', (d) => {
+  seedV8Campaign(d);
+  editJsonFile(d, V8_SPEC, (doc) => {
+    doc.regimes[0].target_effect.value = 7;
+    doc.regimes[0].target_effect.basis.value = 7;
+  });
+}, /clerk_artifact_drift|clerk_semantic_drift|compiled_artifact_drift|clerk_numeric/);
+add('V8-10', 'must-fail', 'semantic_decisions 未决仍试图打包', (d) => {
+  seedV8Campaign(d);
+  rewriteClerkManifest(d, (doc) => { doc.semantic_decisions[0].status = 'needs_philosopher'; });
+}, /clerk_unresolved_decision/);
+add('V8-11', 'must-fail', 'PREFREEZE ack 缺失', (d) => {
+  seedV8Campaign(d);
+  fs.rmSync(path.join(d, 'notebook/clerk/PREFREEZE-RECEIPT.ack'));
+}, /receipt_ack_missing/);
+add('V8-12', 'must-fail', '冻结后修改锁前笔记本手稿', (d) => {
+  seedV8Campaign(d);
+  fs.appendFileSync(path.join(d, V8_NOTES), '\n# LATE THOUGHT\nthis should have gone to notebook/SURPRISE-LOG.md\n', 'utf8');
+}, /manuscript_sha256_mismatch/);
+add('V8-13', 'must-fail', '惊奇追问超过 2 轮仍然 continue', (d) => {
+  seedV8Campaign(d);
+  rewriteDiscoveryReport(d, (doc) => {
+    doc.surprise_rounds[0].decision = 'continue';
+    doc.surprise_rounds.push({ round: 2, trigger_refs: ['C-SBP'], new_sources: ['src-9906'], new_contrasts: ['C-LVEF-LATE2'], decision: 'continue', reason: 'second round' });
+    doc.surprise_rounds.push({ round: 3, trigger_refs: ['C-SBP'], new_sources: ['src-9907'], new_contrasts: ['C-EXTRA'], decision: 'close', reason: 'third round should be forbidden' });
+  });
+}, /surprise_round_exceeded/);
+add('V8-14', 'must-fail', '惊奇第二轮没有新增来源/对比却继续', (d) => {
+  seedV8Campaign(d);
+  rewriteDiscoveryReport(d, (doc) => {
+    doc.surprise_rounds[0].decision = 'continue';
+    doc.surprise_rounds.push({ round: 2, trigger_refs: ['C-SBP'], new_sources: [], new_contrasts: [], decision: 'close', reason: 'no new evidence' });
+  });
+}, /surprise_round_without_new_evidence/);
+add('V8-15', 'must-fail', 'locked 结算缺少三层发现报告', (d) => {
+  seedV8Campaign(d);
+  fs.rmSync(path.join(d, V8_DISCOVERY));
+}, /discovery_report_missing/);
+add('V8-16', 'must-fail', 'exploratory_open 试图结算', (d) => {
+  seedV8Campaign(d, { mode: 'exploratory_open' });
+  writeJson(d, `writing/${V8_CAMPAIGN}-settlement.json`, { campaign_id: V8_CAMPAIGN, status: 'settled', note: 'exploratory campaigns may not settle' });
+}, /exploratory_mode_cannot_settle/);
+add('V8-17', 'must-fail', 'locked_decision 没有冻结票据', (d) => {
+  seedV8Campaign(d);
+  fs.rmSync(path.join(d, V8_TICKET));
+}, /missing freeze ticket|locked_mode_requires_freeze/);
+add('V8-18', 'must-fail', '跨界桥梁缺少反同构', (d) => {
+  seedV8Campaign(d);
+  addV8BridgeScenario(d, { dropAntiIsomorphism: true });
+}, /anti_isomorphisms/);
+add('V8-19', 'must-fail', '结构指纹泄露业务禁词', (d) => {
+  seedV8Campaign(d);
+  addV8BridgeScenario(d, { fingerprintLeak: true });
+}, /domain noun leaked/);
+add('V8-20', 'must-fail', '低功效格声称 L3 证据', (d) => {
+  seedV8Campaign(d);
+  editJsonFile(d, 'evidence/CL-9901.json', (doc) => { doc.tier_basis.power_at_target = 0.30; });
+}, /tier_mismatch/);
+add('V8-21', 'must-fail', 'philosopher-v8 战役使用 evidence v3 护照', (d) => {
+  seedV8Campaign(d);
+  editJsonFile(d, 'evidence/CL-9902.json', (doc) => { doc.schema_version = 3; });
+}, /unsupported_artifact_version/);
+add('V8-22', 'must-fail', 'L3 holdout 与承诺卡声明不一致', (d) => {
+  seedV8Campaign(d);
+  editJsonFile(d, 'evidence/CL-9901.json', (doc) => { doc.tier_basis.holdout_ref = 'NCT-DIFFERENT'; });
+}, /holdout_mismatch/);
+add('V8-23', 'must-fail', 'Clerk 把 notebook 之外的路径当锚点', (d) => {
+  seedV8Campaign(d);
+  rewriteClerkManifest(d, (doc) => {
+    const record = doc.artifacts.find((a) => a.path === 'map/spaces/SP-0001.json');
+    record.source_note_anchor = { path: 'sources/src-0001.json', start_line: 1, end_line: 1 };
+  });
+}, /source_note_anchor/);
+add('V8-24', 'must-fail', 'manifest 手稿哈希与真实手稿不符', (d) => {
+  seedV8Campaign(d);
+  rewriteClerkManifest(d, (doc) => { doc.manuscript_sha256 = 'sha256:' + '0'.repeat(64); });
+}, /manuscript_sha256/);
+add('V8-25', 'must-fail', '非线性形态缺少曲线族/窗口/切点', (d) => {
+  seedV8Campaign(d);
+  editJsonFile(d, 'hypotheses/H-0092.json', (doc) => { delete doc.falsifier_specs[0].shape_rule; });
+}, /non_monotone_shape_missing/);
+add('V8-26', 'must-fail', 'numeric_anchors 的数字不在手稿原文里', (d) => {
+  seedV8Campaign(d);
+  rewriteClerkManifest(d, (doc) => { doc.numeric_anchors[0].text = '-9.9'; });
+}, /clerk_numeric_fabrication/);
+add('V8-27', 'must-pass', '合法跨界桥梁（3 同构 + 2 反同构 + imported_prediction，PR 可选）', (d) => {
+  seedV8Campaign(d);
+  addV8BridgeScenario(d);
+});
+add('V8-28', 'must-pass', '合法惊奇第 2 轮带新来源后关闭', (d) => {
+  seedV8Campaign(d);
+  writeJson(d, 'sources/src-9905.json', { url: 'https://example.org/src-9905', fetched_at: new Date().toISOString(), source_status: 'fetched', doi: '10.0000/v8.fixture.9905', text: 'an additional post-freeze source slice' });
+  rewriteDiscoveryReport(d, (doc) => {
+    doc.surprise_rounds[0].decision = 'continue';
+    doc.surprise_rounds.push({ round: 2, trigger_refs: ['C-SBP'], new_sources: ['src-9905'], new_contrasts: ['C-LVEF-LATE2'], decision: 'close', reason: 'second round adds a genuinely new source then closes' });
+  });
+  // 改的是锁后工件：按 v8 协议重签 FINAL 回执（冻结票据不动）。
+  resignV8FinalReceipt(d);
+});
+add('V8-29', 'must-pass', '锁后追加 L2 post_freeze_exploratory，不进 confirmed', (d) => {
+  seedV8Campaign(d);
+  appendV8PostArtifact(d, { claimId: 'CL-9904' });
+});
+add('V8-30', 'must-fail', 'triangulated 只有一条血统却自称三角互证', (d) => {
+  seedV8Campaign(d);
+  rewriteDiscoveryReport(d, (doc) => { doc.triangulated[0].independent_lineages = 1; });
+}, /composite_requires_two_lineages/);
+add('V8-31', 'must-pass', 'locked 后向 post_freeze_artifacts 追加 CL 工件不触发 mutated_after_campaign_freeze', (d) => {
+  seedV8Campaign(d);
+  const ticketBefore = sha256(fs.readFileSync(path.join(d, V8_TICKET), 'utf8'));
+  appendV8PostArtifact(d, { claimId: 'CL-9904' });
+  const ticketAfter = sha256(fs.readFileSync(path.join(d, V8_TICKET), 'utf8'));
+  if (ticketBefore !== ticketAfter) throw new Error('the freeze ticket must not be rewritten by a post-freeze append');
+});
+add('V8-32', 'must-pass', 'exploratory_open 无票据但 exploration-opened 与 IN.freeze_seq 可通过', (d) => {
+  seedV8Campaign(d, { mode: 'exploratory_open' });
+  if (fs.existsSync(path.join(d, V8_TICKET))) throw new Error('exploratory_open must not have a freeze ticket');
+  const inference = JSON.parse(fs.readFileSync(path.join(d, 'inferences/IN-0001.json'), 'utf8'));
+  const events = fs.readFileSync(path.join(d, 'history/events.jsonl'), 'utf8').split(/\r?\n/).filter(Boolean).map((line) => JSON.parse(line));
+  const opened = events.filter((ev) => ev.type === 'exploration-opened').slice(-1)[0];
+  if (!opened || inference.freeze_seq !== opened.seq) throw new Error('IN.freeze_seq must equal the exploration-opened seq');
+});
+add('V8-33', 'must-fail', 'locked 结算前缺少 FINAL-RECEIPT.ack', (d) => {
+  seedV8Campaign(d);
+  fs.rmSync(path.join(d, 'notebook/clerk/FINAL-RECEIPT.ack'));
+}, /final_receipt_ack_missing|final_receipt_ack/);
+
 let BASE_FIXTURE;
 try {
   BASE_FIXTURE = createFixtureBase(ROOT, path.join(tmp, 'base-fixture'));
@@ -2373,8 +2565,10 @@ for (const item of CASES) {
   } else if (item.kind === 'bootstrap') {
     const boot = bootstrapWorkspace(dir);
     const scopeOk = boot.experimenterScope.includes('inferences/');
+    const engineRegistry = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools', 'registry.json'), 'utf8'));
+    const expectedEntries = Array.isArray(engineRegistry.entries) ? engineRegistry.entries.length : 0;
     const registryOk = boot.registry && boot.registry.schema === 'drwho.tool_registry.v2'
-      && Array.isArray(boot.registry.entries) && boot.registry.entries.length === 4
+      && Array.isArray(boot.registry.entries) && boot.registry.entries.length === expectedEntries
       && boot.registry.epoch === 'EPOCH-0';
     result = boot.status === 0 && boot.inferencesDir && scopeOk && registryOk && boot.judgeStatus === 0 ? 'ok' : 'FAILED';
     detail = `init=${boot.status} inferences=${boot.inferencesDir} scope=${scopeOk} registry=${registryOk} judge=${boot.judgeStatus} ${boot.judgeErrors.slice(0, 2).join(' | ')}`;

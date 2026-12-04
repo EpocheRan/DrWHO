@@ -16,6 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { copyFixture } from '../../scripts/testing/fixture-builder.mjs';
 import {
   E2E_CAMPAIGN, seedV641Campaign, addV3Passport, applyV3Tamper, runJudgeOn,
+  V8_CAMPAIGN, seedV8Campaign,
 } from '../../scripts/testing/campaign-fixture.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -70,8 +71,9 @@ try {
     check(e2eInit.status === 0, 'E2E init campaign', e2eInit.out);
     const e2eDir = path.join(e2eLib, 'campaigns', E2E_CAMPAIGN);
     const freeze = seedV641Campaign(e2eDir);
-    check(freeze.status === 0 && freeze.ticketExists && freeze.allowedToolsCount === 4,
-      'E2E freeze signs with allowed_tools=4', freeze.output);
+    const engineToolCount = json(path.join(ROOT, 'tools', 'registry.json')).entries.length;
+    check(freeze.status === 0 && freeze.ticketExists && freeze.allowedToolsCount === engineToolCount,
+      `E2E freeze signs with allowed_tools=${engineToolCount}`, freeze.output);
     addV3Passport(e2eDir, { claimId: 'CL-9901' });
     const verified = studies(['verify', E2E_CAMPAIGN, '--library', e2eLib]);
     check(verified.status === 0, 'E2E full-v641 campaign verifies (judge + historian)', verified.out);
@@ -89,6 +91,40 @@ try {
   } finally {
     fs.rmSync(e2eLib, { recursive: true, force: true });
     fs.rmSync(e2eTmp, { recursive: true, force: true });
+  }
+
+  /* ---------- PR-13C：E2E-PHILOSOPHER-V8（exploratory_open）与 E2E-LOCKED-V8 ---------- */
+  const v8OpenLib = fs.mkdtempSync(path.join(os.tmpdir(), 'drwho-v8-open-'));
+  const v8LockedLib = fs.mkdtempSync(path.join(os.tmpdir(), 'drwho-v8-locked-'));
+  try {
+    const openInit = studies(['init', V8_CAMPAIGN, '--kind', 'campaign', '--library', v8OpenLib]);
+    check(openInit.status === 0, 'E2E-PHILOSOPHER-V8 init campaign', openInit.out);
+    const openDir = path.join(v8OpenLib, 'campaigns', V8_CAMPAIGN);
+    const openSummary = seedV8Campaign(openDir, { mode: 'exploratory_open' });
+    check(openSummary.ticketExists === false, 'E2E-PHILOSOPHER-V8 has no freeze ticket', JSON.stringify(openSummary));
+    const openVerify = studies(['verify', V8_CAMPAIGN, '--library', v8OpenLib]);
+    check(openVerify.status === 0, 'E2E-PHILOSOPHER-V8 verifies (judge + historian)', openVerify.out);
+
+    const lockedInit = studies(['init', V8_CAMPAIGN, '--kind', 'campaign', '--library', v8LockedLib]);
+    check(lockedInit.status === 0, 'E2E-LOCKED-V8 init campaign', lockedInit.out);
+    const lockedDir = path.join(v8LockedLib, 'campaigns', V8_CAMPAIGN);
+    const lockedSummary = seedV8Campaign(lockedDir, { mode: 'locked_decision' });
+    check(lockedSummary.ticketExists === true && lockedSummary.againstSeq > 0, 'E2E-LOCKED-V8 freezes with a real ticket', JSON.stringify(lockedSummary));
+    const lockedVerify = studies(['verify', V8_CAMPAIGN, '--library', v8LockedLib]);
+    check(lockedVerify.status === 0, 'E2E-LOCKED-V8 verifies (judge + historian)', lockedVerify.out);
+
+    // Clerk 篡改阈值：必须落 NEEDS_PHILOSOPHER_DECISION 语义（此处以 artifact drift 形式被抓）。
+    const tamperDir = path.join(v8LockedLib, 'campaigns', 'E2E-V8-tamper');
+    copyFixture(lockedDir, tamperDir);
+    const hypPath = path.join(tamperDir, 'hypotheses/H-0092.json');
+    const hyp = JSON.parse(fs.readFileSync(hypPath, 'utf8'));
+    hyp.falsifier_specs[0].decision_rule.threshold = 1;
+    fs.writeFileSync(hypPath, JSON.stringify(hyp, null, 2) + '\n', 'utf8');
+    const tampered = runJudgeOn(tamperDir, path.join(v8LockedLib, 'tamper-report.json'));
+    check(tampered.status !== 0, 'E2E-LOCKED-V8 catches a Clerk threshold edit', tampered.stdout + tampered.stderr);
+  } finally {
+    fs.rmSync(v8OpenLib, { recursive: true, force: true });
+    fs.rmSync(v8LockedLib, { recursive: true, force: true });
   }
 
   /* ---------- PR-07B：探索层设计哈希 + promote 二级火箭 ---------- */

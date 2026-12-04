@@ -64,6 +64,22 @@
 - **工具准入实质化**：工具卡必须绑定源码字节哈希、源码导出版本、真实校准报告及哈希；Judge 交叉校验重算结果模态和 `allowed_result_modes`，纯提取器不得单独签 verified。
 - **自举可继续**：`init-workspace` 必须预建 `inferences/` 并把写作用域赋给 Experimenter；bootstrap 反测必须实际初始化并跑 Judge，而不是只检查目录存在。
 
+## C-13 · v8 置信度光谱与 Clerk 分权（2026-12-04，Lead 按实施方案 v1.4 落库）
+
+> 依据：`plans/v8-machine-philosopher-implementation.md`（v1.4 定稿，含 §0.0.0 R1–R4 收口）与 `plans/v8-machine-philosopher-blueprint.html`；Human Sponsor 已签批实施方案 §11 全部决策与 C-10 授权（2026-12-04）。
+
+- **证据必须挂能级**：任何证据/推断必须挂 `L3/L2/L1/L0`；L3 才可 `verified`，L2 只能 `directional_signal` / `post_freeze_exploratory`，L1/L0 只能 `hypothesis`。L3 需要一手 A/B、本地重算哈希、`notebook/` 源注锚点，以及 `power_at_target >= 0.80` 或承诺卡里预先声明的 holdout；holdout 数据的抓取不得早于 H 生成时间。
+- **合成上限 L2**：血统从 `dataset_id/nct_id` 派生，同 dataset 的多个切片只算一条；每条血统只取 `max(logBF)`，绝不累加；`independent_lineages >= 2` 才可 `triangulated`；`max_composite_tier = L2`，先验封顶 L2≤0.50 / L1≤0.25 / L0≤0.10。
+- **书记处只管形式**：`notebook/` 是科学私域；`Philosopher / Explorer / Gadfly / Reader / BridgeWeaver` 只写 Markdown 与探针脚本；`Clerk` 是 JSON 的唯一格式化者，但不得改数值/阈值/方向/层级；歧义写 `notebook/clerk/QUEUE.md` 并标 `NEEDS_PHILOSOPHER_DECISION`。
+- **双回执**：锁前 `PREFREEZE-RECEIPT.{md,ack}` 入冻结票据、锁后只读；锁后结案前 `FINAL-RECEIPT.{md,ack}` 入 `clerk_manifest.final_*`，**不进票据**——因此锁后追加 `CL/IN/K` 不触发 `mutated_after_campaign_freeze`。`pack-workspace --finalize-pre|--finalize-final` 是唯一写这些哈希的入口。
+- **两种 discovery_mode**：`locked_decision` 必须真实冻结，锁后可追加 L2 拼图但不得进 `confirmed`；`exploratory_open` 不冻结、不结算、`confirmed=[]`，用 `historian.mjs open-exploration` 把锁前回执锚上链（`exploration-opened`），`IN.freeze_seq` 指向该事件。
+- **惊奇是五类触发器**（残差 / 组内-组间背离 / 同表劈叉 / 跨血统冲突 / 牛虻漏挖），不做 Bonferroni 门；最多 2 轮，每轮 ≤8 个新对比且必须有新 `source_id`/`contrast_id`；没有新证据就关闭并落 `B-*`/`PR-*`。
+- **形态不设封顶**：`u_shaped / threshold_saturation / biphasic_time_course` 必须在 `falsifier_specs[].shape_rule` 预注册曲线族、窗口、切点、工具与 `delta1`；无逐点 SE 或切点在窗口外 → `inconclusive_shape_untested`（不得 refuted），L2 形态不得单独把假说判为 refuted。工具不硬认 `TOOL-0005`：连续曲线用 TOOL-0005，离散分层可用 TOOL-0001/TOOL-0004 的两段对比。
+- **跨界桥梁**：`FP-* → BR-*` 仍要求 ≥3 同构、≥2 反同构与 `imported_prediction`（schema 必填）；v8 不再要求每条反同构都绑 `PR-*`，避免 BR 归零。
+- **新增 JSON 只有两张**：`clerk_manifest.json` 与 `writing/<campaign>-discovery.json`；张力池是 `notebook/TENSIONS.md`，惊奇轮次只在发现报告里。严禁重新引入 `BRIEF/access-log/lineages/surprise/tension-pool` JSON。
+- **v7/历史不变**：`policies/full-v70.json`、`policies/full-v641.json` 的既有字节哈希不得改动；154 条 v7 负测、v7 代码路径与归档基线全部保留。v8 的 `C-2 击杀率` 只作描述性统计，不再作为晋级门。
+- **模型选择**：每次实验前按 C-10 重新读取 DSH 模型清单并询问 Sponsor；建造者（Philosopher/Explorer/BridgeWeaver）用高推理模型，批评者（Gadfly/Reader）用异构 fresh 路由，Clerk 用低成本模型。
+
 ## C-10 · 研究/战役开工前的人工模型选择（2026-12-02，Human Sponsor 裁决）
 
 - **触发**：任何新研究或 full 战役，在写承诺卡/创建 campaign governance 之前，Lead 必须停一次并向 Sponsor 提问，不得替选、不得默认。问题模板按**实测清单**生成，不得预设候选：

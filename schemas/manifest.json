@@ -13,14 +13,19 @@
       "size": 2041
     },
     {
+      "file": "clerk_manifest.schema.json",
+      "bytes_sha256": "sha256:be6acf19874b921d7ff6f4eb69bdc138aecfb3c8637f1ff80691a13c7ddd360b",
+      "size": 4119
+    },
+    {
       "file": "clinical_recon_v2.schema.json",
       "bytes_sha256": "sha256:a4919a06fcff8bfd5a07793621ff19101b202d03d041b617afc91ec8cb321bb7",
       "size": 897
     },
     {
       "file": "commitment.schema.json",
-      "bytes_sha256": "sha256:76747483ac2adcfb6ba10b99413a129da2178783a536fa1b1d51f7bfe4497d51",
-      "size": 2694
+      "bytes_sha256": "sha256:5dbd5426af977d5758275f62808dd3e3c5c8da33345e0f4f3d24e9ca4146b84a",
+      "size": 3321
     },
     {
       "file": "construction_space.schema.json",
@@ -38,9 +43,14 @@
       "size": 1446
     },
     {
+      "file": "discovery_report.schema.json",
+      "bytes_sha256": "sha256:314a92640b93ae53f05269e046564693110e33bd455c536f04c9e7a965f33877",
+      "size": 3572
+    },
+    {
       "file": "discrimination_matrix.schema.json",
-      "bytes_sha256": "sha256:30ce23941cfb83b6622dd17f4d02c94a72bc745eeb620d2b950b0cd77eb27676",
-      "size": 6211
+      "bytes_sha256": "sha256:b284e2f82c43dbffebdbf3399e1689bf85d61a8d833254ed894381a92aa67214",
+      "size": 6620
     },
     {
       "file": "domain_lens.schema.json",
@@ -49,18 +59,18 @@
     },
     {
       "file": "evidence_passport.schema.json",
-      "bytes_sha256": "sha256:224c8b34345c1f7329444a47e6a0255073040493d3213b69b421784a22c858e6",
-      "size": 4755
+      "bytes_sha256": "sha256:86ca56e284feb794018ebd41788297a36cc587252ea165fe794f69ad5624b87a",
+      "size": 6338
     },
     {
       "file": "freeze_ticket.schema.json",
-      "bytes_sha256": "sha256:95d3fbe0745551589ae547524b7d3747fd775aa73605f0e7065101a63eda6901",
-      "size": 3261
+      "bytes_sha256": "sha256:8b9efd0b2f14447056693a39809aabd71c8c19a496655a22754f9e7f05bda5ee",
+      "size": 3808
     },
     {
       "file": "hypothesis.schema.json",
-      "bytes_sha256": "sha256:fea57ab52948c91bcb8dd5d1ad9e4198ca5b505d1c4b76599486734a9c0be060",
-      "size": 6825
+      "bytes_sha256": "sha256:7d86e036026d1175770d254d97b55a443f077b89d5d2442d7073ed1bcf75c317",
+      "size": 8080
     },
     {
       "file": "hypothesis_spec.schema.json",
@@ -69,18 +79,18 @@
     },
     {
       "file": "inference.schema.json",
-      "bytes_sha256": "sha256:e56385c4085486fce720683c975f51814c4fc38327640df4dfe4cbcaeef5c1de",
-      "size": 1548
+      "bytes_sha256": "sha256:2ac86d8c32732541f2ad4d81fe1e37ccc97992bd1f8dfac36fc3ea7beb2d2690",
+      "size": 2265
     },
     {
       "file": "jump_portfolio.schema.json",
-      "bytes_sha256": "sha256:913e2e5162fde322352e61bb9a30aa76867fc1cf605162bf32671de3c029fe46",
-      "size": 4077
+      "bytes_sha256": "sha256:2f79639983f859c44bcb5f7bdd173f851149c975074a18c9bb5bfc13bd5dbdcd",
+      "size": 4099
     },
     {
       "file": "kill.schema.json",
-      "bytes_sha256": "sha256:a82cdb20c82bcf356895ecd3f9a3ed44b2e8256475a49afe0152c790746a2e00",
-      "size": 5513
+      "bytes_sha256": "sha256:c9c74d38f07eb031122368a2a0138c34373433f675a0fd6cdb6f4885b6a6f6ea",
+      "size": 6408
     },
     {
       "file": "prediction.schema.json",
@@ -104,8 +114,8 @@
     },
     {
       "file": "task_card.schema.json",
-      "bytes_sha256": "sha256:c258d2aba5d23dc0108ab052399a0a2ac2280400e408896a53984412ce122b85",
-      "size": 2754
+      "bytes_sha256": "sha256:c4daeeed1181376e9a81466d812b34975d485e7cd591720398a53ba1c0b4176b",
+      "size": 2816
     },
     {
       "file": "tool_card.schema.json",

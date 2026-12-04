@@ -194,7 +194,13 @@ try {
   check('ARCH-T17 epoch 0 is explicitly retroactive', () => {
     const reg = readJson(path.join(ROOT, 'tools/registry.json'));
     assert(reg.schema === 'drwho.tool_registry.v2', 'registry is not v2');
-    assert(reg.entries.every((e) => e.registry_epoch === 'EPOCH-0' && e.assurance === 'retroactive_snapshot'), 'epoch 0 assurance is overstated');
+    // EPOCH-0 is a migration-time snapshot: the historical entries must stay marked
+    // retroactive_snapshot. Tools registered natively after the migration (v8 TOOL-0005)
+    // may say `native`, but they must still declare EPOCH-0 so the epoch note's limitation
+    // ("not proof of original issuance-time card state") is never overstated.
+    assert(reg.entries.every((e) => e.registry_epoch === 'EPOCH-0'), 'an entry escaped EPOCH-0');
+    assert(reg.entries.every((e) => ['retroactive_snapshot', 'native'].includes(e.assurance)), 'epoch 0 assurance is overstated');
+    assert(reg.entries.filter((e) => e.assurance === 'retroactive_snapshot').length >= 4, 'historical entries lost their retroactive marking');
     return `${reg.entries.length} entries`;
   });
 
@@ -349,36 +355,36 @@ try {
 
   check('ARCH-T20 new tool registers without core edits', () => {
     const ws = fresh();
-    const artifact = "export const TOOL_ID = 'TOOL-0005';\nexport const VERSION = '1.0.0';\n";
+    const artifact = "export const TOOL_ID = 'TOOL-0099';\nexport const VERSION = '1.0.0';\n";
     fs.mkdirSync(path.join(ws, 'tools/sandbox'), { recursive: true });
-    fs.writeFileSync(path.join(ws, 'tools/sandbox/tool-0005.mjs'), artifact, 'utf8');
+    fs.writeFileSync(path.join(ws, 'tools/sandbox/tool-0099.mjs'), artifact, 'utf8');
     const report = {
-      schema: 'drwho.tool_calibration.v1', tool_id: 'TOOL-0005', version: '1.0.0',
+      schema: 'drwho.tool_calibration.v1', tool_id: 'TOOL-0099', version: '1.0.0',
       gates: { known_answer: { total: 1, pass: 1 }, metamorphic: { total: 1, pass: 1 }, cross_tool: { total: 1, pass: 1 } },
       summary: { total: 3, pass: 3, all_pass: true }, verdict: 'pass',
     };
-    writeJson(path.join(ws, 'tools/calibration/TOOL-0005-report.json'), report);
-    const reportHash = 'sha256:' + crypto.createHash('sha256').update(fs.readFileSync(path.join(ws, 'tools/calibration/TOOL-0005-report.json'))).digest('hex');
+    writeJson(path.join(ws, 'tools/calibration/TOOL-0099-report.json'), report);
+    const reportHash = 'sha256:' + crypto.createHash('sha256').update(fs.readFileSync(path.join(ws, 'tools/calibration/TOOL-0099-report.json'))).digest('hex');
     const card = {
-      schema: 'drwho.tool_card.v1', tool_id: 'TOOL-0005', measures: 'fixture aggregate metric', level: 'C_inference',
+      schema: 'drwho.tool_card.v1', tool_id: 'TOOL-0099', measures: 'fixture aggregate metric', level: 'C_inference',
       inputs: ['aggregate_number'], outputs: ['aggregate_scalar'], validity_domain: {
         description: 'synthetic fixture only', can_verify_passport: true, allowed_result_modes: ['aggregate_scalar'],
       },
       known_failure_modes: ['synthetic fixture'], calibration: { known_answer_tests: 1, metamorphic: 'pass', cross_tool: 'pass' },
       calibrated_at: '2026-12-02', version: '1.0.0',
-      artifact: { path: 'tools/sandbox/tool-0005.mjs', sha256: 'sha256:' + crypto.createHash('sha256').update(artifact).digest('hex') },
-      provenance: { builder: 'test', verifier: 'test', calibration_report: 'tools/calibration/TOOL-0005-report.json', calibration_report_sha256: reportHash },
+      artifact: { path: 'tools/sandbox/tool-0099.mjs', sha256: 'sha256:' + crypto.createHash('sha256').update(artifact).digest('hex') },
+      provenance: { builder: 'test', verifier: 'test', calibration_report: 'tools/calibration/TOOL-0099-report.json', calibration_report_sha256: reportHash },
       registration: { registry_status: 'pending_registration_by_lead' },
     };
-    writeJson(path.join(ws, 'tmp-card5.json'), card);
-    const reg = run('scripts/registry.mjs', ['register', 'tmp-card5.json'], ws);
+    writeJson(path.join(ws, 'tmp-card99.json'), card);
+    const reg = run('scripts/registry.mjs', ['register', 'tmp-card99.json'], ws);
     assert(reg.status === 0, `new tool registration failed: ${reg.stdout}${reg.stderr}`);
     const registry = readJson(path.join(ws, 'tools/registry.json'));
-    const entry = registry.entries.find((e) => e.tool_id === 'TOOL-0005');
+    const entry = registry.entries.find((e) => e.tool_id === 'TOOL-0099');
     assert(entry && entry.card_sha256, 'new tool missing registry entry hash');
-    const checked = run('scripts/registry.mjs', ['check', 'TOOL-0005'], ws);
+    const checked = run('scripts/registry.mjs', ['check', 'TOOL-0099'], ws);
     assert(checked.status === 0, `new tool check failed: ${checked.stdout}${checked.stderr}`);
-    return 'TOOL-0005 registered from registry-driven protocol';
+    return 'TOOL-0099 registered from registry-driven protocol';
   });
 
   check('ARCH-T20B legacy-result-adapter wraps without changing source', () => {
@@ -453,6 +459,112 @@ try {
       return 'dist manifest matches source';
     });
   }
+
+  /* ---------------- v8 机器哲人架构验收（ARCH-V8-01..06） ---------------- */
+  check('ARCH-V8-01 v8 files are in the release manifest and no phantom schemas exist', () => {
+    const manifest = readJson(path.join(ROOT, 'release/manifest.json'));
+    const listed = new Set(manifest.files.map((f) => f.path));
+    const required = [
+      'policies/philosopher-v8.json',
+      'scripts/clerk/pack-workspace.mjs',
+      'scripts/clerk/manuscript.mjs',
+      'schemas/clerk_manifest.schema.json',
+      'schemas/discovery_report.schema.json',
+      'scripts/rules/confidence-spectrum.mjs',
+      'scripts/decision/shape.mjs',
+      'scripts/discovery/triggers.mjs',
+      'scripts/discovery/surprise.mjs',
+      'scripts/discovery/tension.mjs',
+      'scripts/reports/discovery-html.mjs',
+      'tools/sandbox/tool-0005.mjs',
+      'tools/calibration/TOOL-0005-report.json',
+    ];
+    const missing = required.filter((rel) => !listed.has(rel));
+    assert(missing.length === 0, `v8 files missing from the release manifest: ${missing.join(', ')}`);
+    const schemas = fs.readdirSync(path.join(ROOT, 'schemas')).filter((n) => n.endsWith('.schema.json'));
+    for (const phantom of ['philosopher_brief', 'access_log', 'lineage_registry', 'surprise_ledger', 'tension_pool']) {
+      assert(!schemas.some((n) => n.startsWith(`${phantom}.`)), `phantom schema reintroduced: ${phantom}`);
+    }
+    assert(schemas.includes('clerk_manifest.schema.json') && schemas.includes('discovery_report.schema.json'), 'the two v8 schemas must exist');
+    return `${required.length} v8 files pinned`;
+  });
+
+  check('ARCH-V8-02 init bootstraps notebook/ and the new role scopes', () => {
+    const ws = fresh();
+    for (const dir of ['notebook', 'notebook/observations', 'notebook/clerk', 'notebook/review']) {
+      assert(fs.existsSync(path.join(ws, dir)), `init did not create ${dir}`);
+    }
+    const gitignore = fs.readFileSync(path.join(ws, '.gitignore'), 'utf8');
+    assert(/^\/notebook\/$/m.test(gitignore), '.gitignore must ignore /notebook/');
+    assert(/^\/clerk_manifest\.json$/m.test(gitignore), '.gitignore must ignore /clerk_manifest.json');
+    const team = readJson(path.join(ws, 'team/manifest.json'));
+    for (const role of ['Philosopher', 'Explorer', 'BridgeWeaver', 'Gadfly', 'Clerk']) {
+      assert(Array.isArray(team.roles[role]) && team.roles[role].length > 0, `role ${role} is missing a write scope`);
+    }
+    assert(/v8/.test(String(team.spec)), `team manifest spec should be v8 (got ${team.spec})`);
+    // 任务卡 schema 的角色枚举必须包含新角色，否则 Clerk/哲人无法建卡。
+    const taskSchema = fs.readFileSync(path.join(ROOT, 'schemas/task_card.schema.json'), 'utf8');
+    for (const role of ['Philosopher', 'Explorer', 'BridgeWeaver', 'Gadfly', 'Clerk']) assert(taskSchema.includes(`"${role}"`), `task_card schema misses ${role}`);
+    return 'notebook + roles + gitignore';
+  });
+
+  check('ARCH-V8-03 v7 / v6.4.1 policy bytes are untouched', () => {
+    const pinned = {
+      'policies/full-v70.json': 'sha256:2ffa6a3ebf544e6905f4a948a5d9ac7721407be77f2f4a16d1a0dfc20a5aa92c',
+      'policies/full-v641.json': 'sha256:5a270470537009f58164ebcda504713f16167bf64b93854d22ac21651aca8f9d',
+    };
+    for (const [rel, expected] of Object.entries(pinned)) {
+      const actual = 'sha256:' + crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, rel))).digest('hex');
+      assert(actual === expected, `${rel} bytes changed — v7/v6.4.1 policy paths must stay frozen`);
+    }
+    const testSource = fs.readFileSync(path.join(ROOT, 'scripts/test-judge.mjs'), 'utf8');
+    for (const id of ['V7A-', 'V7D-', 'V7E-', 'V641-', 'V64-', 'V63-']) {
+      assert(testSource.includes(`'${id}`), `legacy negative-test prefix ${id} disappeared from test-judge.mjs`);
+    }
+    for (const id of ['V8-01', 'V8-17', 'V8-33']) assert(testSource.includes(`'${id}'`), `v8 case ${id} is not registered`);
+    return 'v7 policy bytes + legacy case prefixes intact';
+  });
+
+  check('ARCH-V8-04 bootstrapped workspace carries the v8 runtime surface', () => {
+    const ws = fresh();
+    for (const script of ['scripts/clerk/pack-workspace.mjs', 'scripts/clerk/manuscript.mjs', 'scripts/discovery/surprise.mjs', 'scripts/decision/shape.mjs', 'scripts/rules/confidence-spectrum.mjs']) {
+      assert(fs.existsSync(path.join(ws, script)), `${script} is missing from the bootstrapped workspace`);
+    }
+    assert(fs.existsSync(path.join(ws, 'policies/philosopher-v8.json')), 'philosopher-v8 policy is missing from the bootstrap');
+    const policy = readJson(path.join(ws, 'policies/philosopher-v8.json'));
+    assert(policy.enabled === true, 'philosopher-v8 must ship enabled');
+    assert(policy.accepted_versions.inference.includes(3) && policy.accepted_versions.evidence_passport.includes(4), 'v8 accepted versions are wrong');
+    return 'v8 runtime surface present';
+  });
+
+  check('ARCH-V8-05 archive baseline file is intact and still covers P0..P3', () => {
+    const baseline = readJson(path.join(ROOT, 'tests/architecture/archives-baseline.json'));
+    const keys = Object.keys(baseline.archives || {});
+    assert(keys.length >= 2, `archive baseline should pin at least two archives (got ${keys.length})`);
+    assert(keys.some((k) => k.includes('P0-P1-legacy')), 'P0/P1 archive baseline missing');
+    assert(keys.some((k) => k.includes('P2-sleep-cardiac-1')), 'P2 archive baseline missing');
+    return keys.join(', ');
+  });
+
+  check('ARCH-V8-06 schema manifest, judge registration and release manifest agree', () => {
+    const schemaManifest = readJson(path.join(ROOT, 'schemas/manifest.json'));
+    const declared = new Set(schemaManifest.required.map((entry) => entry.file));
+    assert(declared.has('clerk_manifest.schema.json'), 'schemas/manifest.json misses clerk_manifest');
+    assert(declared.has('discovery_report.schema.json'), 'schemas/manifest.json misses discovery_report');
+    for (const entry of schemaManifest.required) {
+      const bytes = fs.readFileSync(path.join(ROOT, 'schemas', entry.file));
+      const actual = 'sha256:' + crypto.createHash('sha256').update(bytes).digest('hex');
+      assert(actual === entry.bytes_sha256, `schemas/manifest.json hash drift for ${entry.file}`);
+    }
+    const judgeSource = fs.readFileSync(path.join(ROOT, 'scripts/judge.mjs'), 'utf8');
+    assert(/clerkManifest: readJsonSafe\(path\.join\(ROOT, 'schemas', 'clerk_manifest\.schema\.json'\)\)/.test(judgeSource), 'judge does not load the clerk manifest schema');
+    assert(/discoveryReport: readJsonSafe\(path\.join\(ROOT, 'schemas', 'discovery_report\.schema\.json'\)\)/.test(judgeSource), 'judge does not load the discovery report schema');
+    const releaseManifest = readJson(path.join(ROOT, 'release/manifest.json'));
+    const listed = new Set(releaseManifest.files.map((f) => f.path));
+    for (const entry of schemaManifest.required) assert(listed.has(`schemas/${entry.file}`), `release manifest misses schemas/${entry.file}`);
+    assert(releaseManifest.engine_version === '8.0.0', `release manifest engine_version should be 8.0.0 (got ${releaseManifest.engine_version})`);
+    return `${schemaManifest.required.length} schemas consistent`;
+  });
 
   check('ARCH-T04/T05 schema tests are registered in the negative suite', () => {
     const source = fs.readFileSync(path.join(ROOT, 'scripts/test-judge.mjs'), 'utf8');
