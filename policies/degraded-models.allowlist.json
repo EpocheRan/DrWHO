@@ -17,6 +17,14 @@
       "sponsor_approval_ref": "writing/P3-model-selection.json",
       "allowed_for": ["full-v70"],
       "environment_note": "No model route is fixed here. Before each experiment, re-read the live DSH model inventory and obtain a fresh Sponsor selection; do not treat this entry as a permanent route choice."
+    },
+    {
+      "debt_id": "D-0014",
+      "debt_path": "ledger/debts/D-0014.json",
+      "reason": "philosopher-v8 (v8.0.0): the live DSH environment exposes exactly one authorized subagent route (deepseek-official/deepseek-flash). Sponsor pre-approved declaring degraded_single_model instead of blocking the campaign; Gadfly/Reader still run in fresh contexts.",
+      "sponsor_approval_ref": "team/conventions.md#C-10",
+      "allowed_for": ["philosopher-v8"],
+      "environment_note": "v8 degradation: builders and critics share one provider/model. Re-read list_subagent_models before every campaign; if a second route appears, remove the degradation declaration rather than silently reusing this entry."
     }
   ]
 }

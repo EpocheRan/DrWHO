@@ -35,6 +35,13 @@
       "runtime_dependencies": ["scripts/lib.mjs", "tools/sandbox/tool-0004.mjs"],
       "calibration_dependencies": ["tools/calibration/TOOL-0004-calibrate.mjs"],
       "reason": "Synthetic continuous/curve cases; offline."
+    },
+    "TOOL-0005": {
+      "replayable": true,
+      "replay_command": ["node", "tools/calibration/TOOL-0005-calibrate.mjs"],
+      "runtime_dependencies": ["scripts/lib.mjs", "tools/sandbox/tool-0005.mjs"],
+      "calibration_dependencies": ["tools/calibration/TOOL-0005-calibrate.mjs"],
+      "reason": "Synthetic curve/strata shape cases; offline."
     }
   }
 }

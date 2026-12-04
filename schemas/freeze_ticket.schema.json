@@ -60,6 +60,23 @@
       }
     },
     "policy_sha256": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+    "discovery_mode": { "type": "string", "enum": ["exploratory_open", "locked_decision"] },
+    "receipt": {
+      "type": "object",
+      "required": ["path", "sha256"],
+      "properties": {
+        "path": { "type": "string" },
+        "sha256": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" }
+      }
+    },
+    "ack": {
+      "type": "object",
+      "required": ["path", "sha256"],
+      "properties": {
+        "path": { "type": "string" },
+        "sha256": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" }
+      }
+    },
     "hypotheses": {
       "type": "array",
       "minItems": 2,

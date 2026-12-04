@@ -60,6 +60,12 @@
     "resolved_anomaly_refs": { "type": "array", "items": { "type": "string" } },
     "novel_predictions": { "type": "array", "items": { "type": "string", "minLength": 10 } },
     "bridge_ref": { "type": ["string", "null"], "pattern": "^BR-[0-9]{4}$" },
+    "prediction_shape": { "type": "string", "enum": ["monotone", "u_shaped", "threshold_saturation", "biphasic_time_course"] },
+    "tier_floor": { "type": "string", "enum": ["L3", "L2", "L1", "L0"] },
+    "bridge_refs": { "type": "array", "items": { "type": "string", "pattern": "^BR-[0-9]{4}$" } },
+    "open_tension_refs": { "type": "array", "items": { "type": "string" } },
+    "l2_support_refs": { "type": "array", "items": { "type": "string" } },
+    "generated_at": { "type": "string", "minLength": 10 },
     "falsifiers": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 5 } },
     "falsifier_specs": {
       "type": "array",
@@ -79,6 +85,20 @@
             "enum": ["A_counterfactual_contrast", "B_dated_prediction", "C_invariant_or_identity"]
           },
           "prediction_ref": { "type": ["string", "null"], "pattern": "^PR-[0-9]{4}$" },
+          "shape_rule": {
+            "type": "object",
+            "properties": {
+              "shape_kind": { "type": "string", "enum": ["u_shaped", "threshold_saturation", "biphasic_time_course"] },
+              "curve_family": { "type": "string" },
+              "pre_registered_windows": { "type": "array", "items": { "type": "number" } },
+              "turning_point_in_range": { "type": "boolean" },
+              "shape_metric": { "type": "string" },
+              "tool_id": { "type": "string", "pattern": "^TOOL-[0-9]{4}$" },
+              "expected_sign": { "type": "string", "enum": ["positive", "negative"] },
+              "delta1": { "type": "number" },
+              "unit": { "type": "string" }
+            }
+          },
           "decision_rule": {
             "type": "object",
             "required": ["metric", "operator", "threshold", "uncertainty_gate"],

@@ -167,6 +167,45 @@
         "tools/calibration/TOOL-0004-calibrate.mjs"
       ],
       "replay_note": "Synthetic continuous/curve cases; offline."
+    },
+    {
+      "tool_id": "TOOL-0005",
+      "version": "1.0.0",
+      "report": "tools/calibration/TOOL-0005-report.json",
+      "report_bytes_sha256": "sha256:6ec6712aed41482262a8d2ec30e6135404f2c468ccf3cf27636e25febc118ed8",
+      "report_semantic_digest": "sha256:dda5a24c2807bebd50c5cc729d97f50f2812a5d53370abb79ca53a1a87fc6c91",
+      "gates": [
+        {
+          "name": "cross_tool",
+          "pass": true,
+          "total": 15,
+          "passed": 15
+        },
+        {
+          "name": "known_answer",
+          "pass": true,
+          "total": 25,
+          "passed": 25
+        },
+        {
+          "name": "metamorphic",
+          "pass": true,
+          "total": 11,
+          "passed": 11
+        }
+      ],
+      "replayable": true,
+      "replay_command": [
+        "node",
+        "tools/calibration/TOOL-0005-calibrate.mjs"
+      ],
+      "runtime_dependencies": [
+        "tools/sandbox/tool-0005.mjs"
+      ],
+      "calibration_dependencies": [
+        "tools/calibration/TOOL-0005-calibrate.mjs"
+      ],
+      "replay_note": "Synthetic curve/strata cases; offline."
     }
   ]
 }

@@ -1,0 +1,328 @@
+{
+  "schema": "drwho.tool_calibration.v1",
+  "tool_id": "TOOL-0005",
+  "version": "1.0.0",
+  "synthetic_only": true,
+  "gates": {
+    "known_answer": {
+      "total": 25,
+      "pass": 25,
+      "cases": [
+        {
+          "id": "KA-01",
+          "desc": "线性两臂（斜率均 2）→ shape_metric = 0",
+          "pass": true
+        },
+        {
+          "id": "KA-02",
+          "desc": "线性两臂 → early_slope_diff = 0 且 late_slope_diff = 0",
+          "pass": true
+        },
+        {
+          "id": "KA-03",
+          "desc": "线性两臂 → early_slope_a = late_slope_a = 2",
+          "pass": true
+        },
+        {
+          "id": "KA-04",
+          "desc": "对称倒 U 形 → shape_metric = 4（early_diff=+2、late_diff=-2）",
+          "pass": true
+        },
+        {
+          "id": "KA-05",
+          "desc": "对称倒 U 形 → early_slope_a = +2、late_slope_a = -2",
+          "pass": true
+        },
+        {
+          "id": "KA-06",
+          "desc": "无噪声曲线 → sigma2 = 0、shape_se = 0、z = null",
+          "pass": true
+        },
+        {
+          "id": "KA-07",
+          "desc": "噪声用例 → shape_metric = 3",
+          "pass": true
+        },
+        {
+          "id": "KA-08",
+          "desc": "噪声用例 → sigma2 = 1/12（total SSE = 1/3、df = 4）",
+          "pass": true
+        },
+        {
+          "id": "KA-09",
+          "desc": "噪声用例 → shape_se = sqrt(1/6)",
+          "pass": true
+        },
+        {
+          "id": "KA-10",
+          "desc": "噪声用例 → z = 3*sqrt(6) ≈ 7.3484692283",
+          "pass": true
+        },
+        {
+          "id": "KA-11",
+          "desc": "交换两臂 → shape_metric = -4（符号翻转、量级不变）",
+          "pass": true
+        },
+        {
+          "id": "KA-12",
+          "desc": "顶点 t=3 的抛物线 → turning_point_a = 3 且 turning_point_in_range = true",
+          "pass": true
+        },
+        {
+          "id": "KA-13",
+          "desc": "顶点 t=9 的抛物线 → turning_point_a = 9 但不在 0..6 内（false）",
+          "pass": true
+        },
+        {
+          "id": "KA-14",
+          "desc": "(t-3)^2 的二次系数 → b0 = 9、b1 = -6、b2 = 1",
+          "pass": true
+        },
+        {
+          "id": "KA-15",
+          "desc": "时间不严格递增 → 抛错",
+          "pass": true
+        },
+        {
+          "id": "KA-16",
+          "desc": "点数 < 4 → 抛错",
+          "pass": true
+        },
+        {
+          "id": "KA-17",
+          "desc": "窗口内不足 2 点 → 抛错",
+          "pass": true
+        },
+        {
+          "id": "KA-18",
+          "desc": "n_points = 7 且 curve_family = quadratic",
+          "pass": true
+        },
+        {
+          "id": "KA-19",
+          "desc": "groupedShape means[10,4,10]/se[1,1,1] → metric = -6、se = sqrt(1.5)、z = -6/sqrt(1.5)",
+          "pass": true
+        },
+        {
+          "id": "KA-20",
+          "desc": "groupedShape 3 层 → turning_stratum = 中间层 normal",
+          "pass": true
+        },
+        {
+          "id": "KA-21",
+          "desc": "groupedShape 4 层内部均值 → mid = 5、se_mid = 0.5、metric = -5、se = sqrt(0.75)",
+          "pass": true
+        },
+        {
+          "id": "KA-22",
+          "desc": "groupedShape 5 层内部均值 → mid = 11/3、metric = -19/3、se = sqrt(1/9 + 1/2)",
+          "pass": true
+        },
+        {
+          "id": "KA-23",
+          "desc": "groupedShape 单调递增 means[10,15,16] → shape_metric = +2 > 0",
+          "pass": true
+        },
+        {
+          "id": "KA-24",
+          "desc": "groupedShape 层数 < 3 → 抛错",
+          "pass": true
+        },
+        {
+          "id": "KA-25",
+          "desc": "groupedShape order 重复 → 抛错",
+          "pass": true
+        }
+      ]
+    },
+    "metamorphic": {
+      "total": 11,
+      "pass": 11,
+      "cases": [
+        {
+          "id": "MG-01",
+          "desc": "平移不变：两臂所有值同加 100，shape_metric / shape_se 不变",
+          "pass": true
+        },
+        {
+          "id": "MG-02",
+          "desc": "缩放等变：两臂所有值 ×3 → metric ×3、se ×3、z 不变",
+          "pass": true
+        },
+        {
+          "id": "MG-03",
+          "desc": "换臂反号：shape_metric 与 z 反号、shape_se 不变",
+          "pass": true
+        },
+        {
+          "id": "MG-04",
+          "desc": "时间原点平移 +10（窗口同步 +10）→ metric / se 不变、顶点同步 +10",
+          "pass": true
+        },
+        {
+          "id": "MG-05",
+          "desc": "叠加公共线性趋势 5t → metric / se / z 完全不变（残差空间不变）",
+          "pass": true
+        },
+        {
+          "id": "MG-06",
+          "desc": "groupedShape 平移不变：所有层均值 +100 → metric / se 不变",
+          "pass": true
+        },
+        {
+          "id": "MG-07",
+          "desc": "groupedShape 缩放等变：均值与 SE 同 ×3 → metric ×3、se ×3、z 不变",
+          "pass": true
+        },
+        {
+          "id": "MG-08",
+          "desc": "groupedShape 层序反转（order 取负 + 数组倒序）→ metric / se / turning_stratum 不变",
+          "pass": true
+        },
+        {
+          "id": "MG-09",
+          "desc": "groupedShape 输入乱序 → 与升序输入结果一致（内部按 order 排序）",
+          "pass": true
+        },
+        {
+          "id": "MG-10",
+          "desc": "curve_family 非 quadratic → 抛错",
+          "pass": true
+        },
+        {
+          "id": "MG-11",
+          "desc": "非有限数值 → 抛错",
+          "pass": true
+        }
+      ]
+    },
+    "cross_tool": {
+      "total": 15,
+      "pass": 15,
+      "cases": [
+        {
+          "id": "XT-01",
+          "desc": "D1 四个 OLS 斜率与原始幂和闭式一致",
+          "pass": true
+        },
+        {
+          "id": "XT-02",
+          "desc": "D1 early/late 斜率差与 shape_metric 与独立重算一致",
+          "pass": true
+        },
+        {
+          "id": "XT-03",
+          "desc": "D1 sigma2 与独立 pooled SSE/df 一致",
+          "pass": true
+        },
+        {
+          "id": "XT-04",
+          "desc": "D1 shape_se 与独立解析式一致",
+          "pass": true
+        },
+        {
+          "id": "XT-05",
+          "desc": "D1 z 与独立 z 一致且有限",
+          "pass": true
+        },
+        {
+          "id": "XT-06",
+          "desc": "D1 两臂二次系数（b0/b1/b2）与 Cramer 法则一致",
+          "pass": true
+        },
+        {
+          "id": "XT-07",
+          "desc": "D1 顶点与 turning_point_in_range 与独立顶点逻辑一致",
+          "pass": true
+        },
+        {
+          "id": "XT-08",
+          "desc": "D2（非等距时间点）metric / sigma2 / se / z 与独立重算一致",
+          "pass": true
+        },
+        {
+          "id": "XT-09",
+          "desc": "D2 二次拟合与 Cramer 法则一致",
+          "pass": true
+        },
+        {
+          "id": "XT-10",
+          "desc": "groupedShape G3 metric 与定义式重写一致",
+          "pass": true
+        },
+        {
+          "id": "XT-11",
+          "desc": "groupedShape G4 shape_se 与独立合成式一致",
+          "pass": true
+        },
+        {
+          "id": "XT-12",
+          "desc": "groupedShape G5 z 与独立 z 一致",
+          "pass": true
+        },
+        {
+          "id": "XT-13",
+          "desc": "groupedShape 内部层 se 合成式：4 层时独立 sqrt(mean var)/2 = 0.5",
+          "pass": true
+        },
+        {
+          "id": "XT-14",
+          "desc": "无噪声线性数据：独立 sigma2 = 0、工具 se = 0、z = null",
+          "pass": true
+        },
+        {
+          "id": "XT-15",
+          "desc": "换臂后独立 metric = -原始 metric（与工具一致）",
+          "pass": true
+        }
+      ]
+    }
+  },
+  "summary": {
+    "total": 51,
+    "pass": 51,
+    "all_pass": true
+  },
+  "verdict": "pass",
+  "known_answer_cases": [
+    "KA-01: 线性两臂（斜率均 2）→ shape_metric = 0",
+    "KA-02: 线性两臂 → early_slope_diff = 0 且 late_slope_diff = 0",
+    "KA-03: 线性两臂 → early_slope_a = late_slope_a = 2",
+    "KA-04: 对称倒 U 形 → shape_metric = 4（early_diff=+2、late_diff=-2）",
+    "KA-05: 对称倒 U 形 → early_slope_a = +2、late_slope_a = -2",
+    "KA-06: 无噪声曲线 → sigma2 = 0、shape_se = 0、z = null",
+    "KA-07: 噪声用例 → shape_metric = 3",
+    "KA-08: 噪声用例 → sigma2 = 1/12（total SSE = 1/3、df = 4）",
+    "KA-09: 噪声用例 → shape_se = sqrt(1/6)",
+    "KA-10: 噪声用例 → z = 3*sqrt(6) ≈ 7.3484692283",
+    "KA-11: 交换两臂 → shape_metric = -4（符号翻转、量级不变）",
+    "KA-12: 顶点 t=3 的抛物线 → turning_point_a = 3 且 turning_point_in_range = true",
+    "KA-13: 顶点 t=9 的抛物线 → turning_point_a = 9 但不在 0..6 内（false）",
+    "KA-14: (t-3)^2 的二次系数 → b0 = 9、b1 = -6、b2 = 1",
+    "KA-15: 时间不严格递增 → 抛错",
+    "KA-16: 点数 < 4 → 抛错",
+    "KA-17: 窗口内不足 2 点 → 抛错",
+    "KA-18: n_points = 7 且 curve_family = quadratic",
+    "KA-19: groupedShape means[10,4,10]/se[1,1,1] → metric = -6、se = sqrt(1.5)、z = -6/sqrt(1.5)",
+    "KA-20: groupedShape 3 层 → turning_stratum = 中间层 normal",
+    "KA-21: groupedShape 4 层内部均值 → mid = 5、se_mid = 0.5、metric = -5、se = sqrt(0.75)",
+    "KA-22: groupedShape 5 层内部均值 → mid = 11/3、metric = -19/3、se = sqrt(1/9 + 1/2)",
+    "KA-23: groupedShape 单调递增 means[10,15,16] → shape_metric = +2 > 0",
+    "KA-24: groupedShape 层数 < 3 → 抛错",
+    "KA-25: groupedShape order 重复 → 抛错"
+  ],
+  "metamorphic_cases": [
+    "MG-01: 平移不变：两臂所有值同加 100，shape_metric / shape_se 不变",
+    "MG-02: 缩放等变：两臂所有值 ×3 → metric ×3、se ×3、z 不变",
+    "MG-03: 换臂反号：shape_metric 与 z 反号、shape_se 不变",
+    "MG-04: 时间原点平移 +10（窗口同步 +10）→ metric / se 不变、顶点同步 +10",
+    "MG-05: 叠加公共线性趋势 5t → metric / se / z 完全不变（残差空间不变）",
+    "MG-06: groupedShape 平移不变：所有层均值 +100 → metric / se 不变",
+    "MG-07: groupedShape 缩放等变：均值与 SE 同 ×3 → metric ×3、se ×3、z 不变",
+    "MG-08: groupedShape 层序反转（order 取负 + 数组倒序）→ metric / se / turning_stratum 不变",
+    "MG-09: groupedShape 输入乱序 → 与升序输入结果一致（内部按 order 排序）",
+    "MG-10: curve_family 非 quadratic → 抛错",
+    "MG-11: 非有限数值 → 抛错"
+  ],
+  "cross_tool_summary": "独立算术实现（原始幂和闭式 OLS、Cramer 法则二次拟合、分组定义式重写）在 2 组合成分段曲线 + 3 组分层的 15 项上逐项比对 TOOL-0005 返回值 15/15 PASS；独立实现不调用被测函数内部、不读取其斜率/SSE/顶点中间量。"
+}

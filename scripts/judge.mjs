@@ -36,6 +36,15 @@ import { qnorm } from './power/mde.mjs';
 import { normalizedEntropy, powerForCandidate, isOpenCrack, countUnattackedHighValue } from './power/metrics.mjs';
 import { validateDivergenceAgainstDrafts } from './rules/draft-divergence.mjs';
 import { replaySpaceState, checkHighValueConservation } from './rules/space-topology.mjs';
+import { checkClerkWorkspace, MANUSCRIPT_FILE } from './clerk/pack-workspace.mjs';
+import { resolveAnchor, manuscriptHash } from './clerk/manuscript.mjs';
+import {
+  EPISTEMIC_TIERS, classifyEvidenceTier, assertTierStatus, deriveLineages, compositeEvidence,
+  detectSameLineageInflation, capTier,
+} from './rules/confidence-spectrum.mjs';
+import { classifyShapeContrast, assertShapeRule } from './decision/shape.mjs';
+import { auditSurpriseRounds } from './discovery/surprise.mjs';
+import { SURPRISE_TRIGGERS } from './discovery/triggers.mjs';
 
 const args = process.argv.slice(2);
 const taskFilter = valueOf('--task');
@@ -122,6 +131,8 @@ const schemas = {
   prefreezeReview: readJsonSafe(path.join(ROOT, 'schemas', 'prefreeze_review.schema.json')),
   campaignGovernance: readJsonSafe(path.join(ROOT, 'schemas', 'campaign_governance.schema.json')),
   hypothesisSpec: readJsonSafe(path.join(ROOT, 'schemas', 'hypothesis_spec.schema.json')),
+  clerkManifest: readJsonSafe(path.join(ROOT, 'schemas', 'clerk_manifest.schema.json')),
+  discoveryReport: readJsonSafe(path.join(ROOT, 'schemas', 'discovery_report.schema.json')),
 };
 const SCHEMA_FILES = {
   evidence: 'evidence_passport.schema.json',
@@ -146,6 +157,8 @@ const SCHEMA_FILES = {
   prefreezeReview: 'prefreeze_review.schema.json',
   campaignGovernance: 'campaign_governance.schema.json',
   hypothesisSpec: 'hypothesis_spec.schema.json',
+  clerkManifest: 'clerk_manifest.schema.json',
+  discoveryReport: 'discovery_report.schema.json',
 };
 for (const [name, schema] of Object.entries(schemas)) {
   const file = SCHEMA_FILES[name];
@@ -439,6 +452,23 @@ try {
 if (policyEntry && policyEntry.policy && policyEntry.policy.legacy === true) {
   warnings.push(`policy: ${policyEntry.policy.policy_id} is a legacy audit policy; independence is degraded and settlement is not authorized by this report`);
 }
+
+/* ---------- v8 policy dispatch（必须在 policyEntry 解析之后定义） ---------- */
+const isV8 = Boolean(policyEntry && policyEntry.policy && policyEntry.policy.policy_id === 'philosopher-v8');
+const isV7Policy = Boolean(policyEntry && policyEntry.policy && policyEntry.policy.policy_id === 'full-v70');
+const v8Params = (isV8 && policyEntry.policy.params) || {};
+const v8DiscoveryParams = v8Params.discovery || {};
+const v8ClerkParams = v8Params.clerk || {};
+const v8DiscoveryMode = isV8 ? String((board && board.discovery_mode) || 'locked_decision') : null;
+const v8Open = isV8 && v8DiscoveryMode === 'exploratory_open';
+const v8Locked = isV8 && v8DiscoveryMode === 'locked_decision';
+const explorationOpenedEvents = historyEvents.filter((ev) => ev && ev.type === 'exploration-opened');
+const campaignOpenedEvent = board && board.campaign_id
+  ? explorationOpenedEvents.filter((ev) => ev.payload_path === 'notebook/clerk/PREFREEZE-RECEIPT.md').slice(-1)[0] || null
+  : null;
+const discoveryReportPath = board && board.campaign_id ? path.join(WS, 'writing', `${board.campaign_id}-discovery.json`) : null;
+const discoveryReport = discoveryReportPath && fs.existsSync(discoveryReportPath) ? readJsonSafe(discoveryReportPath) : null;
+const discoveryReportWhere = discoveryReportPath ? rel(discoveryReportPath, WS) : 'writing/<campaign>-discovery.json';
 function requireAcceptedVersion(kind, doc, where) {
   if (!policyEntry || !policyEntry.policy || policyEntry.source === 'unresolved') return;
   const accepted = policyEntry.policy.accepted_versions && policyEntry.policy.accepted_versions[kind];
@@ -2230,7 +2260,9 @@ for (const file of walk(path.join(WS, 'writing', 'review'), (p) => p.endsWith('.
   if (!doc) { errors.push(`${where}: invalid JSON`); continue; }
   if (schemas.review) validate(schemas.review, doc, where, errors);
   if (doc.reader_is_author === true) errors.push(`${where}: reader must not be the author`);
-  const readerGate = Boolean(board && board.campaign_policy === 'full-v70');
+  // v8：Reader 盲读门只在 locked_decision 结算时生效（exploratory_open 不结算）。
+  const readerGate = Boolean(board && (board.campaign_policy === 'full-v70'
+    || (board.campaign_policy === 'philosopher-v8' && board.discovery_mode === 'locked_decision')));
   if (readerGate && doc.recreated !== true) errors.push(`${where}: reader reconstruction failed — recreated must be true before settlement`);
   if (readerGate && doc.status !== undefined && doc.status !== 'pass') errors.push(`${where}: reader review status=${doc.status} — a failed/pending review cannot gate a settlement`);
   if (readerGate && doc.verdict !== undefined && !['recreated', 'pass'].includes(String(doc.verdict))) {
@@ -2263,7 +2295,14 @@ for (const file of walk(path.join(WS, 'inferences'), (p) => p.endsWith('.json'))
   if (infVersion >= 2) {
     const freezeEv = historyEvents.find((ev) => ev && ev.type === 'campaign-freeze'
       && ev.payload_path === `judge/freeze-tickets/${doc.campaign_id}.json`);
-    if (!freezeEv || doc.freeze_seq !== freezeEv.seq) {
+    if (v8Open) {
+      // v8 exploratory_open：没有冻结票据，freeze_seq 必须指向链上 exploration-opened 事件。
+      if (!campaignOpenedEvent) {
+        errors.push(`${where}: exploration_opened_missing — an exploratory_open campaign must first run historian.mjs open-exploration (v8)`);
+      } else if (doc.freeze_seq !== campaignOpenedEvent.seq) {
+        errors.push(`${where}: freeze_seq must equal the on-chain exploration-opened seq for exploratory_open (expected ${campaignOpenedEvent.seq}, got ${doc.freeze_seq})`);
+      }
+    } else if (!freezeEv || doc.freeze_seq !== freezeEv.seq) {
       errors.push(`${where}: freeze_seq must equal the on-chain campaign-freeze seq`);
     }
     const mask = readJsonSafe(path.join(WS, 'judge', `power-mask-${doc.campaign_id}.json`));
@@ -2291,9 +2330,34 @@ for (const file of walk(path.join(WS, 'inferences'), (p) => p.endsWith('.json'))
         errors.push(`${where}: ${e.code || 'residual_error'} at ${r.contrast_id || '?'}`);
       }
     }
-    if (Array.isArray(doc.contrasts) && Array.isArray(doc.residuals)
-      && doc.derivation_hash !== sha256(canonical({ contrasts: doc.contrasts, residuals: doc.residuals }))) {
-      errors.push(`${where}: derivation_hash mismatch (v2 residual tensor changed?)`);
+    if (infVersion === 2) {
+      if (Array.isArray(doc.contrasts) && Array.isArray(doc.residuals)
+        && doc.derivation_hash !== sha256(canonical({ contrasts: doc.contrasts, residuals: doc.residuals }))) {
+        errors.push(`${where}: derivation_hash mismatch (v2 residual tensor changed?)`);
+      }
+    } else if (infVersion >= 3) {
+      // R3：v3 把锁后探索层与三角张量一并纳入派生哈希。
+      const body = {
+        contrasts: doc.contrasts,
+        exploratory_contrasts: doc.exploratory_contrasts === undefined ? [] : doc.exploratory_contrasts,
+        residuals: doc.residuals,
+        triangulation: doc.triangulation === undefined ? {} : doc.triangulation,
+      };
+      if (doc.derivation_hash !== sha256(canonical(body))) {
+        errors.push(`${where}: derivation_hash mismatch (v3 exploratory/triangulation tensor changed?)`);
+      }
+      // 锁后探索层：L2 拼图，不要求 power-mask 对齐，但必须有真实来源与层级。
+      for (const ec of Array.isArray(doc.exploratory_contrasts) ? doc.exploratory_contrasts : []) {
+        const ecWhere = `${where}: exploratory_contrast ${ec && ec.contrast_id ? ec.contrast_id : '?'}`;
+        if (!ec || typeof ec !== 'object') { errors.push(`${ecWhere}: invalid entry`); continue; }
+        if (ec.tier !== 'L2') errors.push(`${ecWhere}: l2_claim_in_confirmed_section — exploratory contrasts must be tier L2 (got ${ec.tier})`);
+        if (!['post_freeze_exploratory', 'directional_signal'].includes(String(ec.status))) {
+          errors.push(`${ecWhere}: tier_mismatch — exploratory contrast status must be post_freeze_exploratory`);
+        }
+        if (!ec.source_id || !fs.existsSync(path.join(WS, 'sources', `${ec.source_id}.json`))) {
+          errors.push(`${ecWhere}: source_missing — ${ec.source_id || '(none)'} has no sources/${ec.source_id || '?'}.json`);
+        }
+      }
     }
   }
 }
@@ -2404,8 +2468,9 @@ if (board && manifest.independence && manifest.independence.enforce_heterogeneou
       else if (debt.status !== 'open') errors.push(`team/board.json: degraded_single_model_ref ${ref} is ${debt.status}, not an open debt — model homogeneity must stay visible`);
     }
   } else {
-    const builders = campaignTasks.filter((t) => ['Abducer', 'Experimenter'].includes(t.doc.owner_role));
-    const critics = campaignTasks.filter((t) => ['Skeptic', 'Reader'].includes(t.doc.owner_role));
+    // v8：哲人院建造者 / 牛虻与读者批评者；Clerk 是格式代理，不参与异构比较。
+    const builders = campaignTasks.filter((t) => ['Abducer', 'Experimenter', 'Philosopher', 'Explorer', 'BridgeWeaver'].includes(t.doc.owner_role));
+    const critics = campaignTasks.filter((t) => ['Skeptic', 'Reader', 'Gadfly'].includes(t.doc.owner_role));
     for (const c of critics) {
       const where = rel(c.file, WS);
       const route = c.doc.model_route;
@@ -2549,11 +2614,20 @@ for (const file of walk(path.join(WS, 'writing'), (p) => /-settlement\.json$/.te
 for (const { doc: c, where } of commitmentDocs) {
   if (c.schema_version !== 2) continue;
   const camp = c.campaign_id;
+  if (v8Open) {
+    // v8 exploratory_open：不签票，但必须有链上 opening 事件把锁前回执钉死。
+    if (!campaignOpenedEvent) {
+      errors.push(`${where}: exploration_opened_missing — exploratory_open has no on-chain exploration-opened event; run node scripts/historian.mjs open-exploration ${camp}`);
+    } else if (campaignOpenedEvent.payload_path !== 'notebook/clerk/PREFREEZE-RECEIPT.md') {
+      errors.push(`${where}: exploration_opened_anchor_invalid — the opening event must anchor notebook/clerk/PREFREEZE-RECEIPT.md (not a mutable manifest)`);
+    }
+    continue;
+  }
   const ticketPath = path.join(WS, 'judge', 'freeze-tickets', `${camp}.json`);
   const ticketWhere = rel(ticketPath, WS);
   const ticket = readJsonSafe(ticketPath);
   if (!ticket) {
-    errors.push(`${ticketWhere}: missing freeze ticket — run node scripts/historian.mjs freeze-campaign ${camp} before extracting any outcome (v6.3)`);
+    errors.push(`${ticketWhere}: missing freeze ticket — run node scripts/historian.mjs freeze-campaign ${camp} before extracting any outcome (v6.3)${v8Locked ? ' [locked_mode_requires_freeze]' : ''}`);
     continue;
   }
   counts.tickets++;
@@ -2593,6 +2667,26 @@ for (const { doc: c, where } of commitmentDocs) {
       errors.push(`${ticketWhere}: mutated_after_campaign_freeze: ${b.path} bytes changed since FT-${camp} (v6.3)`);
     }
   }
+  if (isV8) {
+    // v8：锁前回执与 Philosopher ack 入票；clerk_manifest.json 不入票（锁后要追加 CL/IN/K）。
+    if (ticket.freeze_policy !== 'v8.0') errors.push(`${ticketWhere}: freeze_policy must be v8.0 for philosopher-v8 (got ${ticket.freeze_policy})`);
+    if (ticket.discovery_mode !== 'locked_decision') errors.push(`${ticketWhere}: discovery_mode must be locked_decision on a v8 freeze ticket`);
+    if (!ticket.receipt || !ticket.ack) {
+      errors.push(`${ticketWhere}: receipt_ack_missing — a v8 locked_decision ticket must bind PREFREEZE-RECEIPT.md and PREFREEZE-RECEIPT.ack`);
+    } else {
+      for (const binding of [ticket.receipt, ticket.ack]) {
+        if (!binding || typeof binding.path !== 'string' || !isSha256(binding.sha256)) {
+          errors.push(`${ticketWhere}: receipt_ack_mismatch — malformed binding`);
+          continue;
+        }
+        const abs = path.join(WS, binding.path);
+        if (!fs.existsSync(abs)) errors.push(`${binding.path}: receipt_ack_missing — the signed pre-freeze document is missing`);
+        else if (sha256(readText(abs)) !== binding.sha256) {
+          errors.push(`${binding.path}: mutated_after_campaign_freeze — the signed pre-freeze document changed after FT-${camp}`);
+        }
+      }
+    }
+  }
   if (policyEntry && policyEntry.policy && policyEntry.policy.independence_required === true) {
     if (!Array.isArray(ticket.allowed_tools) || ticket.allowed_tools.length === 0) {
       errors.push(`${ticketWhere}: tool_epoch_outside_freeze_allowed_set — full campaign ticket must bind frozen allowed_tools[]`);
@@ -2610,7 +2704,7 @@ for (const { doc: c, where } of commitmentDocs) {
   }
   // v7：票据绑定的 policy_sha256 必须是引擎策略的字节哈希；power_mask 必须存在且 hash 一致。
   if (ticket.policy_sha256) {
-    const policyId = ticket.freeze_policy === 'v7.0' ? (board && board.campaign_policy) : null;
+    const policyId = ['v7.0', 'v8.0'].includes(String(ticket.freeze_policy)) ? (board && board.campaign_policy) : null;
     const policyFile = policyId ? path.join(ROOT, 'policies', `${policyId}.json`) : null;
     if (!policyFile || !fs.existsSync(policyFile)) errors.push(`${ticketWhere}: policy_sha256 bound but policy ${policyId || '?'} is missing`);
     else {
@@ -2888,7 +2982,7 @@ for (const { doc: jp, where: jw } of jumpDocs) {
     // historian 的 jump-digr 闸门完成权威复算，票据再绑定 JP 字节。
     if (!campaignFrozen && Math.abs(Number(cand.eigr) - eigr) > 1e-9) errors.push(`${jw}: eigr_mismatch for ${cand.question_id} declared ${cand.eigr}, recomputed ${eigr}`);
     const pruned = fRecon !== 1 ? 'pruned_zero_recon'
-      : power.power < 0.10 ? 'pruned_underpowered_wall'
+      : power.power < 0.10 ? (isV8 ? 'parked_weak_signal' : 'pruned_underpowered_wall')
         : hSplit === 0 ? 'pruned_consensus_no_information' : null;
     if (pruned && String(cand.disposition) !== pruned) errors.push(`${jw}: candidate ${cand.question_id} should be ${pruned}, declared ${cand.disposition}`);
     if (!pruned && cand.question_id === jp.selected_question_id && cand.disposition !== 'selected_primary') {
@@ -3050,6 +3144,7 @@ for (const { doc: dm, where: mw } of dmDocs) {
 /* 闸门 4 · 锁前契约盲审 + 票据 PF/recon 绑定（V64-06） */
 for (const { doc: c, where: cw } of commitmentDocs) {
   if (!isV64(c.campaign_id)) continue;
+  if (v8Open) continue; // v8 exploratory_open 不冻结：由 clerk-provenance 与 exploration-opened 事件守门
   const camp = c.campaign_id;
   const ticketPath = path.join(WS, 'judge', 'freeze-tickets', `${camp}.json`);
   const ticket = readJsonSafe(ticketPath);
@@ -3195,6 +3290,331 @@ for (const { doc: k, where: kw, file: kf } of killDocs) {
       }
     }
   }
+}
+
+
+/* ================================================================== *
+ * v8 机器哲人闸门（只在 philosopher-v8 下生效）
+ * ================================================================== */
+const v8ErrorsStart = errors.length;
+if (isV8) {
+  const campaignId = board && board.campaign_id;
+  const wherePrefix = 'team/board.json';
+  const v8Settlements = settleDocs.filter((s) => s.doc && s.doc.campaign_id === campaignId);
+
+  /* ---------- 0. discovery_mode 与 Sponsor 批准 ---------- */
+  if (!['exploratory_open', 'locked_decision'].includes(String(v8DiscoveryMode))) {
+    errors.push(`${wherePrefix}: discovery_mode must be exploratory_open|locked_decision under philosopher-v8 (got ${v8DiscoveryMode})`);
+  }
+  if (typeof board.sponsor_approval_ref !== 'string' || board.sponsor_approval_ref.length < 4) {
+    errors.push(`${wherePrefix}: sponsor_approval_ref is required under philosopher-v8 — the enabled policy needs a real, readable Sponsor approval record (C-10)`);
+  } else if (!fs.existsSync(path.join(WS, board.sponsor_approval_ref))) {
+    errors.push(`${wherePrefix}: sponsor_approval_ref ${board.sponsor_approval_ref} has no readable file`);
+  }
+  if (v8Open && v8Settlements.length > 0) {
+    errors.push(`${wherePrefix}: exploratory_mode_cannot_settle — exploratory_open campaigns may never file a settlement (${v8Settlements.length} found)`);
+  }
+  for (const forbidden of ['BRIEF.json', 'access-log.json', 'lineages.json', 'surprise.json', 'tension-pool.json']) {
+    for (const candidate of [path.join(WS, forbidden), path.join(WS, 'writing', forbidden), path.join(WS, 'notebook', forbidden)]) {
+      if (fs.existsSync(candidate)) {
+        errors.push(`${rel(candidate, WS)}: new_json_expansion_forbidden — v8 only adds clerk_manifest.json and writing/<campaign>-discovery.json`);
+      }
+    }
+  }
+
+  /* ---------- 1. Clerk 分权闸门（INV-V8-04） ---------- */
+  const clerkManifest = readJsonSafe(path.join(WS, 'clerk_manifest.json'));
+  const hasFinalStamp = Boolean(clerkManifest && clerkManifest.final_receipt_sha256 !== null && clerkManifest.final_receipt_sha256 !== undefined);
+  const requireFinalReceipt = Boolean(v8Locked && (v8Settlements.length > 0 || hasFinalStamp));
+  const clerkResult = checkClerkWorkspace(WS, { requireFinal: requireFinalReceipt });
+  for (const warning of clerkResult.warnings) warnings.push(warning);
+  for (const clerkError of clerkResult.errors) errors.push(clerkError);
+  if (clerkResult.manifest && schemas.clerkManifest) {
+    validate(schemas.clerkManifest, clerkResult.manifest, 'clerk_manifest.json', errors);
+  }
+  if (v8Locked && v8Settlements.length > 0) {
+    if (!clerkManifest || !clerkManifest.final_receipt_sha256) {
+      errors.push('clerk_manifest.json: final_receipt_ack_missing — locked_decision settlement needs FINAL-RECEIPT.md/.ack bound in clerk_manifest.final_*');
+    }
+  }
+
+  /* ---------- 2. 四阶置信度光谱（INV-V8-01/02） ---------- */
+  const powerMaskV8 = readJsonSafe(path.join(WS, 'judge', `power-mask-${campaignId}.json`));
+  const commitmentV8 = commitByCampaign.get(campaignId) ? commitByCampaign.get(campaignId).doc : null;
+  const holdoutV8 = commitmentV8 && commitmentV8.holdout_declaration ? commitmentV8.holdout_declaration : null;
+  const campaignHypsV8 = [...hypothesisIndex.entries()].filter(([, h]) => h.doc && h.doc.campaign_id === campaignId);
+  const hypothesisGeneratedAt = (() => {
+    const stamps = campaignHypsV8.map(([, h]) => (h.doc.generated_at ? Date.parse(h.doc.generated_at) : NaN)).filter(Number.isFinite);
+    if (stamps.length) return Math.min(...stamps);
+    const commitmentAt = commitmentV8 && commitmentV8.created_at ? Date.parse(commitmentV8.created_at) : NaN;
+    return Number.isFinite(commitmentAt) ? commitmentAt : null;
+  })();
+  const tierGuard = (where, fn) => {
+    try { fn(); } catch (error) { errors.push(`${where}: ${error.code || 'tier_mismatch'}: ${error.message}`); }
+  };
+  for (const [claimId, doc] of evidenceIndex.entries()) {
+    if (!doc || Number(doc.schema_version) < 4) continue;
+    const where = `evidence/${claimId}.json`;
+    const tier = String(doc.epistemic_tier || '');
+    if (!EPISTEMIC_TIERS.includes(tier)) {
+      errors.push(`${where}: tier_mismatch — epistemic_tier must be L3/L2/L1/L0 (got ${doc.epistemic_tier || 'absent'})`);
+      continue;
+    }
+    tierGuard(where, () => assertTierStatus(tier, doc.status, { composite_refs: doc.composite_refs, params: v8Params.confidence }));
+    if (Array.isArray(doc.composite_refs) && doc.composite_refs.length > 0 && tier === 'L3') {
+      errors.push(`${where}: composite_requires_two_lineages — composite evidence may never be capped up to L3 (max_composite_tier=L2)`);
+    }
+    if (tier === 'L3') {
+      const anchor = resolveAnchor(WS, doc.source_note_anchor);
+      if (!anchor.ok) {
+        errors.push(`${where}: source_note_anchor_missing — L3 evidence needs a notebook/ source-note anchor (${anchor.reason || 'missing'})`);
+      }
+      const basis = doc.tier_basis || {};
+      const regimeId = basis.regime_id;
+      const maskRegime = powerMaskV8 && Array.isArray(powerMaskV8.regimes)
+        ? powerMaskV8.regimes.find((r) => r && r.regime_id === regimeId) : null;
+      if (!regimeId || !maskRegime) {
+        errors.push(`${where}: tier_mismatch — L3 tier_basis.regime_id ${regimeId || '(missing)'} has no power-mask record`);
+      } else {
+        const recomputedPower = typeof maskRegime.power_at_target === 'number' ? maskRegime.power_at_target : maskRegime.w_r;
+        if (typeof basis.power_at_target === 'number' && typeof recomputedPower === 'number'
+          && Math.abs(basis.power_at_target - recomputedPower) > 1e-9) {
+          errors.push(`${where}: tier_mismatch — tier_basis.power_at_target ${basis.power_at_target} != recomputed ${recomputedPower}`);
+        }
+        const powered = typeof recomputedPower === 'number' && recomputedPower >= 0.80;
+        const holdoutOk = basis.pre_registered === true && basis.holdout === true
+          && holdoutV8 && typeof holdoutV8.dataset_id === 'string'
+          && String(basis.holdout_ref || '') === String(holdoutV8.dataset_id);
+        if (!powered && !holdoutOk) {
+          errors.push(`${where}: tier_mismatch — L3 requires power_at_target >= 0.80 or a pre-registered holdout declared in the commitment`);
+        }
+        if (basis.holdout_ref && holdoutV8 && basis.holdout_ref !== holdoutV8.dataset_id) {
+          errors.push(`${where}: holdout_mismatch — tier_basis.holdout_ref ${basis.holdout_ref} != commitment holdout ${holdoutV8.dataset_id}`);
+        }
+      }
+      // 时间序防污染：holdout 数据集的结局抓取若早于 H 生成时间，就不是留出测试。
+      if (holdoutV8 && holdoutV8.dataset_id && Number.isFinite(hypothesisGeneratedAt)) {
+        for (const { doc: source } of sourceDocs) {
+          if (!source || String(source.nct_id || '') !== String(holdoutV8.dataset_id)) continue;
+          const fetchedAt = Date.parse(source.fetched_at);
+          if (Number.isFinite(fetchedAt) && fetchedAt < hypothesisGeneratedAt) {
+            errors.push(`${where}: holdout_contaminated — sources for holdout ${holdoutV8.dataset_id} were fetched before the hypothesis was generated`);
+          }
+        }
+      }
+    }
+    if (doc.prior !== undefined) tierGuard(where, () => assertTierStatus(tier, doc.status, { params: v8Params.confidence }));
+  }
+
+  /* ---------- 3. inference v3：派生血统 + 合成证据（INV-V8-03） ---------- */
+  const sourceByIdV8 = new Map(sourceDocs.filter((s) => s.doc && s.doc.source_id).map((s) => [s.doc.source_id, s.doc]));
+  const datasetKeyFor = (contrast) => {
+    if (contrast && typeof contrast.dataset_id === 'string' && contrast.dataset_id) return contrast.dataset_id;
+    const source = contrast && sourceByIdV8.get(contrast.source_id);
+    if (source && typeof source.nct_id === 'string' && source.nct_id) return source.nct_id;
+    return null;
+  };
+  for (const { doc: inf, where: iw } of inferenceDocs) {
+    if (!inf || Number(inf.schema_version) < 3) continue;
+    if (inf.campaign_id && inf.campaign_id !== campaignId) continue;
+    const triangulation = inf.triangulation || {};
+    const contrasts = Array.isArray(inf.contrasts) ? inf.contrasts : [];
+    const residuals = Array.isArray(inf.residuals) ? inf.residuals : [];
+    const contrastById = new Map(contrasts.map((c) => [c.contrast_id, c]));
+    const lineageItems = [];
+    for (const contrast of contrasts) {
+      const key = datasetKeyFor(contrast);
+      if (key) lineageItems.push({ dataset_id: key, source_id: contrast.source_id });
+    }
+    const expectedLineages = deriveLineages(lineageItems);
+    const declaredLineages = Array.isArray(triangulation.lineages) ? triangulation.lineages : [];
+    const sameSet = (a, b) => {
+      const A = [...new Set((a || []).map(String))].sort();
+      const B = [...new Set((b || []).map(String))].sort();
+      return JSON.stringify(A) === JSON.stringify(B);
+    };
+    for (const lineage of expectedLineages) {
+      const hits = declaredLineages.filter((d) => sameSet(d.dataset_ids, lineage.dataset_ids));
+      if (hits.length === 0) {
+        errors.push(`${iw}: triangulation_lineage_mismatch — derived lineage ${lineage.dataset_ids.join(',')} is missing from triangulation.lineages`);
+      } else if (hits.length > 1) {
+        errors.push(`${iw}: same_lineage_inflation — lineage ${lineage.dataset_ids.join(',')} is declared ${hits.length} times (slices of one dataset are not independent lineages)`);
+      }
+    }
+    for (const lineage of declaredLineages) {
+      if (!expectedLineages.some((expected) => sameSet(expected.dataset_ids, lineage.dataset_ids))) {
+        errors.push(`${iw}: triangulation_lineage_mismatch — declared lineage ${lineage.lineage_id || '?'} cannot be derived from the contrasts`);
+      }
+    }
+    for (const problem of detectSameLineageInflation(declaredLineages)) errors.push(`${iw}: ${problem}`);
+    // 合成证据：同一 lineage 只取 max(logBF)
+    const compositeInputs = residuals
+      .map((residual) => {
+        const contrast = contrastById.get(residual.contrast_id);
+        const key = contrast ? datasetKeyFor(contrast) : null;
+        if (!key || typeof residual.log_bf !== 'number') return null;
+        return {
+          hypothesis_id: residual.hypothesis_id,
+          dataset_id: key,
+          contrast_id: residual.contrast_id,
+          logBF: residual.log_bf,
+        };
+      })
+      .filter(Boolean);
+    const computedComposite = compositeEvidence(compositeInputs, policyEntry.policy.params || {});
+    const declaredComposite = Array.isArray(triangulation.composite_evidence) ? triangulation.composite_evidence : [];
+    for (const entry of declaredComposite) {
+      if (!entry || typeof entry.hypothesis_id !== 'string') { errors.push(`${iw}: composite evidence entry without hypothesis_id`); continue; }
+      const computed = computedComposite.find((c) => c.hypothesis_id === entry.hypothesis_id);
+      if (!computed) { errors.push(`${iw}: composite_requires_two_lineages — ${entry.hypothesis_id} has no residual tensor evidence`); continue; }
+      if (String(entry.max_tier) === 'L3') {
+        errors.push(`${iw}: composite_requires_two_lineages — composite evidence for ${entry.hypothesis_id} may never claim L3 (max_composite_tier=L2)`);
+      }
+      if (typeof entry.score === 'number' && Math.abs(entry.score - computed.score) > 1e-6) {
+        errors.push(`${iw}: composite_score_mismatch — ${entry.hypothesis_id} declared ${entry.score}, recomputed ${computed.score}`);
+      }
+      if (Number.isInteger(entry.independent_lineages) && entry.independent_lineages !== computed.independent_lineages) {
+        errors.push(`${iw}: composite_requires_two_lineages — ${entry.hypothesis_id} declared ${entry.independent_lineages} lineage(s), recomputed ${computed.independent_lineages}`);
+      }
+      if (entry.max_tier && entry.max_tier !== computed.max_tier) {
+        errors.push(`${iw}: tier_mismatch — ${entry.hypothesis_id} max_tier ${entry.max_tier} != recomputed ${computed.max_tier}`);
+      }
+    }
+    const surpriseCandidates = triangulation.surprise_candidates;
+    if (surpriseCandidates !== undefined && !Array.isArray(surpriseCandidates)) {
+      errors.push(`${iw}: triangulation.surprise_candidates must be an array`);
+    }
+  }
+
+  /* ---------- 4. 三层发现报告 + 惊奇回旋（§5.1/§5.3） ---------- */
+  if (v8Locked && v8Settlements.length > 0 && !discoveryReport) {
+    errors.push(`${discoveryReportWhere}: discovery_report_missing — locked_decision may not settle without its three-layer discovery report`);
+  }
+  if (discoveryReport) {
+    if (discoveryReport.campaign_id !== campaignId) errors.push(`${discoveryReportWhere}: campaign_id ${discoveryReport.campaign_id} != ${campaignId}`);
+    if (discoveryReport.discovery_mode !== v8DiscoveryMode) {
+      errors.push(`${discoveryReportWhere}: discovery_mode ${discoveryReport.discovery_mode} != board ${v8DiscoveryMode}`);
+    }
+    const confirmed = Array.isArray(discoveryReport.confirmed) ? discoveryReport.confirmed : [];
+    const triangulated = Array.isArray(discoveryReport.triangulated) ? discoveryReport.triangulated : [];
+    const frontier = Array.isArray(discoveryReport.frontier) ? discoveryReport.frontier : [];
+    if (v8Open && confirmed.length > 0) {
+      errors.push(`${discoveryReportWhere}: l2_claim_in_confirmed_section — exploratory_open must keep confirmed=[] (nothing is verified without a freeze)`);
+    }
+    for (const claim of confirmed) {
+      if (!claim || claim.tier !== 'L3') {
+        errors.push(`${discoveryReportWhere}: l2_claim_in_confirmed_section — confirmed claims must be tier L3 (got ${claim && claim.tier})`);
+        continue;
+      }
+      for (const ref of Array.isArray(claim.evidence_refs) ? claim.evidence_refs : []) {
+        const passport = evidenceIndex.get(ref);
+        if (!passport) { errors.push(`${discoveryReportWhere}: confirmed claim ${claim.claim_id} references unknown evidence ${ref}`); continue; }
+        if (passport.epistemic_tier !== 'L3' || passport.status !== 'verified') {
+          errors.push(`${discoveryReportWhere}: l2_claim_in_confirmed_section — ${claim.claim_id} cites ${ref} (${passport.epistemic_tier}/${passport.status}) which is not L3 verified`);
+        }
+      }
+    }
+    for (const claim of triangulated) {
+      if (!claim) continue;
+      if (claim.tier !== 'L2') errors.push(`${discoveryReportWhere}: tier_mismatch — triangulated claims must be L2 (got ${claim.tier})`);
+      const lineages = Number(claim.independent_lineages);
+      if (!(lineages >= 2)) errors.push(`${discoveryReportWhere}: composite_requires_two_lineages — ${claim.claim_id} claims triangulation with ${claim.independent_lineages} lineage(s)`);
+      for (const ref of Array.isArray(claim.evidence_refs) ? claim.evidence_refs : []) {
+        if (!evidenceIndex.has(ref)) errors.push(`${discoveryReportWhere}: triangulated claim ${claim.claim_id} references unknown evidence ${ref}`);
+      }
+    }
+    for (const claim of frontier) {
+      if (!claim) continue;
+      if (!['L0', 'L1'].includes(String(claim.tier))) {
+        errors.push(`${discoveryReportWhere}: tier_mismatch — frontier claims are L0/L1 conjectures (got ${claim.tier}); L2 belongs to triangulated and L3 to confirmed`);
+      }
+    }
+    const surpriseErrors = auditSurpriseRounds(discoveryReport.surprise_rounds, v8Params);
+    for (const surpriseError of surpriseErrors) errors.push(`${discoveryReportWhere}: ${surpriseError}`);
+    const rounds = Array.isArray(discoveryReport.surprise_rounds) ? discoveryReport.surprise_rounds : [];
+    const lastRound = rounds[rounds.length - 1];
+    if (rounds.length >= (v8DiscoveryParams.max_surprise_rounds || 2) && lastRound && lastRound.decision === 'continue') {
+      errors.push(`${discoveryReportWhere}: surprise_round_exceeded — the last allowed round may not continue (max_surprise_rounds=${v8DiscoveryParams.max_surprise_rounds || 2})`);
+    }
+    if (schemas.discoveryReport) validate(schemas.discoveryReport, discoveryReport, discoveryReportWhere, errors);
+  }
+
+  /* ---------- 5. 形态证据（§4.4：软降级，不设 L2 封顶） ---------- */
+  for (const [hypothesisId, entry] of campaignHypsV8) {
+    const hyp = entry.doc;
+    const shape = hyp.prediction_shape;
+    if (!shape || shape === 'monotone') continue;
+    const hypWhere = `hypotheses/${hypothesisId}.json`;
+    const shapeSpecs = (Array.isArray(hyp.falsifier_specs) ? hyp.falsifier_specs : []).filter((spec) => spec && spec.shape_rule);
+    if (shapeSpecs.length === 0) {
+      errors.push(`${hypWhere}: non_monotone_shape_missing — prediction_shape=${shape} needs a pre-registered shape_rule (curve_family/windows/turning point/tool)`);
+      continue;
+    }
+    for (const spec of shapeSpecs) {
+      tierGuard(hypWhere, () => assertShapeRule(spec.shape_rule));
+      const tool = toolCardIndex.get(String(spec.shape_rule.tool_id));
+      if (!tool) {
+        errors.push(`${hypWhere}: non_monotone_shape_missing — shape_rule.tool_id ${spec.shape_rule.tool_id} is not a registered tool card`);
+      } else {
+        const modes = (tool.validity_domain && Array.isArray(tool.validity_domain.allowed_result_modes)) ? tool.validity_domain.allowed_result_modes : [];
+        if (!modes.includes('continuous_or_curve')) {
+          errors.push(`${hypWhere}: tool_validity_domain_mismatch — ${spec.shape_rule.tool_id} cannot certify curve-shape results (allowed: ${modes.join(',') || 'none'})`);
+        }
+      }
+      // 软降级审计：形状结果若存在，必须来自同一工具且不得虚标 L3。
+      if (spec.shape_rule.shape_result) {
+        try {
+          const verdict = classifyShapeContrast({ shape_rule: spec.shape_rule, tool_result: spec.shape_rule.shape_result });
+          if (verdict.tier === 'L3' && !(spec.shape_rule.power_at_target >= 0.80 || spec.shape_rule.pre_registered === true)) {
+            errors.push(`${hypWhere}: tier_mismatch — an untested shape may not claim L3 (soft degrade to frontier)`);
+          }
+        } catch (error) {
+          errors.push(`${hypWhere}: ${error.code || 'shape_error'}: ${error.message}`);
+        }
+      }
+    }
+  }
+
+  /* ---------- 6. 构造空间演化（§5.4：地图必须活） ---------- */
+  for (const [, spaceEntry] of spaceIndex) {
+    const space = spaceEntry.doc;
+    if (!space || space.campaign_id && space.campaign_id !== campaignId) continue;
+    if (Number(space.schema_version) < 2 || !Array.isArray(space.evolution_log)) continue;
+    const cellIds = new Set((Array.isArray(space.cells) ? space.cells : []).map((c) => String(c && c.cell_id)));
+    for (const step of space.evolution_log) {
+      if (!step || typeof step !== 'object') continue;
+      const triggers = Array.isArray(step.trigger_refs) ? step.trigger_refs : [];
+      if (triggers.length === 0) {
+        errors.push(`${spaceEntry.where}: evolution_log entry (${step.op || '?'}) needs trigger_refs pointing at IN-*/CR-* — a map may not self-rotate without evidence`);
+      }
+      for (const ref of triggers) {
+        if (!/^(IN|CR)-[0-9]{4}$/.test(String(ref))) {
+          errors.push(`${spaceEntry.where}: evolution trigger_ref ${ref} must be an IN-* inference or CR-* crack`);
+          continue;
+        }
+        const exists = String(ref).startsWith('IN-')
+          ? inferenceDocs.some((i) => i.doc && i.doc.inference_id === ref)
+          : crackDocs.some((c) => c.doc && c.doc.crack_id === ref);
+        if (!exists) errors.push(`${spaceEntry.where}: evolution trigger_ref ${ref} does not exist`);
+      }
+      if (step.op === 'cell_refine') {
+        if (!step.parent_cell_id || !Array.isArray(step.child_cell_ids) || step.child_cell_ids.length < 2) {
+          errors.push(`${spaceEntry.where}: cell_refine needs parent_cell_id and >=2 child_cell_ids (conservation of coverage)`);
+        } else {
+          for (const child of step.child_cell_ids) {
+            if (!cellIds.has(String(child))) errors.push(`${spaceEntry.where}: cell_refine child cell ${child} does not exist in the space`);
+          }
+        }
+      }
+      if (step.op === 'axis_rotate') {
+        if (!step.reason && !step.rationale) errors.push(`${spaceEntry.where}: axis_rotate needs a reason`);
+      }
+    }
+  }
+}
+if (isV8 && errors.length > v8ErrorsStart) {
+  // 便于人工核对：v8 闸门确实执行过（不改变退出码语义）。
+  warnings.push(`policy: philosopher-v8 gates ran with ${errors.length - v8ErrorsStart} finding(s)`);
 }
 
 

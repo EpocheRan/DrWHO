@@ -5,7 +5,8 @@
     "TOOL-0001",
     "TOOL-0002",
     "TOOL-0003",
-    "TOOL-0004"
+    "TOOL-0004",
+    "TOOL-0005"
   ],
   "entries": [
     {
@@ -123,6 +124,23 @@
       "calibration_dependencies": [
         "tools/calibration/TOOL-0004-calibrate.mjs"
       ]
+    },
+    {
+      "tool_id": "TOOL-0005",
+      "version": "1.0.0",
+      "card": "tools/cards/TOOL-0005.json",
+      "card_sha256": "sha256:60c926bbfd70c2ef944351389321270d9eb2a0643d51f27da8a42fd70832a184",
+      "artifact": "tools/sandbox/tool-0005.mjs",
+      "artifact_sha256": "sha256:baaa739774dd3d730e3b1ae203071987505c41244b191281f42e19e3954996a0",
+      "report": "tools/calibration/TOOL-0005-report.json",
+      "report_sha256": "sha256:6ec6712aed41482262a8d2ec30e6135404f2c468ccf3cf27636e25febc118ed8",
+      "result_modes": [
+        "continuous_or_curve"
+      ],
+      "can_verify_passport": true,
+      "registry_epoch": "EPOCH-0",
+      "binding_seq": 1,
+      "assurance": "native"
     }
   ],
   "epoch_note": "Epoch 0 is a migration-time retroactive snapshot. It is not proof of the original issuance-time card state."

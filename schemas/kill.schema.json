@@ -31,7 +31,17 @@
     "script_hash": { "type": "string" },
     "result_hash": { "type": "string" },
     "checks": { "type": "object" },
-    "model_route": { "type": "object" }
+    "model_route": { "type": "object" },
+    "tier_audit": {
+      "type": "object",
+      "properties": {
+        "passports_checked": { "type": "integer", "minimum": 0 },
+        "verification_ceiling_violations": { "type": "array", "items": { "type": "string" } },
+        "clerk_semantic_edits": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "surprise_findings": { "type": "array", "items": { "type": "object" } },
+    "clerk_provenance_ref": { "type": "string" }
   },
   "allOf": [
     {
@@ -112,6 +122,16 @@
           },
           "boundary_refs": { "type": "array", "items": { "type": "string", "pattern": "^B-[0-9]{4}$" } },
           "parked_refs": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "schema_version": { "const": 7 } }, "required": ["schema_version"] },
+      "then": {
+        "required": ["domain_id", "checks", "kill_rate", "recomputed", "tier_audit", "clerk_provenance_ref"],
+        "properties": {
+          "checks": { "required": ["artifact", "omission", "intra_source_completeness"] },
+          "clerk_provenance_ref": { "type": "string", "minLength": 6 }
         }
       }
     }

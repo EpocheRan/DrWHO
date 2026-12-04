@@ -1,0 +1,120 @@
+{
+  "schema": "drwho.tool_card.v1",
+  "card_status": "calibrated",
+  "tool_id": "TOOL-0005",
+  "measures": "形态/非单调曲线对照的本地重算：(1) 两臂多时间点曲线的「对比曲率」shape_metric = 早期斜率差 − 晚期斜率差，配解析合并方差 SE 与 z，以及两臂全窗口二次拟合的顶点（拐点）是否落在观测窗口内；(2) 有序分层（如 short/normal/long 病程）的 U 形/倒 U 形对比 shape_metric = mid − (first+last)/2 及其解析 SE。它回答的是「两条时间曲线的分离程度随时间是变大还是变小」与「有序分层是否呈非单调（非直线）形状」，不回答因果。",
+  "level": "C_inference",
+  "level_rationale": "输出量（shape_metric、z、拐点）是会被下游直接用来判断「早期分离更大/晚期收敛」「中段更差」等机制命题的推断量，而不是原始计数或单纯的数据搬运，因此按 C_inference 记档。工具本身只做算术：不做混杂调整、不判断时间点是否代表同一生理过程、不识别因果，也不给显著性 p 值。",
+  "inputs": [
+    "shapeContrast: { op:'shapeContrast', times[], valuesA[], valuesB[], early_window:[a,b], late_window:[c,d], curve_family:'quadratic' }。times/valuesA/valuesB 等长且 >= 4 点，times 严格递增，全部为有限数；early_window/late_window 各需至少 2 个观测点，a<=b、c<=d。",
+    "groupedShape: { op:'groupedShape', strata:[{ label, order, mean, se, n }, ...] }，>= 3 层；order 必须唯一且有实际序数含义；se>=0、n>=1（n 仅作元数据记录，不进入方差合成）。",
+    "curve_family 只接受 'quadratic'（可省略，默认 quadratic）；其他取值报错。",
+    "CLI: node tools/sandbox/tool-0005.mjs --selftest；node tools/sandbox/tool-0005.mjs --in <input.json> [--out <result.json>]；输入可为单对象、数组或 {items:[]}。"
+  ],
+  "outputs": [
+    "shapeContrast → { op:'shapeContrast', shape_metric, shape_se, z|null, early_slope_diff, late_slope_diff, early_slope_a, early_slope_b, late_slope_a, late_slope_b, turning_point_a|null, turning_point_b|null, turning_point_in_range, curve_family:'quadratic', n_points, sigma2, turn_a:{b0,b1,b2}, turn_b:{b0,b1,b2} }。",
+    "shape_se 的解析口径：四个窗口回归各自 OLS 斜率方差 = sigma2/Sxx，sigma2 = 四个窗口 total SSE / total (n-2)（df 加权合并）；se = sqrt(sigma2*(1/Sxx_eA+1/Sxx_eB+1/Sxx_lA+1/Sxx_lB))。窗口全为 2 点时无残差自由度，约定 sigma2=0 → se=0 → z=null。",
+    "groupedShape → { op:'groupedShape', shape_metric, shape_se, z|null, turning_stratum }。shape_se = sqrt(se_mid^2 + (se_first^2+se_last^2)/4)；>= 4 层时 se_mid = sqrt(mean(内部层 se^2))/interiorCount。",
+    "CLI --out → 2 空格缩进 JSON，schema=drwho.tool0005.result.v1，results[] 逐项含 {op, ok, value|error}。",
+    "--selftest → 24/24 PASS 时 exit 0（本卡校准实测，stdout 原样存于 tools/calibration/tool-0005-selftest.txt）。"
+  ],
+  "validity_domain": {
+    "description": "适用于已发布的「两臂 × 多时间点组均值曲线」（时间点严格递增、每臂至少 4 点、早/晚窗口内各至少 2 点）与「>= 3 个真正有序分层的均值 ± SE」。不适用于没有逐时间点 SE/协方差的个体级推断：shape_se 只在「四个窗口回归同方差、残差独立、无臂内自相关」的合成假设下成立，真实纵向数据的 SE 会被低估。也不适用于把不同试验/不同时间网格的曲线拼接比较，或把名义分类（性别、中心、任意标签）当作 order 使用。拐点只在二次族内可解释，顶点落在观测窗口外时只能判「不可判」。",
+    "universe": "合成校准用例（synthetic-only），覆盖线性/对称倒 U/已知噪声/抛物线顶点（窗口内与外）/3–5 层有序分层；校准数据不与研究数据重叠。",
+    "period": "synthetic-only (calibration); research use post-freeze only",
+    "min_coverage": 1,
+    "can_verify_passport": true,
+    "allowed_result_modes": [
+      "continuous_or_curve"
+    ]
+  },
+  "known_failure_modes": [
+    "没有逐时间点 SE 或协方差时只能算前沿（frontier）量：shape_se 假设四个窗口回归同方差、残差独立、臂内无自相关；真实纵向数据里同一受试者的重复测量会相关，SE 会被系统性低估，z 偏高。",
+    "拐点（turning point）落在观测窗口之外、或 |b2| < 1e-12 时，顶点数值不可判：工具仍返回 turning_point_a/b 的算术值，但 turning_point_in_range=false，此时不得外推「峰值时间」。",
+    "二次曲线族是强假设：真实曲线若是分段/多相（如双相吸收、平台期后反弹），单一二次拟合的顶点不等于机制转折点，b2 的符号也不等于机制方向。",
+    "回归斜率不等于因果趋势：组均值随时间的变化受基线不平衡、测量时间抖动、脱落选择（幸存者偏差）影响，工具不做任何调整。",
+    "early_window / late_window 是调用方人工选择的：窗口边界与已发布时间点错位会引入 ±1 个时间点的成员变化，斜率可能跳变；同一份数据换窗口得到的 shape_metric 不可直接与文献值比较。",
+    "窗口内不足 2 个点、或时间点重复/缺口时工具直接报错，不做静默插补或平均；调用方必须先明确合并规则（这会改变 sigma2 的 df 权重）。",
+    "groupedShape 要求 strata 的 order 是真正的序数（如病程短→长）；把名义分类当序数会伪造 U 形或倒 U 形，且工具无法检测这一点。",
+    ">= 4 层时 mid 是内部层均值的平均，不对应任何单一层；turning_stratum 只是「均值最接近 mid 的内部层」这一近似标签，不是定位出的转折层。",
+    "各臂窗口内点数不同会改变 sigma2 的合并权重（按 n-2 加权），跨研究、跨时间网格的 shape_metric 不可直接对比量级，只能在同一网格内比符号与相对大小。",
+    "z 只是 shape_metric / shape_se 的比值，不是 p 值：没有做 t 分布/自由度校正，小 df（窗口点数少）时名义 z 偏大，不能据此宣称显著性。",
+    "数值尺度敏感：二次拟合用原始幂和的正规方程，时间尺度很大（如 epoch 秒）或数值量级极端时矩阵病态，|b2|<1e-12 的判零阈值不随尺度自适应；调用前应把时间平移到合理量级。",
+    "shape_metric = 0 只表示「早/晚两个窗口的对比斜率差相同」，既不等于两条曲线重合，也不等于无效应或无交互；必须同时报告原始均值序列与窗口定义。"
+  ],
+  "calibration": {
+    "known_answer_tests": 25,
+    "metamorphic": "pass",
+    "cross_tool": "pass",
+    "known_answer_command": "node tools/calibration/TOOL-0005-calibrate.mjs",
+    "known_answer_summary": "三关全过（合成数据，无研究数据重叠）：已知答案 25/25 PASS；蜕变 11/11 PASS；独立算术比对 15/15 PASS；主实现 --selftest 24/24 PASS，exit 0。报告 summary 51/51 PASS，verdict=pass。",
+    "known_answer_cases": [
+      "KA-01: 线性两臂（斜率均 2）→ shape_metric = 0",
+      "KA-02: 线性两臂 → early_slope_diff = 0 且 late_slope_diff = 0",
+      "KA-03: 线性两臂 → early_slope_a = late_slope_a = 2",
+      "KA-04: 对称倒 U 形 → shape_metric = 4（early_diff=+2、late_diff=-2）",
+      "KA-05: 对称倒 U 形 → early_slope_a = +2、late_slope_a = -2",
+      "KA-06: 无噪声曲线 → sigma2 = 0、shape_se = 0、z = null",
+      "KA-07: 噪声用例 → shape_metric = 3",
+      "KA-08: 噪声用例 → sigma2 = 1/12（total SSE = 1/3、df = 4）",
+      "KA-09: 噪声用例 → shape_se = sqrt(1/6)",
+      "KA-10: 噪声用例 → z = 3*sqrt(6) ≈ 7.3484692283",
+      "KA-11: 交换两臂 → shape_metric = -4（符号翻转、量级不变）",
+      "KA-12: 顶点 t=3 的抛物线 → turning_point_a = 3 且 turning_point_in_range = true",
+      "KA-13: 顶点 t=9 的抛物线 → turning_point_a = 9 但不在 0..6 内（false）",
+      "KA-14: (t-3)^2 的二次系数 → b0 = 9、b1 = -6、b2 = 1",
+      "KA-15: 时间不严格递增 → 抛错",
+      "KA-16: 点数 < 4 → 抛错",
+      "KA-17: 窗口内不足 2 点 → 抛错",
+      "KA-18: n_points = 7 且 curve_family = quadratic",
+      "KA-19: groupedShape means[10,4,10]/se[1,1,1] → metric = -6、se = sqrt(1.5)、z = -6/sqrt(1.5)",
+      "KA-20: groupedShape 3 层 → turning_stratum = 中间层 normal",
+      "KA-21: groupedShape 4 层内部均值 → mid = 5、se_mid = 0.5、metric = -5、se = sqrt(0.75)",
+      "KA-22: groupedShape 5 层内部均值 → mid = 11/3、metric = -19/3、se = sqrt(1/9 + 1/2)",
+      "KA-23: groupedShape 单调递增 means[10,15,16] → shape_metric = +2 > 0",
+      "KA-24: groupedShape 层数 < 3 → 抛错",
+      "KA-25: groupedShape order 重复 → 抛错"
+    ],
+    "metamorphic_cases": [
+      "MG-01: 平移不变：两臂所有值同加 100，shape_metric / shape_se 不变",
+      "MG-02: 缩放等变：两臂所有值 ×3 → metric ×3、se ×3、z 不变",
+      "MG-03: 换臂反号：shape_metric 与 z 反号、shape_se 不变",
+      "MG-04: 时间原点平移 +10（窗口同步 +10）→ metric / se 不变、顶点同步 +10",
+      "MG-05: 叠加公共线性趋势 5t → metric / se / z 完全不变（残差空间不变）",
+      "MG-06: groupedShape 平移不变：所有层均值 +100 → metric / se 不变",
+      "MG-07: groupedShape 缩放等变：均值与 SE 同 ×3 → metric ×3、se ×3、z 不变",
+      "MG-08: groupedShape 层序反转（order 取负 + 数组倒序）→ metric / se / turning_stratum 不变",
+      "MG-09: groupedShape 输入乱序 → 与升序输入结果一致（内部按 order 排序）",
+      "MG-10: curve_family 非 quadratic → 抛错",
+      "MG-11: 非有限数值 → 抛错"
+    ],
+    "cross_tool_summary": "独立算术实现（原始幂和闭式 OLS、Cramer 法则二次拟合、分组定义式重写）在 2 组合成分段曲线 + 3 组分层的 15 项上逐项比对 TOOL-0005 返回值 15/15 PASS；独立实现不调用被测函数内部、不读取其斜率/SSE/顶点中间量。",
+    "calibration_report": "tools/calibration/TOOL-0005-report.json",
+    "calibration_report_sha256": "sha256:6ec6712aed41482262a8d2ec30e6135404f2c468ccf3cf27636e25febc118ed8",
+    "calibration_script": "tools/calibration/TOOL-0005-calibrate.mjs",
+    "calibration_script_sha256": "sha256:b6e0dd3d8fc9e0bcccc95cf3e8f028e6f71380f0dd36fd67cbb6a0ead00da546",
+    "tool_artifact_sha256": "sha256:baaa739774dd3d730e3b1ae203071987505c41244b191281f42e19e3954996a0",
+    "selftest_stdout_capture": "tools/calibration/tool-0005-selftest.txt",
+    "selftest_stdout_capture_sha256": "sha256:3111f7bcb68eee9d17b07750cacea237cbed67f042291603e370f8bed9e6d7aa"
+  },
+  "calibrated_at": "2026-12-04",
+  "calibration_period": "synthetic-only (no research data overlap)",
+  "version": "1.0.0",
+  "artifact": {
+    "path": "tools/sandbox/tool-0005.mjs",
+    "sha256": "sha256:baaa739774dd3d730e3b1ae203071987505c41244b191281f42e19e3954996a0",
+    "file_bytes": 21993,
+    "lines": 488
+  },
+  "provenance": {
+    "builder": "Toolsmith (v8 TOOL-0005 shape/non-monotone contrast)",
+    "verifier": "Calibrator 三关（已知答案 / 蜕变 / 独立算术交叉）+ --selftest 24/24",
+    "calibration_report": "tools/calibration/TOOL-0005-report.json",
+    "calibration_report_sha256": "sha256:6ec6712aed41482262a8d2ec30e6135404f2c468ccf3cf27636e25febc118ed8"
+  },
+  "tool_artifact_sha256": "sha256:baaa739774dd3d730e3b1ae203071987505c41244b191281f42e19e3954996a0",
+  "registration": {
+    "registry_status": "registered",
+    "registered_at": "2026-12-04T03:51:42.209Z"
+  }
+}

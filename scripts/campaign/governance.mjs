@@ -36,6 +36,24 @@ export function validateGovernance(workspaceRoot, engineRoot, board, errors) {
     if (!governance.independence.degraded_debt_ref) errors.push('campaign/governance.json: degraded mode needs degraded_debt_ref');
     if (!governance.independence.sponsor_approval_ref) errors.push('campaign/governance.json: degraded mode needs sponsor_approval_ref');
   }
+  // v8：governance 必须把 discovery_mode 与 Sponsor 批准记录一起钉死。
+  if (governance.policy && governance.policy.id === 'philosopher-v8') {
+    if (governance.discovery_mode !== board.discovery_mode) {
+      errors.push('campaign/governance.json: discovery_mode does not match team/board.json');
+    }
+    if (!governance.sponsor_approval || typeof governance.sponsor_approval.ref !== 'string') {
+      errors.push('campaign/governance.json: sponsor_approval.ref is required under philosopher-v8 — an enabled policy still needs a per-campaign Sponsor record');
+    } else {
+      const abs = path.join(workspaceRoot, governance.sponsor_approval.ref);
+      if (!fs.existsSync(abs)) errors.push(`campaign/governance.json: sponsor approval ${governance.sponsor_approval.ref} is missing`);
+      else {
+        const actual = hashArtifact(workspaceRoot, governance.sponsor_approval.ref, 'utf8-text-v1');
+        if (governance.sponsor_approval.sha256 !== actual) {
+          errors.push('campaign/governance.json: sponsor approval bytes changed after governance was created');
+        }
+      }
+    }
+  }
   if (!Array.isArray(governance.independence?.critic_roles) || !governance.independence.critic_roles.includes('Skeptic')) {
     errors.push('campaign/governance.json: critic_roles must include Skeptic');
   }

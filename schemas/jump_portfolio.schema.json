@@ -48,7 +48,7 @@
           "divergence_inputs": { "type": "object" },
           "disposition": {
             "type": "string",
-            "enum": ["selected_primary", "parked_frontier", "pruned_zero_recon", "pruned_underpowered_wall", "pruned_consensus_no_information", "rejected_low_voi", "rejected_low_digr"]
+            "enum": ["selected_primary", "parked_frontier", "parked_weak_signal", "pruned_zero_recon", "pruned_underpowered_wall", "pruned_consensus_no_information", "rejected_low_voi", "rejected_low_digr"]
           },
           "recon_basis": { "type": "string" },
           "recon_criteria": { "type": "array", "items": { "type": "string" } }

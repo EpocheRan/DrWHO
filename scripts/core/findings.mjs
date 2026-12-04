@@ -17,6 +17,8 @@ const RULES = [
   [/^sources\/recon\//, 'recon_contract'],
   [/^sources\/scout\//, 'scout_contract'],
   [/^team\/manifest\.json/, 'team_contract'],
+  [/^clerk_manifest\.json|^notebook\//, 'clerk_contract'],
+  [/^writing\/.+discovery\.json/, 'discovery_contract'],
 ];
 function codeFor(message) {
   const msg = String(message);
@@ -56,6 +58,23 @@ function codeFor(message) {
   if (/exploration_claimed_verified|exploration_must_not_freeze/.test(msg)) return 'exploration_ceiling';
   if (/hypothesis_state_mismatch|contrast_state mismatch/.test(msg)) return 'decision_state_mismatch';
   if (/schema is missing|falling back to field checks/.test(msg)) return 'schema_missing';
+  // v8 机器哲人：置信度光谱 / Clerk 分权 / 三层发现 / 惊奇回旋
+  if (/clerk_manifest_missing|clerk_manuscript_missing|clerk_manuscript_section_missing|clerk_receipt_missing|clerk_final_receipt_missing/.test(msg)) return 'clerk_manuscript_missing';
+  if (/receipt_ack_missing|receipt_ack_mismatch|final_receipt_ack_missing|final_receipt_ack_mismatch/.test(msg)) return 'receipt_ack_mismatch';
+  if (/clerk_artifact_drift|clerk_semantic_drift|clerk_numeric_fabrication/.test(msg)) return 'clerk_semantic_drift';
+  if (/clerk_unresolved_decision/.test(msg)) return 'clerk_unresolved_decision';
+  if (/source_note_anchor_missing|source_note_anchor_mismatch/.test(msg)) return 'source_note_anchor_missing';
+  if (/l3_requires_verified|only_l3_may_be_verified/.test(msg)) return 'only_l3_may_be_verified';
+  if (/l2_claim_in_confirmed_section/.test(msg)) return 'l2_claim_in_confirmed_section';
+  if (/composite_requires_two_lineages|same_lineage_inflation/.test(msg)) return 'composite_requires_two_lineages';
+  if (/non_monotone_shape_missing/.test(msg)) return 'non_monotone_shape_missing';
+  if (/surprise_round_without_new_evidence/.test(msg)) return 'surprise_round_without_new_evidence';
+  if (/surprise_round_exceeded/.test(msg)) return 'surprise_round_exceeded';
+  if (/discovery_report_missing/.test(msg)) return 'discovery_report_missing';
+  if (/exploratory_mode_cannot_settle/.test(msg)) return 'exploratory_mode_cannot_settle';
+  if (/locked_mode_requires_freeze/.test(msg)) return 'locked_mode_requires_freeze';
+  if (/tier_mismatch|holdout_mismatch|holdout_contaminated/.test(msg)) return 'tier_mismatch';
+  if (/new_json_expansion_forbidden/.test(msg)) return 'new_json_expansion_forbidden';
   return 'legacy_rule_violation';
 }
 function ruleFor(message) {

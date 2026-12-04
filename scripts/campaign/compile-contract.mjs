@@ -38,6 +38,11 @@ function policyParamsFor(workspaceRoot, policyId) {
   return readJsonSafe(path.join(ROOT, 'policies', `${policyId}.json`))?.params || {};
 }
 
+/** v8：power/maximin 只作 advisory 秤，不再作准入保安。 */
+function isAdvisoryPolicy(policyParams) {
+  return !!(policyParams && policyParams.power && policyParams.power.advisory === true);
+}
+
 function findRecon(recon, datasetId) {
   const record = (Array.isArray(recon?.records) ? recon.records : []).find((r) => r && r.dataset_id === datasetId);
   if (!record) fail('recon_dataset_missing', `recon has no record for ${datasetId}`);
@@ -51,9 +56,12 @@ function findHeader(record, endpointHeader) {
   return header;
 }
 
-function deriveOrder(predicted, polarity) {
+function deriveOrder(predicted, polarity, advisory = false) {
   if (predicted === 'null') return 'indistinguishable';
-  if (predicted === 'non_monotone') fail('non_monotone_not_supported_v7', 'v7.0 does not support non_monotone predictions');
+  if (predicted === 'non_monotone') {
+    if (!advisory) fail('non_monotone_not_supported_v7', 'v7.0 does not support non_monotone predictions');
+    return 'non_monotone';
+  }
   if (predicted === 'benefit') return polarity === 'lower_is_better' ? 'exposed_lt_comparator' : 'exposed_gt_comparator';
   if (predicted === 'harm') return polarity === 'lower_is_better' ? 'exposed_gt_comparator' : 'exposed_lt_comparator';
   fail('invalid_predicted', `unknown predicted "${predicted}"`);
@@ -62,7 +70,16 @@ function deriveOrder(predicted, polarity) {
 function orderSymbol(order) {
   if (order === 'exposed_gt_comparator') return '+';
   if (order === 'exposed_lt_comparator') return '-';
+  if (order === 'non_monotone') return '~';
   return '0';
+}
+
+/** v8：由 advisory power 推导 regime 的 tier（只作挂牌，不作准入）。 */
+function tierForPower(power) {
+  if (typeof power !== 'number' || !Number.isFinite(power)) return 'L1';
+  if (power >= 0.80) return 'L3';
+  if (power >= 0.10) return 'L2';
+  return 'L1';
 }
 
 function normalizePowerInputs(regime) {
@@ -82,6 +99,9 @@ function normalizePowerInputs(regime) {
  */
 export function compileContract({ spec, recon, commitment, drafts = [], policyParams = {} }) {
   if (!spec || spec.schema !== 'drwho.hypothesis_spec.v1') fail('spec_schema_invalid', 'spec must be drwho.hypothesis_spec.v1');
+  const advisory = isAdvisoryPolicy(policyParams);
+  const matrixMode = (commitment && commitment.discovery_mode)
+    || (advisory ? ((policyParams.discovery && Array.isArray(policyParams.discovery.modes)) ? policyParams.discovery.modes[0] : 'locked_decision') : null);
   const regimes = Array.isArray(spec.regimes) ? spec.regimes : [];
   if (regimes.length < 2) fail('spec_regimes_too_few', 'spec needs >= 2 regimes');
   const targeted = new Set(Array.isArray(commitment?.targeted_datasets) ? commitment.targeted_datasets : []);
@@ -161,8 +181,11 @@ export function compileContract({ spec, recon, commitment, drafts = [], policyPa
         theta_target: theta,
         power_at_target: p,
         w_r: p,
-        disposition: p < pruneBelow ? 'pruned_underpowered_wall' : p < 0.80 ? 'power_marginal' : 'power_ok',
+        disposition: p < pruneBelow
+          ? (advisory ? 'parked_weak_signal' : 'pruned_underpowered_wall')
+          : p < 0.80 ? 'power_marginal' : 'power_ok',
         mde_method: 'z_approx',
+        ...(advisory ? { advisory: true, tier: tierForPower(p) } : {}),
       };
     } catch (error) {
       power = { regime_id: regime.regime_id, mde_pending: true, reason: error.code || error.message };
@@ -193,7 +216,7 @@ export function compileContract({ spec, recon, commitment, drafts = [], policyPa
     const predictions = compiledRegimes.map((r) => {
       const predicted = predictedMap.get(r.regime_id);
       if (!predicted) fail('prediction_missing', `${h.hypothesis_id} has no prediction for ${r.regime_id}`, at);
-      const order = deriveOrder(predicted, r.benefit_polarity);
+      const order = deriveOrder(predicted, r.benefit_polarity, advisory);
       return { regime_id: r.regime_id, expected_order: order, symbol: orderSymbol(order), plain_direction_sentence: plainSentence(h.hypothesis_id, r, order) };
     });
     const centers = new Map((Array.isArray(h.predicted_center) ? h.predicted_center : []).map((c) => [c.regime_id, c]));
@@ -225,6 +248,7 @@ export function compileContract({ spec, recon, commitment, drafts = [], policyPa
         regime_id: f.regime_id,
         decision_rule: { ...rule, unit: rule.unit },
         ...(f.predicted ? { predicted: f.predicted } : {}),
+        ...(f.shape_rule ? { shape_rule: f.shape_rule } : {}),
       };
     });
     const doc = {
@@ -252,6 +276,13 @@ export function compileContract({ spec, recon, commitment, drafts = [], policyPa
       ...(Array.isArray(h.retained_evidence_refs) ? { retained_evidence_refs: h.retained_evidence_refs } : {}),
       ...(Array.isArray(h.resolved_anomaly_refs) ? { resolved_anomaly_refs: h.resolved_anomaly_refs } : {}),
       ...(Array.isArray(h.crack_refs) ? { crack_refs: h.crack_refs } : {}),
+      // v8 可选字段（R3：必须由 compileContract 统一确定性生成，Clerk 不得在编译后手塞）
+      ...(h.prediction_shape ? { prediction_shape: h.prediction_shape } : {}),
+      ...(h.tier_floor ? { tier_floor: h.tier_floor } : {}),
+      ...(Array.isArray(h.bridge_refs) ? { bridge_refs: h.bridge_refs } : {}),
+      ...(Array.isArray(h.open_tension_refs) ? { open_tension_refs: h.open_tension_refs } : {}),
+      ...(Array.isArray(h.l2_support_refs) ? { l2_support_refs: h.l2_support_refs } : {}),
+      ...(h.generated_at ? { generated_at: h.generated_at } : {}),
       compiled_from: { spec_path: spec.compiled_from_path || null, spec_sha256: null, compiler_version: COMPILER_VERSION },
     };
     return { hypothesis_id: h.hypothesis_id, doc };
@@ -278,12 +309,18 @@ export function compileContract({ spec, recon, commitment, drafts = [], policyPa
       unit: r.unit,
       description: r.endpoint_header,
       reachability: r.reachability,
+      ...(advisory ? {
+        advisory_power: r.power && !r.power.mde_pending ? r.power.power_at_target : null,
+        tier: tierForPower(r.power && !r.power.mde_pending ? r.power.power_at_target : NaN),
+      } : {}),
     })),
     rows: compiledHypotheses.map((h) => ({
       hypothesis_id: h.hypothesis_id,
       predictions: h.doc.matrix_predictions.map((p) => orderSymbol(p.expected_order)),
       cell_orders: h.doc.matrix_predictions.map((p) => p.expected_order),
+      ...(h.doc.prediction_shape ? { prediction_shape: h.doc.prediction_shape } : {}),
     })),
+    ...(advisory ? { matrix_mode: matrixMode } : {}),
     compiler_version: COMPILER_VERSION,
     compiled_from: { spec_path: spec.compiled_from_path || null, spec_sha256: null, compiler_version: COMPILER_VERSION },
   };
@@ -300,10 +337,25 @@ export function compileContract({ spec, recon, commitment, drafts = [], policyPa
     powerWeights: weights,
     policyParams: { ...(policyParams.maximin || {}) },
   });
+  if (advisory) {
+    // v8：Maximin 只是台账，不是门。advisory_maximin 必须由编译器生成（judge 做整张 DM 字节比对）。
+    matrixBody.advisory_maximin = {
+      advisory: true,
+      min_pair_distance: maximin.min_pair_distance,
+      conjunctive_ok: maximin.conjunctive_ok,
+      no_powered_cell: maximin.no_powered_cell,
+      strawman: maximin.strawman,
+      missing_se_cells: maximin.missing_se_cells,
+      thresholds: maximin.thresholds,
+    };
+    const { matrix_hash: _staleHash, ...bodyForHash } = matrixBody;
+    matrixBody.matrix_hash = sha256(canonical(bodyForHash));
+  }
   const powerMask = {
     schema: 'drwho.power_mask.v1',
     campaign_id: spec.campaign_id,
     compiler_version: COMPILER_VERSION,
+    ...(advisory ? { advisory: true, matrix_mode: matrixMode } : {}),
     mde_pending: compiledRegimes.some((r) => !r.power || r.power.mde_pending),
     regimes: compiledRegimes.map((r) => r.power || { regime_id: r.regime_id, mde_pending: true }),
     maximin,
@@ -313,7 +365,9 @@ export function compileContract({ spec, recon, commitment, drafts = [], policyPa
 }
 
 function plainSentence(hypothesisId, regime, order) {
-  const direction = order === 'exposed_lt_comparator' ? 'lower' : order === 'exposed_gt_comparator' ? 'higher' : 'indistinguishable';
+  const direction = order === 'exposed_lt_comparator' ? 'lower'
+    : order === 'exposed_gt_comparator' ? 'higher'
+      : order === 'non_monotone' ? 'non-monotone (turning point pre-registered)' : 'indistinguishable';
   return `${hypothesisId}: ${regime.exposed_arm} is ${direction} than ${regime.comparator_arm} on ${regime.endpoint_header}.`;
 }
 
@@ -323,6 +377,12 @@ export function compileProjection(doc) {
     matrix_predictions: (doc.matrix_predictions || []).map((p) => ({ regime_id: p.regime_id, expected_order: p.expected_order })),
     falsifier_specs: doc.falsifier_specs || [],
     falsifier_hash: doc.falsifier_hash,
+    // v8 可选字段也由编译器拥有；缺省归一化为 null/[] 以保持 v7 存档字节等价。
+    prediction_shape: doc.prediction_shape === undefined ? null : doc.prediction_shape,
+    tier_floor: doc.tier_floor === undefined ? null : doc.tier_floor,
+    bridge_refs: Array.isArray(doc.bridge_refs) ? doc.bridge_refs : [],
+    open_tension_refs: Array.isArray(doc.open_tension_refs) ? doc.open_tension_refs : [],
+    l2_support_refs: Array.isArray(doc.l2_support_refs) ? doc.l2_support_refs : [],
   };
 }
 

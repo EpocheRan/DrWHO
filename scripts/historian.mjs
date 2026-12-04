@@ -106,12 +106,12 @@ function writeHead(count, headHash) {
 
 const EVENT_TYPES = new Set([
   'campaign-freeze', 'probe-dryrun', 'failure', 'recon-sealed', 'prefreeze-review',
-  'outcome-extracted', 'seed-payload',
+  'outcome-extracted', 'seed-payload', 'exploration-opened',
 ]);
 // v7：通用 append 只允许"公开载荷"；冻结族只能由专用命令/内部签发（V7A-C）。
 // 保留 probe-freeze-* 的公开入口，因为预注册探针锚点本来就由 CLI 写入。
 const PUBLIC_APPEND_TYPES = new Set(['failure', 'seed-payload']);
-const INTERNAL_ONLY_TYPES = new Set(['campaign-freeze', 'recon-sealed', 'prefreeze-review', 'outcome-extracted']);
+const INTERNAL_ONLY_TYPES = new Set(['campaign-freeze', 'recon-sealed', 'prefreeze-review', 'outcome-extracted', 'exploration-opened']);
 const isProbeFreezeType = (t) => /^probe-freeze-[A-Za-z0-9-]+$/.test(String(t));
 
 function eventTypeAllowed(eventType, channel) {
@@ -139,7 +139,7 @@ function appendEvent(eventType, payloadFile, options = {}) {
     process.exit(2);
   }
   const text = readText(payloadFile);
-  JSON.parse(text); // 只校验形状，哈希算原始字节
+  if (options.skipJsonCheck !== true) JSON.parse(text); // 只校验形状，哈希算原始字节（v8 的 Markdown 回执必须显式豁免）
   const release = options.skipLock ? null : acquireHistoryLock();
   try {
     const lines = readLines();
@@ -289,6 +289,80 @@ function verify() {
  * 票据本身只记录「路径 + 字节哈希」；链上事件提供 freeze_seq / freeze_at。
  * 票据作为 payload 被 v2 事件签名锚定，之后任何改动都会使 payload_hash 失配。
  */
+/**
+ * open-exploration <campaign_id>（v8 exploratory_open）：
+ * 不签 campaign-freeze，而是把锁前回执钉上链——这是 open 模式的「物理睁眼点」。
+ * 只锚 notebook/clerk/PREFREEZE-RECEIPT.md（锁后不再改动）；绝不锚可变 clerk_manifest.json。
+ */
+function openExploration() {
+  const campId = type;
+  if (!campId) {
+    console.error('usage: node scripts/historian.mjs open-exploration <campaign_id>');
+    process.exit(2);
+  }
+  const boardPath = path.join(WS, 'team', 'board.json');
+  const board = JSON.parse(readText(boardPath));
+  if (board.campaign_id !== campId) {
+    console.error(`refused: team/board.json campaign_id (${board.campaign_id}) != ${campId}`);
+    process.exit(2);
+  }
+  if (board.campaign_policy !== 'philosopher-v8') {
+    console.error('refused: exploration-opened is philosopher-v8 only — other policies must freeze');
+    process.exit(2);
+  }
+  const mode = board.discovery_mode || 'locked_decision';
+  if (mode !== 'exploratory_open') {
+    console.error(`refused: board.discovery_mode=${mode}; locked_decision must use freeze-campaign (v8)`);
+    process.exit(2);
+  }
+  const receiptRel = 'notebook/clerk/PREFREEZE-RECEIPT.md';
+  const ackRel = 'notebook/clerk/PREFREEZE-RECEIPT.ack';
+  const receiptPath = path.join(WS, receiptRel);
+  const ackPath = path.join(WS, ackRel);
+  if (!fs.existsSync(receiptPath)) {
+    console.error(`refused: clerk_receipt_missing — ${receiptRel} must exist (run pack-workspace --emit-pre-receipt)`);
+    process.exit(2);
+  }
+  if (!fs.existsSync(ackPath)) {
+    console.error(`refused: receipt_ack_missing — the Philosopher must sign ${ackRel} before open`);
+    process.exit(2);
+  }
+  const receiptHash = sha256(readText(receiptPath));
+  if (!readText(ackPath).includes(`approved_receipt_sha256: ${receiptHash}`)) {
+    console.error(`refused: receipt_ack_mismatch — ${ackRel} does not approve the current ${receiptRel}`);
+    process.exit(2);
+  }
+  const commitmentDir = path.join(WS, 'ledger', 'commitments');
+  const commitments = fs.existsSync(commitmentDir)
+    ? fs.readdirSync(commitmentDir).filter((n) => n.endsWith('.json')).map((n) => readJsonSafe(path.join(commitmentDir, n)))
+      .filter((d) => d && d.campaign_id === campId) : [];
+  if (commitments.length !== 1) {
+    console.error(`refused: open-exploration requires exactly 1 commitment for ${campId} (got ${commitments.length})`);
+    process.exit(2);
+  }
+  const existing = readLines().map((line) => JSON.parse(line)).find((ev) => ev
+    && ev.type === 'exploration-opened' && ev.payload_path === receiptRel && ev.payload_hash === receiptHash);
+  if (existing) {
+    console.log(`exploration already opened (idempotent): ${campId} seq=${existing.seq}`);
+    return;
+  }
+  const late = readLines().map((line) => JSON.parse(line)).filter((ev) => ev
+    && ev.type === 'exploration-opened' && ev.payload_path === receiptRel);
+  if (late.length > 0) {
+    console.error('refused: an exploration-opened event already anchors different receipt bytes; re-open requires a new campaign, not a re-sign');
+    process.exit(2);
+  }
+  const releaseLock = acquireHistoryLock();
+  try {
+    const ev = appendEvent('exploration-opened', receiptPath, { skipLock: true, channel: 'internal', skipJsonCheck: true });
+    console.log(`exploration opened: ${campId} -> anchored ${receiptRel}`);
+    console.log(`  open_seq=${ev.seq} open_at=${ev.at}`);
+    console.log('  note: exploratory_open never settles and its discovery report must keep confirmed=[]');
+  } finally {
+    releaseLock();
+  }
+}
+
 function freezeCampaign() {
   const campId = type;
   if (!campId) {
@@ -327,6 +401,13 @@ function freezeCampaign() {
     process.exit(2);
   }
   const matrixDoc = matrices[0].doc;
+  // v8：policy 由 board 声明（historian 不 import resolvePolicy，与 v7 路径一致）。
+  const isV8Policy = board.campaign_policy === 'philosopher-v8';
+  const discoveryMode = commitments[0].doc.discovery_mode || (isV8Policy ? 'locked_decision' : null);
+  if (isV8Policy && discoveryMode !== 'locked_decision') {
+    console.error(`refused: discovery_mode=${discoveryMode} — exploratory_open must use open-exploration, not freeze-campaign (v8)`);
+    process.exit(2);
+  }
   const isV64 = Number(matrixDoc.schema_version) >= 3;
   const isV7 = Number(matrixDoc.schema_version) >= 4;
   if (isV64) {
@@ -508,31 +589,35 @@ function freezeCampaign() {
       process.exit(2);
     }
     const maximinParams = (policyDoc.params && policyDoc.params.maximin) || {};
+    const v7HardMaximin = !(maximinParams.advisory === true);
     const weightMap = new Map((Array.isArray(mask.regimes) ? mask.regimes : [])
       .map((r) => [r.regime_id, { w_r: r.w_r, se_prior: r.se_prior }]));
     const maximin = computeMaximin({
       matrix: matrixDoc, hypotheses: hyps.map((h) => h.doc), powerWeights: weightMap, policyParams: maximinParams,
     });
     const minDist = maximinParams.min_pair_distance ?? 0.70;
-    if (!(maximin.min_pair_distance + 1e-9 >= minDist)) {
-      console.error(`refused: maximin_orthogonality_violated — min D_power=${maximin.min_pair_distance.toFixed(3)} < ${minDist} (v7)`);
-      process.exit(2);
-    }
-    if (!maximin.conjunctive_ok) {
-      console.error('refused: maximin_separator_missing — every pair needs one powered separating cell (w>=0.80, delta>=0.70) (v7)');
-      process.exit(2);
-    }
-    if (maximin.no_powered_cell) {
-      console.error('refused: maximin_no_powered_cell — at least one regime must be power_ok for a frozen attack (v7)');
-      process.exit(2);
-    }
-    if (maximin.strawman) {
-      console.error('refused: matrix_strawman_hypothesis — all rows predict indistinguishable; no discriminative contrast (v7)');
-      process.exit(2);
-    }
-    if (maximin.missing_se_cells > 0) {
-      console.error(`refused: maximin_se_missing — ${maximin.missing_se_cells} reachable cell(s) have no power-mask SE; numeric separation would silently fall back to symbol-only (v7.0.1)`);
-      process.exit(2);
+    // v8：maximin 只作 advisory 台账，不因低功率/正交不足拒签（R2：只跳过这几条 exit，MCID/DIGR 照旧执行）。
+    if (v7HardMaximin) {
+      if (!(maximin.min_pair_distance + 1e-9 >= minDist)) {
+        console.error(`refused: maximin_orthogonality_violated — min D_power=${maximin.min_pair_distance.toFixed(3)} < ${minDist} (v7)`);
+        process.exit(2);
+      }
+      if (!maximin.conjunctive_ok) {
+        console.error('refused: maximin_separator_missing — every pair needs one powered separating cell (w>=0.80, delta>=0.70) (v7)');
+        process.exit(2);
+      }
+      if (maximin.no_powered_cell) {
+        console.error('refused: maximin_no_powered_cell — at least one regime must be power_ok for a frozen attack (v7)');
+        process.exit(2);
+      }
+      if (maximin.strawman) {
+        console.error('refused: matrix_strawman_hypothesis — all rows predict indistinguishable; no discriminative contrast (v7)');
+        process.exit(2);
+      }
+      if (maximin.missing_se_cells > 0) {
+        console.error(`refused: maximin_se_missing — ${maximin.missing_se_cells} reachable cell(s) have no power-mask SE; numeric separation would silently fall back to symbol-only (v7.0.1)`);
+        process.exit(2);
+      }
     }
     // v7.0.1：DIGR 的 leverage 依赖 SP 的「未 verified 高价值格」；签票后 SP 会被回写，
     // 因此必须在 freeze 前用当时的 SP 快照做一次权威复算，否则冻结后的 judge 只能盲信 JP。
@@ -580,6 +665,7 @@ function freezeCampaign() {
     const digr = validateJumpPortfolioForFreeze({
       jump: jumpAudit, recon: recon.doc, spaceDoc, crackDocs,
       divergence, divergenceText, poolIds,
+      allowParkedWeakSignal: isV8Policy,
     });
     if (digr.errors.length) {
       console.error(`refused: jump_portfolio_digr_invalid — pre-freeze DIGR replay failed:\n  - ${digr.errors.join('\n  - ')}`);
@@ -591,6 +677,32 @@ function freezeCampaign() {
     pfBinding = { path: rel(pfPath, WS), sha256: sha256(readText(pfPath)) };
     reconBinding = { path: rel(recon.abs, WS), sha256: recon.hash };
   } // close v6.4 campaign block
+
+  // v8 locked_decision：冻结必须绑定锁前回执 + Philosopher ack。
+  // 只绑 PREFREEZE-RECEIPT（锁后不改），绝不绑可变 clerk_manifest.json / FINAL-RECEIPT。
+  let clerkReceiptBinding = null;
+  let clerkAckBinding = null;
+  if (isV8Policy && discoveryMode === 'locked_decision') {
+    const receiptRel = 'notebook/clerk/PREFREEZE-RECEIPT.md';
+    const ackRel = 'notebook/clerk/PREFREEZE-RECEIPT.ack';
+    const receiptPath = path.join(WS, receiptRel);
+    const ackPath = path.join(WS, ackRel);
+    if (!fs.existsSync(receiptPath)) {
+      console.error(`refused: clerk_receipt_missing — ${receiptRel} is required before a v8 locked_decision freeze (run pack-workspace --emit-pre-receipt)`);
+      process.exit(2);
+    }
+    if (!fs.existsSync(ackPath)) {
+      console.error(`refused: receipt_ack_missing — ${ackRel} is required before a v8 locked_decision freeze (Philosopher signs ${receiptRel})`);
+      process.exit(2);
+    }
+    const receiptHash = sha256(readText(receiptPath));
+    if (!readText(ackPath).includes(`approved_receipt_sha256: ${receiptHash}`)) {
+      console.error(`refused: receipt_ack_mismatch — ${ackRel} does not approve the current ${receiptRel}`);
+      process.exit(2);
+    }
+    clerkReceiptBinding = { path: receiptRel, sha256: receiptHash };
+    clerkAckBinding = { path: ackRel, sha256: sha256(readText(ackPath)) };
+  }
 
   const identity = requireWriteIdentity();
   const releaseLock = acquireHistoryLock();
@@ -613,7 +725,7 @@ function freezeCampaign() {
       ticket_id: `FT-${campId}`,
       campaign_id: campId,
       workspace_id: identity.workspace_id,
-      freeze_policy: isV7 ? 'v7.0' : (isV64 ? 'v6.4.1' : 'v6.3'),
+      freeze_policy: isV8Policy ? 'v8.0' : (isV7 ? 'v7.0' : (isV64 ? 'v6.4.1' : 'v6.3')),
       issued_by: 'historian.mjs freeze-campaign',
       ticket_note: '票据只记录路径与字节哈希；链上 campaign-freeze 事件提供 freeze_seq / freeze_at。v6.4 票据额外绑定锁前契约盲审（PF）与全模态探路快照（recon）；v7 再绑定 power mask 与 policy 字节。',
       commitment: { path: commitments[0].path, sha256: commitments[0].hash },
@@ -621,11 +733,20 @@ function freezeCampaign() {
       discrimination_matrix: { path: matrices[0].path, sha256: matrices[0].hash },
       ...(isV64 ? { prefreeze_review: pfBinding, recon_snapshot: reconBinding } : {}),
       ...(isV64 && allowedTools.length ? { allowed_tools: allowedTools } : {}),
-      ...(isV7 ? {
+      ...((isV7 || isV8Policy) ? {
         power_mask: { path: `judge/power-mask-${campId}.json`, sha256: sha256(readText(path.join(WS, 'judge', `power-mask-${campId}.json`))) },
-        ...(fs.existsSync(path.join(WS, 'policies', `${String(board.campaign_policy || '')}.json`))
-          ? { policy_sha256: sha256(readText(path.join(WS, 'policies', `${String(board.campaign_policy || '')}.json`))) }
+        ...((fs.existsSync(path.join(ROOT, 'policies', `${String(board.campaign_policy || '')}.json`))
+          || fs.existsSync(path.join(WS, 'policies', `${String(board.campaign_policy || '')}.json`)))
+          ? {
+            policy_sha256: sha256(readText(fs.existsSync(path.join(ROOT, 'policies', `${String(board.campaign_policy || '')}.json`))
+              ? path.join(ROOT, 'policies', `${String(board.campaign_policy || '')}.json`)
+              : path.join(WS, 'policies', `${String(board.campaign_policy || '')}.json`))),
+          }
           : {}),
+      } : {}),
+      ...(isV8Policy ? {
+        discovery_mode: discoveryMode,
+        ...(clerkReceiptBinding ? { receipt: clerkReceiptBinding, ack: clerkAckBinding } : {}),
       } : {}),
       ...(governanceBinding ? { governance: governanceBinding } : {}),
       hypotheses: hyps.map((h) => ({ id: h.doc.hypothesis_id, path: h.path, sha256: h.hash })).sort((a, b) => a.id.localeCompare(b.id)),
@@ -688,9 +809,10 @@ else if (command === 'fail') fail();
 else if (command === 'dryrun') dryrun();
 else if (command === 'outcome') outcome();
 else if (command === 'freeze-campaign') freezeCampaign();
+else if (command === 'open-exploration') openExploration();
 else if (command === 'seal') seal();
 else if (command === 'verify') verify();
 else {
-  console.error('usage: node scripts/historian.mjs append <type> <payload.json> | fail <payload.json> | dryrun <probes/P0-XXXX-dryrun.json> | outcome <artifact.json> | freeze-campaign <campaign_id> | seal | verify [--root <workspace>]');
+  console.error('usage: node scripts/historian.mjs append <type> <payload.json> | fail <payload.json> | dryrun <probes/P0-XXXX-dryrun.json> | outcome <artifact.json> | freeze-campaign <campaign_id> | open-exploration <campaign_id> | seal | verify [--root <workspace>]');
   process.exit(2);
 }

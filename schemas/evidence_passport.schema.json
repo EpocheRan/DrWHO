@@ -84,7 +84,41 @@
     "contradictions": { "type": "array", "items": { "type": "string" } },
     "expiry": { "type": ["string", "null"] },
     "notes": { "type": "string" },
-    "status": { "type": "string", "enum": ["hypothesis", "verified", "disputed", "retracted"] }
+    "epistemic_tier": { "type": "string", "enum": ["L3", "L2", "L1", "L0"] },
+    "tier_basis": {
+      "type": "object",
+      "properties": {
+        "source_type": { "type": "string" },
+        "reliability": { "type": "string" },
+        "regime_id": { "type": "string" },
+        "mask_sha256": { "type": "string" },
+        "power_at_target": { "type": "number" },
+        "pre_registered": { "type": "boolean" },
+        "holdout": { "type": "boolean" },
+        "holdout_ref": { "type": "string" },
+        "recomputed_locally": { "type": "boolean" },
+        "lineage_id": { "type": "string" },
+        "first_accessed_at": { "type": "string" }
+      }
+    },
+    "lineage_id": { "type": "string" },
+    "generated_at": { "type": "string", "minLength": 10 },
+    "source_note_anchor": {
+      "type": "object",
+      "required": ["path", "start_line", "end_line"],
+      "properties": {
+        "path": { "type": "string", "minLength": 4 },
+        "start_line": { "type": "integer", "minimum": 1 },
+        "end_line": { "type": "integer", "minimum": 1 },
+        "sha256": { "type": ["string", "null"] }
+      }
+    },
+    "numeric_anchors": { "type": "object" },
+    "composite_refs": { "type": "array", "items": { "type": "string" } },
+    "status": {
+      "type": "string",
+      "enum": ["hypothesis", "verified", "disputed", "retracted", "directional_signal", "post_freeze_exploratory"]
+    }
   },
   "allOf": [
     {
@@ -105,6 +139,12 @@
     {
       "if": { "properties": { "schema_version": { "const": 3 } }, "required": ["schema_version"] },
       "then": { "required": ["epistemic_role", "contrast_key", "inherited_anomalies"] }
+    },
+    {
+      "if": { "properties": { "schema_version": { "const": 4 } }, "required": ["schema_version"] },
+      "then": {
+        "required": ["epistemic_role", "contrast_key", "inherited_anomalies", "epistemic_tier", "tier_basis", "source_note_anchor"]
+      }
     }
   ]
 }

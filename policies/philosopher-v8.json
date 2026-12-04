@@ -1,0 +1,71 @@
+{
+  "schema": "drwho.campaign_policy.v1",
+  "policy_id": "philosopher-v8",
+  "version": "8.0.0",
+  "enabled": true,
+  "description": "Machine philosopher: tiered uncertainty, advisory power/maximin, open exploration + locked decision, Clerk-generated contracts.",
+  "independence_required": true,
+  "allow_settlement": true,
+  "legacy": false,
+  "assurance_level": "local_sequence_only",
+  "accepted_versions": {
+    "evidence_passport": [4],
+    "hypothesis": [4],
+    "kill": [6, 7],
+    "commitment": [2],
+    "discrimination_matrix": [4],
+    "recon_snapshot": [3],
+    "construction_space": [2],
+    "jump_portfolio": [2],
+    "inference": [3]
+  },
+  "gates": [
+    "core.integrity", "campaign.structure", "campaign.independence",
+    "campaign.temporal", "campaign.explicit-order", "campaign.full-modal",
+    "campaign.tool-admission", "campaign.confidence-spectrum",
+    "campaign.composite-evidence", "campaign.discovery-report",
+    "campaign.clerk-provenance", "campaign.surprise-loop"
+  ],
+  "params": {
+    "confidence": {
+      "tiers": ["L3", "L2", "L1", "L0"],
+      "verified_tier": "L3",
+      "directional_status": "directional_signal",
+      "post_freeze_status": "post_freeze_exploratory",
+      "prior_cap": { "L1": 0.25, "L2_composite": 0.50, "L0": 0.10 },
+      "max_composite_tier": "L2",
+      "same_lineage_discount": 0.25
+    },
+    "mde": {
+      "alpha": 0.05,
+      "power": 0.80,
+      "prune_below_power": 0.10,
+      "min_decided_cells": 10,
+      "max_compute": 3.0,
+      "require_target_effect_basis": true,
+      "max_target_sd_multiple": 2.0
+    },
+    "power": { "advisory": true, "prune_below_power": 0.10, "power_ok": 0.80 },
+    "maximin": {
+      "advisory": true,
+      "min_pair_distance": 0.70,
+      "separator_min_weight": 0.80,
+      "separator_min_delta": 0.70
+    },
+    "discovery": {
+      "modes": ["exploratory_open", "locked_decision"],
+      "locked_requires_freeze": true,
+      "allow_post_freeze_l2": true,
+      "max_surprise_rounds": 2,
+      "surprise_triggers": ["residual_z", "within_between_divergence", "same_table_divergence", "cross_lineage_conflict", "gadfly_unmined"],
+      "surprise_z_threshold": 1.96,
+      "max_new_contrasts_per_round": 8
+    },
+    "clerk": {
+      "require_manuscript": true,
+      "require_manifest": true,
+      "require_receipt_ack": true,
+      "allow_semantic_edit": false
+    }
+  }
+}

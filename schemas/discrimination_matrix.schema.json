@@ -91,7 +91,9 @@
           "endpoint_header": { "type": "string" },
           "unit": { "type": "string" },
           "description": { "type": "string", "minLength": 4 },
-          "reachability": { "type": "string", "enum": ["exists_now", "collectable_in_campaign", "future_dated", "impossible"] }
+          "reachability": { "type": "string", "enum": ["exists_now", "collectable_in_campaign", "future_dated", "impossible"] },
+          "advisory_power": { "type": ["number", "null"] },
+          "tier": { "type": "string", "enum": ["L3", "L2", "L1", "L0"] }
         }
       }
     },
@@ -103,10 +105,11 @@
         "required": ["hypothesis_id", "predictions"],
         "properties": {
           "hypothesis_id": { "type": "string", "pattern": "^H-[0-9]{4}$" },
+          "prediction_shape": { "type": "string", "enum": ["monotone", "u_shaped", "threshold_saturation", "biphasic_time_course"] },
           "predictions": {
             "type": "array",
             "minItems": 2,
-            "items": { "type": "string", "enum": ["+", "-", "0", "non_monotone"] }
+            "items": { "type": "string", "enum": ["+", "-", "0", "~", "non_monotone"] }
           },
           "cell_orders": {
             "type": "array",
@@ -116,6 +119,8 @@
         }
       }
     },
+    "matrix_mode": { "type": "string", "enum": ["exploratory_open", "locked_decision"] },
+    "advisory_maximin": { "type": "object" },
     "prediction_semantics": { "type": "string" },
     "funnel_note": { "type": "string" },
     "convergence_note": { "type": "string" },

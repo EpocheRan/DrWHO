@@ -29,7 +29,10 @@ function candidateField(candidate, primary, legacy) {
  * @param {Array<{doc:object}>} args.crackDocs crack docs
  * @returns {{eigr:number,hSplit:number,power:number,leverage:number,fRecon:number,cCompute:number,pruned:string|null}}
  */
-export function computeCandidateDigr({ candidate, reconRecord, spaceDoc, crackDocs }) {
+/** v8：低功效候选不再被剪枝消失，而是挂成 parked_weak_signal（弱信号不拒收）。 */
+export const WEAK_SIGNAL_DISPOSITION = 'parked_weak_signal';
+
+export function computeCandidateDigr({ candidate, reconRecord, spaceDoc, crackDocs, allowParkedWeakSignal = false }) {
   const q = candidate && candidate.question_id;
   const signs = candidate && candidate._signs;
   if (!Array.isArray(signs)) throw new DigrError('digr_signs_missing', `${q || '?'}: divergence sign table missing`);
@@ -43,11 +46,12 @@ export function computeCandidateDigr({ candidate, reconRecord, spaceDoc, crackDo
   const cCompute = candidateField(candidate, 'c_compute', 'C_compute');
   if (fRecon !== 0 && fRecon !== 1) throw new DigrError('digr_f_recon_invalid', `${q}: f_recon must be 0/1`);
   if (!(cCompute > 0)) throw new DigrError('digr_c_compute_invalid', `${q}: c_compute must be > 0`);
+  const underpowered = power.power < 0.10;
   const pruned = fRecon !== 1 ? 'pruned_zero_recon'
-    : power.power < 0.10 ? 'pruned_underpowered_wall'
+    : underpowered ? (allowParkedWeakSignal ? WEAK_SIGNAL_DISPOSITION : 'pruned_underpowered_wall')
       : hSplit === 0 ? 'pruned_consensus_no_information' : null;
   const eigr = hSplit * power.power * leverage * (fRecon === 1 ? 1 : 0) / cCompute;
-  return { eigr, hSplit, power: power.power, leverage, fRecon, cCompute, pruned };
+  return { eigr, hSplit, power: power.power, leverage, fRecon, cCompute, pruned, underpowered };
 }
 
 /**
@@ -55,7 +59,7 @@ export function computeCandidateDigr({ candidate, reconRecord, spaceDoc, crackDo
  * `divergenceText` 是 divergence 文件的原始字节（用于 sha256 绑定）。
  */
 export function validateJumpPortfolioForFreeze({
-  jump, recon, spaceDoc, crackDocs = [], divergence, divergenceText, poolIds = [],
+  jump, recon, spaceDoc, crackDocs = [], divergence, divergenceText, poolIds = [], allowParkedWeakSignal = false,
 }) {
   const errors = [];
   const computed = [];
@@ -99,7 +103,7 @@ export function validateJumpPortfolioForFreeze({
     try {
       row = computeCandidateDigr({
         candidate: { ...cand, _signs: question.signs },
-        reconRecord: recFor, spaceDoc, crackDocs,
+        reconRecord: recFor, spaceDoc, crackDocs, allowParkedWeakSignal,
       });
     } catch (error) {
       errors.push(`${jpWhere}: ${error.code || 'digr_error'} for ${q || '?'}: ${error.message}`);
