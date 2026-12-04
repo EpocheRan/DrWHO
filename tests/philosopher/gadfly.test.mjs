@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { checkGadflyFidelity, parseGadflyChecks, normalizeVerdict } from '../../scripts/clerk/gadfly.mjs';
-import { sourceIdentityKeys } from '../../scripts/rules/v801.mjs';
+import { sourceIdentityKeys, campaignRoleSeparationErrors, V800_GRANDFATHERED_CAMPAIGNS } from '../../scripts/rules/v801.mjs';
 
 let failures = 0;
 let passed = 0;
@@ -75,7 +75,20 @@ check('strict mode blocks artifact/omission fail before settlement', () => {
   }];
   const result = checkGadflyFidelity(ws, killDocs, { strict: true });
   assert(result.errors.some((e) => e.includes('gadfly_fail_blocks_settlement')), 'expected settlement blocker');
-  assert(result.errors.filter((e) => e.includes('gadfly_fail_blocks_settlement')).length === 2, 'expected artifact+omission blockers');
+  assert(result.errors.filter((e) => e.includes('gadfly_fail_blocks_settlement')).length === 3, 'expected artifact+omission+intra_source_completeness blockers');
+});
+
+check('anti-shortcut bolt rejects empty board.tasks and accepts full role set', () => {
+  const emptyErrs = campaignRoleSeparationErrors({
+    mode: 'locked_decision', hasFreeze: true, hasSettlement: true, hasDiscovery: true, campaignTasks: [],
+  });
+  assert(emptyErrs.length === 1 && emptyErrs[0].includes('campaign_tasks_shortcut'), 'empty tasks must be caught');
+  const fullTasks = ['Explorer', 'Clerk', 'PreFreezeAuditor', 'Gadfly', 'Reader'].map((r) => ({ doc: { state: 'done', owner_role: r } }));
+  const okErrs = campaignRoleSeparationErrors({
+    mode: 'locked_decision', hasFreeze: true, hasSettlement: true, hasDiscovery: true, campaignTasks: fullTasks,
+  });
+  assert(okErrs.length === 0, `expected 0 errors, got ${okErrs.join('; ')}`);
+  assert(!V800_GRANDFATHERED_CAMPAIGNS.has('P12-new-campaign'), 'new campaigns may not be grandfathered');
 });
 
 check('source identity matches PMC and NCT without nct_id', () => {

@@ -37,9 +37,9 @@ import { normalizedEntropy, powerForCandidate, isOpenCrack, countUnattackedHighV
 import { validateDivergenceAgainstDrafts } from './rules/draft-divergence.mjs';
 import { replaySpaceState, checkHighValueConservation } from './rules/space-topology.mjs';
 import { checkClerkWorkspace, MANUSCRIPT_FILE } from './clerk/pack-workspace.mjs';
-import { checkGadflyFidelity } from './clerk/gadfly.mjs';
 import { resolveAnchor, manuscriptHash } from './clerk/manuscript.mjs';
 import {
+  V800_GRANDFATHERED_CAMPAIGNS, campaignRoleSeparationErrors,
   probeInputPathFor, textSpanInputErrors, sourceIdentityKeys,
   evidenceLadderErrors, residualPriorErrors,
 } from './rules/v801.mjs';
@@ -467,8 +467,7 @@ const v8ClerkParams = v8Params.clerk || {};
 const v8DiscoveryMode = isV8 ? String((board && board.discovery_mode) || 'locked_decision') : null;
 const v8Open = isV8 && v8DiscoveryMode === 'exploratory_open';
 const v8Locked = isV8 && v8DiscoveryMode === 'locked_decision';
-const clerkManifestV801 = isV8 ? readJsonSafe(path.join(WS, 'clerk_manifest.json')) : null;
-const v801Strict = Boolean(isV8 && clerkManifestV801 && clerkManifestV801.engine_version === '8.0.1');
+const v801Strict = Boolean(isV8 && board && board.campaign_id && !V800_GRANDFATHERED_CAMPAIGNS.has(String(board.campaign_id)));
 const explorationOpenedEvents = historyEvents.filter((ev) => ev && ev.type === 'exploration-opened');
 const campaignOpenedEvent = board && board.campaign_id
   ? explorationOpenedEvents.filter((ev) => ev.payload_path === 'notebook/clerk/PREFREEZE-RECEIPT.md').slice(-1)[0] || null
@@ -3345,12 +3344,14 @@ if (isV8) {
     }
   }
 
-  /* ---------- 1b. v8.0.1：Gadfly 转录 / 结案对账 / 原文输入 / 假说先验 ---------- */
+  /* ---------- 1b. v8.0.1：防脚本短路 / Gadfly 转录 / 结案对账 / 原文输入 / 假说先验 ---------- */
   if (v801Strict) {
-    const campaignKills = killDocs.filter((k) => k.doc && k.doc.campaign_id === campaignId);
-    const gadfly = checkGadflyFidelity(WS, campaignKills, { strict: true });
-    for (const error of gadfly.errors) errors.push(error);
-    for (const warning of gadfly.warnings) warnings.push(warning);
+    const campaignTasksV8 = taskDocs.filter((t) => (board && Array.isArray(board.tasks) ? board.tasks : []).includes(t.doc.task_id));
+    const hasFreezeV8 = fs.existsSync(path.join(WS, 'judge', 'freeze-tickets', `${campaignId}.json`));
+    for (const error of campaignRoleSeparationErrors({
+      mode: v8DiscoveryMode, hasFreeze: hasFreezeV8, hasSettlement: v8Settlements.length > 0,
+      hasDiscovery: Boolean(discoveryReport), campaignTasks: campaignTasksV8,
+    })) errors.push(error);
 
     for (const error of evidenceLadderErrors(v8Settlements, evidenceIndex)) errors.push(error);
 
@@ -3366,8 +3367,6 @@ if (isV8) {
     }
 
     for (const error of residualPriorErrors(inferenceDocs, hypothesisIndex)) errors.push(error);
-  } else if (isV8) {
-    warnings.push('clerk_manifest.json: legacy v8 manifest has no engine_version=8.0.1; v8.0.1 Gadfly/ladder/span/prior audits are skipped (migrate and re-settle to enable them)');
   }
 
   /* ---------- 2. 四阶置信度光谱（INV-V8-01/02） ---------- */

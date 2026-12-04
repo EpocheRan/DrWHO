@@ -9,6 +9,45 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+/**
+ * Engine-side grandfather allowlist for v8.0.0/early-8.0.1 campaigns anchored
+ * before the role-task & intra-source settlement bolt. Workspaces may NOT
+ * self-exempt by omitting or downgrading clerk_manifest.engine_version.
+ */
+export const V800_GRANDFATHERED_CAMPAIGNS = Object.freeze(new Set([
+  'P8-sleep-cardiac-philosopher',
+  'P9-sleep-dose-cardiac-philosopher',
+  'P10-sleep-dose-objective',
+  'P11-sleep-apnea-hypertension',
+]));
+
+const BUILDER_ROLES = new Set(['Philosopher', 'Explorer', 'Abducer', 'Experimenter']);
+const CRITIC_ROLES = new Set(['Gadfly', 'Skeptic']);
+
+/**
+ * Anti-shortcut bolt: a campaign may not leave board.tasks=[] to bypass role
+ * write-scopes and heterogeneous critic verification via a one-shot script.
+ */
+export function campaignRoleSeparationErrors({ mode, hasFreeze, hasSettlement, hasDiscovery, campaignTasks }) {
+  if (!hasFreeze && !hasSettlement && !hasDiscovery) return [];
+  const doneRoles = new Set(
+    (Array.isArray(campaignTasks) ? campaignTasks : [])
+      .filter((t) => t && t.doc && t.doc.state === 'done')
+      .map((t) => String(t.doc.owner_role || '')),
+  );
+  const missing = [];
+  if (![...BUILDER_ROLES].some((r) => doneRoles.has(r))) missing.push('Philosopher|Explorer');
+  if (!doneRoles.has('Clerk')) missing.push('Clerk');
+  if (mode === 'locked_decision' && hasFreeze && !doneRoles.has('PreFreezeAuditor')) missing.push('PreFreezeAuditor');
+  if ((hasSettlement || (mode === 'exploratory_open' && hasDiscovery)) && ![...CRITIC_ROLES].some((r) => doneRoles.has(r))) {
+    missing.push('Gadfly');
+  }
+  if (mode === 'locked_decision' && hasSettlement && !doneRoles.has('Reader')) missing.push('Reader');
+  return missing.length
+    ? [`team/board.json: campaign_tasks_shortcut — missing completed role task card(s): ${missing.join(', ')} (board.tasks may not be empty to bypass role/critic checks)`]
+    : [];
+}
+
 export function normalizeNumericText(text) {
   return String(text === undefined || text === null ? '' : text)
     .replace(/[\u2212\u2013\u2014]/g, '-')

@@ -75,6 +75,12 @@ function codeFor(message) {
   if (/locked_mode_requires_freeze/.test(msg)) return 'locked_mode_requires_freeze';
   if (/tier_mismatch|holdout_mismatch|holdout_contaminated/.test(msg)) return 'tier_mismatch';
   if (/new_json_expansion_forbidden/.test(msg)) return 'new_json_expansion_forbidden';
+  if (/campaign_tasks_shortcut/.test(msg)) return 'campaign_tasks_shortcut';
+  if (/gadfly_transcription_|gadfly_review_missing|gadfly_checks_missing|gadfly_check_conflict/.test(msg)) return 'gadfly_transcription_mismatch';
+  if (/gadfly_fail_blocks_settlement/.test(msg)) return 'gadfly_fail_blocks_settlement';
+  if (/text_span_missing_input|probe_input_/.test(msg)) return 'text_span_missing_input';
+  if (/evidence_ladder_/.test(msg)) return 'evidence_ladder_mismatch';
+  if (/residual_prior_/.test(msg)) return 'residual_prior_mismatch';
   return 'legacy_rule_violation';
 }
 function ruleFor(message) {

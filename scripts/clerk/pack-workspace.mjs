@@ -30,6 +30,7 @@ import {
   missingNotebookSections, normalizeText, parseAnchor, resolveAnchor, splitLines,
 } from './manuscript.mjs';
 import { checkGadflyFidelity } from './gadfly.mjs';
+import { V800_GRANDFATHERED_CAMPAIGNS } from '../rules/v801.mjs';
 
 export const MANIFEST_FILE = 'clerk_manifest.json';
 export const PRE_RECEIPT_FILE = 'notebook/clerk/PREFREEZE-RECEIPT.md';
@@ -335,8 +336,10 @@ export function checkClerkWorkspace(ws, options = {}) {
     }
   }
 
-  // v8.0.1: Gadfly prose → kill card must be exact (no silent fail→pass).
-  if (manifest.engine_version === '8.0.1') {
+  // v8.0.1: Gadfly prose → kill card must be exact (no silent fail→pass); only
+  // engine-grandfathered historical campaigns are exempted (workspace cannot self-exempt).
+  const activeCampId = String(manifest.campaign_id || board.campaign_id || '');
+  if (!V800_GRANDFATHERED_CAMPAIGNS.has(activeCampId)) {
     const killDocs = [];
     const killDir = path.join(ws, 'kills');
     if (fs.existsSync(killDir)) {
@@ -345,13 +348,11 @@ export function checkClerkWorkspace(ws, options = {}) {
         if (doc) killDocs.push({ doc, where: `kills/${name}` });
       }
     }
-    const gadfly = checkGadflyFidelity(ws, killDocs, { strict: true });
+    const gadfly = checkGadflyFidelity(ws, killDocs, { strict: requireFinal });
     errors.push(...gadfly.errors);
     warnings.push(...gadfly.warnings);
-  } else if (manifest.engine_version) {
-    warnings.push(`${MANIFEST_FILE}: engine_version ${manifest.engine_version} is not 8.0.1; Gadfly fidelity checks are skipped`);
   } else {
-    warnings.push(`${MANIFEST_FILE}: no engine_version; legacy v8 campaign is grandfathered until it is re-packed under 8.0.1`);
+    warnings.push(`${MANIFEST_FILE}: campaign ${activeCampId} is in the engine v8.0.0 grandfather allowlist; v8.0.1 strict settlement/task bolts are skipped`);
   }
   return { errors, warnings, manifest };
 }

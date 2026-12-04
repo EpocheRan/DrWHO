@@ -2407,6 +2407,64 @@ add('V8-36', 'must-fail', 'v8.0.1 方向性假说的残差 mu 被硬编码为 0'
     doc.residuals[0].log_bf = 2.34;
   });
 }, /residual_prior_mismatch|z_residual|log_bf/);
+add('V8-37', 'must-fail', 'v8.0.1 清空 board.tasks 企图用外部脚本绕过角色与异构审查', (d) => {
+  seedV8Campaign(d);
+  const taskDir = path.join(d, 'team/tasks');
+  for (const name of fs.readdirSync(taskDir)) {
+    if (/^T-[0-9]{4}\.json$/.test(name)) fs.rmSync(path.join(taskDir, name));
+  }
+  editJsonFile(d, 'team/board.json', (b) => { b.tasks = []; });
+}, /campaign_tasks_shortcut/);
+add('V8-38', 'must-fail', 'v8.0.1 Gadfly 检出 intra_source_completeness=fail 未补挖即试图结案', (d) => {
+  seedV8Campaign(d);
+  writeText(d, 'notebook/review/GADFLY-001.md', [
+    '# GADFLY REVIEW 001',
+    '',
+    '## CHECKS',
+    '| check | verdict | finding |',
+    '|---|---|---|',
+    '| artifact | pass | clean |',
+    '| omission | pass | clean |',
+    '| placebo_and_blinding | pass | clean |',
+    '| exposure_matching | pass | clean |',
+    '| intra_source_completeness | fail | adverseEventsModule and participantFlow unmined |',
+    '',
+  ].join('\n'));
+  writeJson(d, 'kills/recompute-K0001.json', { contrasts: 1, mismatches: 0 });
+  writeJson(d, 'kills/K-0001.json', {
+    schema: 'drwho.kill.v7',
+    schema_version: 7,
+    kill_id: 'K-0001',
+    campaign_id: V8_CAMPAIGN,
+    domain_id: 'clinical_rct',
+    target: 'H-0092',
+    verdict: 'survive',
+    findings: [{ id: 'F-1', severity: 'high', finding: 'intra-source modules unmined' }],
+    checks: {
+      artifact: { verdict: 'pass' },
+      omission: { verdict: 'pass' },
+      placebo_and_blinding: { verdict: 'pass' },
+      exposure_matching: { verdict: 'pass' },
+      intra_source_completeness: { verdict: 'fail' },
+    },
+    kill_rate: { hypotheses_killed: 0, testable_hypotheses_total: 2, testable_hypothesis_ids: ['H-0092', 'H-0093'], excluded_untestable_ids: [], rate: 0 },
+    recomputed: { contrasts: 1, mismatches: 0 },
+    recompute_result_path: 'kills/recompute-K0001.json',
+    decision_inputs: [{
+      hypothesis_id: 'H-0092', spec_id: 'H-0092-F1', regime_id: 'R1', primary: true,
+      theta_hat: -6.4, ci_low: -10.5, ci_high: -2.3, unit: 'mmHg', polarity: 'lower_is_better',
+      predicted: 'benefit', null_band: { delta0: 1, delta1: 4 }, reachability: 'exists_now', contrast_state: 'corroborated',
+    }],
+    hypothesis_states: { 'H-0092': { state: 'corroborated' } },
+    discriminative_rates: computeRateSnapshot([{
+      hypothesis_id: 'H-0092', spec_id: 'H-0092-F1', regime_id: 'R1', primary: true,
+      theta_hat: -6.4, ci_low: -10.5, ci_high: -2.3, unit: 'mmHg', polarity: 'lower_is_better',
+      predicted: 'benefit', null_band: { delta0: 1, delta1: 4 }, reachability: 'exists_now',
+    }]),
+    boundary_refs: [],
+    clerk_provenance_ref: 'clerk_manifest.json',
+  });
+}, /gadfly_fail_blocks_settlement/);
 
 let BASE_FIXTURE;
 try {

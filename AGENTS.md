@@ -27,7 +27,7 @@ v6.2 把「学科方言」搬出内核（`domains/`）、把猜想语境与辩�
 17. **裸符号不得进矩阵。** v6.4 矩阵（`schema_version: 3`）的每个 regime 必须声明 `dataset_id / exposed_arm / comparator_arm`，臂名逐字等于 recon 标签；假说卡必须携带 `matrix_predictions`，并与 `DM.rows[].cell_orders` 双向镜像，任何一格不一致即 `contract_direction_conflict`（V64-01/02）。v6.4.1 起 v3 矩阵只准使用 `datasets_grouping` 单轨字典；旧的 `operational_grouping_spec` 仅允许已冻结的 P22 兼容副本，且两套字典必须逐项等价，否则 `dual_grouping_dictionary`。
 18. **按 dataset 分桶全覆盖。** `DM.datasets_grouping` 必须覆盖 recon 中每个数据集的全部口咽/上消化道 AE 术语：归组、阴性对照或给出书面排除理由，三选一；漏一个即 `unaccounted_recon_endpoint_term`（V64-05）。`exists_now` 数据集集合必须等于承诺卡 `targeted_datasets`，禁止把挂起的试验临时拉进矩阵凑行（V64-03）。
 19. **审图必须在浇筑之前。** v6.4 冻结前必须由独立的 PreFreezeAuditor 写 `judge/prefreeze-reviews/PF-<campaign>.json`（`verdict: ready_to_freeze` + C/DM/H/recon 四个哈希）；`freeze-campaign` 拒绝无 PF 或哈希不符的票据（V64-06）。
-20. **全模态与源内审计。** recon（v2）必须记录 `adverse_event_terms_present / outcome_measures_headers / participant_flow_headers`；红队（v5）必须做 `intra_source_completeness`，检查本战役已抓 `src-*.json` 的主疗效与退组模块是否被漏挖，并把 `recomputed` 摘要回读到真实 `recompute-K*.json`（V64-08/09/10）。
+20. **全模态与源内审计。** recon（v2）必须记录 `adverse_event_terms_present / outcome_measures_headers / participant_flow_headers`；红队（v5）必须做 `intra_source_completeness`，检查本战役已抓 `src-*.json` 的主疗效与退组模块是否被漏挖，并把 `recomputed` 摘要回读到真实 `recompute-K*.json`（V64-08/09/10）。v8.0.1 起 `intra_source_completeness=fail` 与 `artifact/omission=fail` 一样阻断 `locked_decision` 结案；新战役还必须留下实际完成角色任务的 `team/tasks/T-*.json` 并写入 `board.tasks`，企图用空任务板加外部脚本短路角色/异构审查会被 `campaign_tasks_shortcut` 拒绝。仅 `P8/P9/P10/P11` 四个历史战役由引擎内 allowlist 豁免，工作区不得自声明豁免。
 
 ## 零·五、v8 机器哲人铁律（21–28，与上面二十条同权）
 
@@ -210,7 +210,7 @@ node scripts/clerk/pack-workspace.mjs --root <ws> [--check] [--emit-pre-receipt]
 node scripts/historian.mjs open-exploration <campaign_id>   # exploratory_open 的物理睁眼点（只锚锁前回执，不签票）
 node scripts/discovery/tension.mjs --root <ws> [--print]    # 四本债 → notebook/TENSIONS.md（Markdown，不是 JSON）
 node tools/sandbox/tool-0005.mjs --selftest                 # 曲线形态/分层形态重算器自检
-node scripts/test-judge.mjs --only V8-                       # v8：36 条 Clerk/光谱/发现报告/惊奇/v8.0.1 用例
+node scripts/test-judge.mjs --only V8-                       # v8：38 条 Clerk/光谱/发现报告/惊奇/v8.0.1 + 防短路用例
 node tests/philosopher/confidence-spectrum.test.mjs          # 四阶光谱 12 项
 node tests/philosopher/composite-evidence.test.mjs           # 血统/合成 5 项
 node tests/philosopher/shape-states.test.mjs                 # 形态软降级 6 项

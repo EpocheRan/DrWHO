@@ -1523,6 +1523,39 @@ function writeV8Discovery(dir, { mode, compositeScore }) {
   });
 }
 
+function writeV8Tasks(dir, mode) {
+  const builderRoute = { provider: 'deepseek-official', model: 'deepseek-flash', context: 'fresh-subagent' };
+  const criticRoute = { provider: 'kimi-coding', model: 'k3.1-pro', context: 'fresh-subagent' };
+  const specs = [
+    { task_id: 'T-0001', type: 'experiment', owner_role: 'Explorer', write_scopes: ['sources/', 'probes/', 'notebook/observations/'], model_route: builderRoute },
+    { task_id: 'T-0002', type: 'abduce', owner_role: 'Philosopher', write_scopes: ['notebook/', 'writing/'], model_route: builderRoute },
+    { task_id: 'T-0003', type: 'write', owner_role: 'Clerk', write_scopes: ['hypotheses/', 'ledger/', 'map/', 'evidence/', 'inferences/', 'writing/', 'notebook/clerk/'], model_route: builderRoute },
+    { task_id: 'T-0004', type: 'redteam', owner_role: 'Gadfly', write_scopes: ['notebook/review/'], model_route: criticRoute },
+    ...(mode === 'locked_decision' ? [
+      { task_id: 'T-0005', type: 'audit', owner_role: 'PreFreezeAuditor', write_scopes: ['judge/prefreeze-reviews/'], model_route: criticRoute },
+      { task_id: 'T-0006', type: 'eval', owner_role: 'Reader', write_scopes: ['writing/review/'], model_route: criticRoute },
+    ] : []),
+  ];
+  for (const s of specs) {
+    writeJson(dir, `team/tasks/${s.task_id}.json`, {
+      schema: 'drwho.task_card.v1',
+      task_id: s.task_id,
+      campaign_id: V8_CAMPAIGN,
+      type: s.type,
+      owner_role: s.owner_role,
+      state: 'done',
+      input_artifacts: [],
+      output_artifacts: [],
+      acceptance: { kind: 'deterministic', verdict: 'pass' },
+      blocked_by: [],
+      write_scopes: s.write_scopes,
+      model_route: s.model_route,
+      rejections: [],
+    });
+  }
+  return specs.map((s) => s.task_id);
+}
+
 /**
  * 搭起一套完整 v8 战役。
  * @param {string} dir fixture workspace
@@ -1531,6 +1564,7 @@ function writeV8Discovery(dir, { mode, compositeScore }) {
 export function seedV8Campaign(dir, opts = {}) {
   const mode = opts.mode || 'locked_decision';
   removeSeedTasks(dir);
+  const taskIds = writeV8Tasks(dir, mode);
   writeText(dir, 'campaign/sponsor-approval.md', [
     `# Sponsor approval — ${V8_CAMPAIGN}`,
     '',
@@ -1549,7 +1583,7 @@ export function seedV8Campaign(dir, opts = {}) {
     degraded_single_model: false,
     sponsor_approval_ref: 'campaign/sponsor-approval.md',
     state: 'open',
-    tasks: [],
+    tasks: taskIds,
     settlements: [],
     next_task: null,
   });

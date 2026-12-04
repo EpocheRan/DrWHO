@@ -12,7 +12,7 @@ import path from 'node:path';
 import { normalizeText } from './manuscript.mjs';
 
 export const GADFLY_VERDICTS = Object.freeze(['pass', 'fail', 'blocked', 'weaken']);
-export const GADFLY_SETTLEMENT_BLOCKING_CHECKS = Object.freeze(['artifact', 'omission']);
+export const GADFLY_SETTLEMENT_BLOCKING_CHECKS = Object.freeze(['artifact', 'omission', 'intra_source_completeness']);
 
 export function normalizeVerdict(value) {
   const cleaned = String(value === undefined || value === null ? '' : value)
