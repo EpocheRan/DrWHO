@@ -26,6 +26,9 @@
 /team/tasks/
 /team/board.json
 /team/manifest.json
+# v8：哲学家的科学私域（手稿/观察记录/回执）与 Clerk 清单不入库
+/notebook/
+/clerk_manifest.json
 
 # ---------- 生成物 / 本地说明 / 发行副本 ----------
 /dist/

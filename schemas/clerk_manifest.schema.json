@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "drwho.clerk_manifest.v1",
+  "title": "DrWHO Clerk manifest（v8：手稿→契约的忠实转录账本）",
+  "type": "object",
+  "required": [
+    "schema", "campaign_id", "manuscript_path", "manuscript_sha256",
+    "pre_freeze_receipt_path", "pre_freeze_receipt_sha256", "pre_freeze_ack_path", "pre_freeze_ack_sha256",
+    "final_receipt_path", "final_receipt_sha256", "final_ack_path", "final_ack_sha256",
+    "artifacts", "artifact_sha256_map", "pre_freeze_artifacts", "post_freeze_artifacts",
+    "post_freeze_notes_path", "format_edits", "semantic_decisions", "numeric_anchors"
+  ],
+  "properties": {
+    "schema": { "const": "drwho.clerk_manifest.v1" },
+    "campaign_id": { "type": "string", "minLength": 2 },
+    "manuscript_path": { "const": "notebook/NOTES.md" },
+    "manuscript_sha256": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+    "pre_freeze_receipt_path": { "type": "string", "minLength": 4 },
+    "pre_freeze_receipt_sha256": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+    "pre_freeze_ack_path": { "type": "string", "minLength": 4 },
+    "pre_freeze_ack_sha256": { "type": ["string", "null"], "pattern": "^sha256:[0-9a-f]{64}$" },
+    "final_receipt_path": { "type": "string", "minLength": 4 },
+    "final_receipt_sha256": { "type": ["string", "null"], "pattern": "^sha256:[0-9a-f]{64}$" },
+    "final_ack_path": { "type": "string", "minLength": 4 },
+    "final_ack_sha256": { "type": ["string", "null"], "pattern": "^sha256:[0-9a-f]{64}$" },
+    "pre_freeze_artifacts": { "type": "array", "items": { "type": "string" } },
+    "post_freeze_artifacts": { "type": "array", "items": { "type": "string" } },
+    "post_freeze_notes_path": { "type": "string", "minLength": 4 },
+    "artifacts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["path", "kind", "sha256", "source_note_anchor", "generated_fields"],
+        "properties": {
+          "path": { "type": "string", "minLength": 4 },
+          "kind": { "type": "string", "minLength": 2 },
+          "sha256": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+          "source_note_anchor": {
+            "type": "object",
+            "required": ["path", "start_line", "end_line"],
+            "properties": {
+              "path": { "type": "string", "minLength": 4 },
+              "start_line": { "type": "integer", "minimum": 1 },
+              "end_line": { "type": "integer", "minimum": 1 },
+              "sha256": { "type": ["string", "null"], "pattern": "^sha256:[0-9a-f]{64}$" }
+            }
+          },
+          "generated_fields": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "artifact_sha256_map": { "type": "object" },
+    "format_edits": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["path", "field", "kind"],
+        "properties": {
+          "path": { "type": "string", "minLength": 4 },
+          "field": { "type": "string", "minLength": 1 },
+          "kind": { "type": "string", "enum": ["formatting", "default_metadata", "hash_refresh"] },
+          "note": { "type": "string" }
+        }
+      }
+    },
+    "semantic_decisions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "question", "status"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "question": { "type": "string", "minLength": 4 },
+          "status": { "type": "string", "enum": ["resolved", "needs_philosopher"] },
+          "resolution_ref": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "numeric_anchors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["artifact", "field", "anchor", "text"],
+        "properties": {
+          "artifact": { "type": "string", "minLength": 4 },
+          "field": { "type": "string", "minLength": 1 },
+          "anchor": { "type": "string", "minLength": 4 },
+          "text": { "type": "string", "minLength": 1 }
+        }
+      }
+    }
+  }
+}

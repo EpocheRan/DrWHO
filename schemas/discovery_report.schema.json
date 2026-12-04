@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "drwho.discovery_report.v1",
+  "title": "DrWHO discovery report（v8 三层发现：L3 确证 / L2 三角 / L0-L1 前沿）",
+  "type": "object",
+  "required": [
+    "schema", "campaign_id", "discovery_mode", "confirmed", "triangulated",
+    "frontier", "contradictions", "surprise_rounds", "limitations"
+  ],
+  "properties": {
+    "schema": { "const": "drwho.discovery_report.v1" },
+    "campaign_id": { "type": "string", "minLength": 2 },
+    "discovery_mode": { "type": "string", "enum": ["exploratory_open", "locked_decision"] },
+    "confirmed": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["claim_id", "tier", "statement", "evidence_refs", "decision"],
+        "properties": {
+          "claim_id": { "type": "string", "pattern": "^D-[0-9]{4}$" },
+          "tier": { "type": "string", "enum": ["L3"] },
+          "statement": { "type": "string", "minLength": 10 },
+          "evidence_refs": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+          "decision": { "type": "string", "minLength": 4 },
+          "holdout_ref": { "type": "string" }
+        }
+      }
+    },
+    "triangulated": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["claim_id", "tier", "statement", "evidence_refs", "independent_lineages"],
+        "properties": {
+          "claim_id": { "type": "string", "pattern": "^D-[0-9]{4}$" },
+          "tier": { "type": "string", "enum": ["L2"] },
+          "statement": { "type": "string", "minLength": 10 },
+          "evidence_refs": { "type": "array", "minItems": 2, "items": { "type": "string" } },
+          "independent_lineages": { "type": "integer", "minimum": 2 },
+          "composite_score": { "type": "number" }
+        }
+      }
+    },
+    "frontier": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["claim_id", "tier", "statement", "minimal_test"],
+        "properties": {
+          "claim_id": { "type": "string", "pattern": "^D-[0-9]{4}$" },
+          "tier": { "type": "string", "enum": ["L0", "L1"] },
+          "statement": { "type": "string", "minLength": 10 },
+          "crack_refs": { "type": "array", "items": { "type": "string" } },
+          "bridge_ref": { "type": ["string", "null"] },
+          "minimal_test": { "type": "string", "minLength": 10 }
+        }
+      }
+    },
+    "contradictions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "statement", "refs"],
+        "properties": {
+          "id": { "type": "string", "minLength": 2 },
+          "statement": { "type": "string", "minLength": 10 },
+          "refs": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "surprise_rounds": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["round", "trigger_refs", "new_sources", "new_contrasts", "decision", "reason"],
+        "properties": {
+          "round": { "type": "integer", "minimum": 1 },
+          "trigger_refs": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+          "new_sources": { "type": "array", "items": { "type": "string" } },
+          "new_contrasts": { "type": "array", "items": { "type": "string" } },
+          "decision": { "type": "string", "enum": ["continue", "close"] },
+          "reason": { "type": "string", "minLength": 4 }
+        }
+      }
+    },
+    "limitations": { "type": "array", "items": { "type": "string" } }
+  }
+}

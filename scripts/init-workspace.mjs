@@ -126,6 +126,8 @@ const DIRS = [
   'probes', 'probes/phase0', 'sources', 'sources/raw', 'sources/recon', 'sources/scout',
   'team/tasks', 'tools/calibration', 'tools/cards', 'tools/sandbox',
   'writing', 'writing/review',
+  // v8：哲人院科学私域（Markdown/探针）+ 书记处回执目录。
+  'notebook', 'notebook/figures', 'notebook/observations', 'notebook/clerk', 'notebook/review',
 ];
 for (const d of DIRS) {
   ensureDir(d);
@@ -146,12 +148,12 @@ writeJson('team/manifest.json', {
   schema: 'drwho.team_manifest.v1',
   project: 'DrWHO',
   runtime: 'DeepSeek Harness',
-  version: '1.4.0',
-  spec: 'EpistemeLab v6.4.1',
+  version: '8.0.0',
+  spec: 'EpistemeLab v8.0.0',
   roles: {
     Lead: ['ledger/', 'team/', 'writing/'],
     Builder: ['scripts/', 'schemas/', 'domains/'],
-    MapKeeper: ['map/cracks/', 'map/bridges/', 'map/boundaries/', 'map/fingerprints/', 'map/spaces/'],
+    MapKeeper: ['map/', 'notebook/'],
     Abducer: ['hypotheses/'],
     Experimenter: ['probes/', 'sources/raw/', 'sources/scout/', 'sources/', 'evidence/', 'inferences/'],
     Skeptic: ['kills/'],
@@ -161,8 +163,14 @@ writeJson('team/manifest.json', {
     Scout: ['sources/scout/', 'sources/recon/'],
     PreFreezeAuditor: ['judge/prefreeze-reviews/'],
     Auditor: ['audit/'],
+    // v8 哲人院（只写 Markdown/探针，不写 JSON 契约）
+    Philosopher: ['notebook/', 'writing/'],
+    Explorer: ['notebook/observations/', 'probes/', 'sources/'],
+    BridgeWeaver: ['notebook/', 'map/fingerprints/', 'map/bridges/'],
+    Gadfly: ['notebook/review/'],
+    Clerk: ['hypotheses/', 'ledger/', 'map/', 'sources/', 'evidence/', 'inferences/', 'kills/', 'writing/', 'notebook/clerk/'],
   },
-  scripts: ['Judge', 'Historian', 'Registry', 'Predictions'],
+  scripts: ['Judge', 'Historian', 'Registry', 'Predictions', 'ClerkPack'],
   independence: {
     skeptic_model: 'different-from-experimenter',
     skeptic_context: 'fresh-subagent',
@@ -170,7 +178,12 @@ writeJson('team/manifest.json', {
     enforce_heterogeneous_critic: true,
   },
   model_routing: {
-    rule: '同一战役内 Skeptic / Reader 的 model_route 不得等于 Abducer / Experimenter；单路由环境必须在 board 上声明 degraded_single_model。',
+    rule: '同一战役内 Skeptic / Reader / Gadfly 的 model_route 不得等于 Abducer / Experimenter / Philosopher / Explorer / BridgeWeaver；单路由环境必须在 board 上声明 degraded_single_model。',
+    v8_roles: {
+      builders: ['Philosopher', 'Explorer', 'BridgeWeaver'],
+      critics: ['Gadfly', 'Reader'],
+      clerk: 'low-cost model, never a builder or a critic',
+    },
   },
 });
 
