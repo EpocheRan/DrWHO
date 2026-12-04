@@ -1,7 +1,7 @@
 {
   "schema": "drwho.release_manifest.v1",
   "engine_version": "8.0.0",
-  "engine_commit": "9c835428366c67fff7132396c110f071cbc08df5",
+  "engine_commit": "420390dbef83bf0aa6b22f27d84b6d1fd7ba3b45",
   "hash_policy": "bytes-v1",
   "files": [
     {
@@ -266,8 +266,8 @@
     },
     {
       "path": "scripts/contracts/units.mjs",
-      "size": 5273,
-      "bytes_sha256": "sha256:ec899e5387603968a32ba97376d68a289b922156626200c2313351f64cf812df"
+      "size": 5734,
+      "bytes_sha256": "sha256:e3f07df74d1063de0446e92e24e2b99cfda973016667a3b5befc3d7d413d94ca"
     },
     {
       "path": "scripts/core/artifacts.mjs",
