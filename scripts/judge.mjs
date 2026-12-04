@@ -37,7 +37,12 @@ import { normalizedEntropy, powerForCandidate, isOpenCrack, countUnattackedHighV
 import { validateDivergenceAgainstDrafts } from './rules/draft-divergence.mjs';
 import { replaySpaceState, checkHighValueConservation } from './rules/space-topology.mjs';
 import { checkClerkWorkspace, MANUSCRIPT_FILE } from './clerk/pack-workspace.mjs';
+import { checkGadflyFidelity } from './clerk/gadfly.mjs';
 import { resolveAnchor, manuscriptHash } from './clerk/manuscript.mjs';
+import {
+  probeInputPathFor, textSpanInputErrors, sourceIdentityKeys,
+  evidenceLadderErrors, residualPriorErrors,
+} from './rules/v801.mjs';
 import {
   EPISTEMIC_TIERS, classifyEvidenceTier, assertTierStatus, deriveLineages, compositeEvidence,
   detectSameLineageInflation, capTier,
@@ -462,6 +467,8 @@ const v8ClerkParams = v8Params.clerk || {};
 const v8DiscoveryMode = isV8 ? String((board && board.discovery_mode) || 'locked_decision') : null;
 const v8Open = isV8 && v8DiscoveryMode === 'exploratory_open';
 const v8Locked = isV8 && v8DiscoveryMode === 'locked_decision';
+const clerkManifestV801 = isV8 ? readJsonSafe(path.join(WS, 'clerk_manifest.json')) : null;
+const v801Strict = Boolean(isV8 && clerkManifestV801 && clerkManifestV801.engine_version === '8.0.1');
 const explorationOpenedEvents = historyEvents.filter((ev) => ev && ev.type === 'exploration-opened');
 const campaignOpenedEvent = board && board.campaign_id
   ? explorationOpenedEvents.filter((ev) => ev.payload_path === 'notebook/clerk/PREFREEZE-RECEIPT.md').slice(-1)[0] || null
@@ -2034,8 +2041,8 @@ for (const file of walk(path.join(WS, 'kills'), (p) => /^K-[0-9]{4}\.json$/.test
       const omission = doc.checks.omission;
       if (!omission || typeof omission !== 'object') {
         errors.push(`${where}: schema_version >= 3 requires checks.omission (blind-search omission audit) (C-0006)`);
-      } else if (!['pass', 'fail', 'blocked'].includes(String(omission.verdict))) {
-        errors.push(`${where}: checks.omission.verdict must be pass/fail/blocked (C-0006)`);
+      } else if (!['pass', 'fail', 'blocked', 'weaken'].includes(String(omission.verdict))) {
+        errors.push(`${where}: checks.omission.verdict must be pass/fail/blocked/weaken (C-0006)`);
       }
     }
     if (doc.schema_version >= 4) {
@@ -3338,6 +3345,31 @@ if (isV8) {
     }
   }
 
+  /* ---------- 1b. v8.0.1：Gadfly 转录 / 结案对账 / 原文输入 / 假说先验 ---------- */
+  if (v801Strict) {
+    const campaignKills = killDocs.filter((k) => k.doc && k.doc.campaign_id === campaignId);
+    const gadfly = checkGadflyFidelity(WS, campaignKills, { strict: true });
+    for (const error of gadfly.errors) errors.push(error);
+    for (const warning of gadfly.warnings) warnings.push(warning);
+
+    for (const error of evidenceLadderErrors(v8Settlements, evidenceIndex)) errors.push(error);
+
+    for (const [id, doc] of evidenceIndex.entries()) {
+      if (!doc || Number(doc.schema_version) < 4 || !doc.recompute || typeof doc.recompute.script_path !== 'string') continue;
+      const inputAbs = typeof doc.recompute.input_path === 'string'
+        ? path.join(WS, doc.recompute.input_path)
+        : probeInputPathFor(doc.recompute.script_path, WS);
+      const where = `evidence/${id}.json`;
+      for (const error of textSpanInputErrors({ textSpan: doc.text_span, inputPath: inputAbs })) {
+        errors.push(`${where}: ${error}`);
+      }
+    }
+
+    for (const error of residualPriorErrors(inferenceDocs, hypothesisIndex)) errors.push(error);
+  } else if (isV8) {
+    warnings.push('clerk_manifest.json: legacy v8 manifest has no engine_version=8.0.1; v8.0.1 Gadfly/ladder/span/prior audits are skipped (migrate and re-settle to enable them)');
+  }
+
   /* ---------- 2. 四阶置信度光谱（INV-V8-01/02） ---------- */
   const powerMaskV8 = readJsonSafe(path.join(WS, 'judge', `power-mask-${campaignId}.json`));
   const commitmentV8 = commitByCampaign.get(campaignId) ? commitByCampaign.get(campaignId).doc : null;
@@ -3395,7 +3427,7 @@ if (isV8) {
       // 时间序防污染：holdout 数据集的结局抓取若早于 H 生成时间，就不是留出测试。
       if (holdoutV8 && holdoutV8.dataset_id && Number.isFinite(hypothesisGeneratedAt)) {
         for (const { doc: source } of sourceDocs) {
-          if (!source || String(source.nct_id || '') !== String(holdoutV8.dataset_id)) continue;
+          if (!source || !sourceIdentityKeys(source).includes(String(holdoutV8.dataset_id))) continue;
           const fetchedAt = Date.parse(source.fetched_at);
           if (Number.isFinite(fetchedAt) && fetchedAt < hypothesisGeneratedAt) {
             errors.push(`${where}: holdout_contaminated — sources for holdout ${holdoutV8.dataset_id} were fetched before the hypothesis was generated`);

@@ -12,6 +12,7 @@
   ],
   "properties": {
     "schema": { "const": "drwho.clerk_manifest.v1" },
+    "engine_version": { "type": "string", "minLength": 3 },
     "campaign_id": { "type": "string", "minLength": 2 },
     "manuscript_path": { "const": "notebook/NOTES.md" },
     "manuscript_sha256": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },

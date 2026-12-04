@@ -468,6 +468,8 @@ try {
       'policies/philosopher-v8.json',
       'scripts/clerk/pack-workspace.mjs',
       'scripts/clerk/manuscript.mjs',
+      'scripts/clerk/gadfly.mjs',
+      'scripts/rules/v801.mjs',
       'schemas/clerk_manifest.schema.json',
       'schemas/discovery_report.schema.json',
       'scripts/rules/confidence-spectrum.mjs',
@@ -521,13 +523,13 @@ try {
     for (const id of ['V7A-', 'V7D-', 'V7E-', 'V641-', 'V64-', 'V63-']) {
       assert(testSource.includes(`'${id}`), `legacy negative-test prefix ${id} disappeared from test-judge.mjs`);
     }
-    for (const id of ['V8-01', 'V8-17', 'V8-33']) assert(testSource.includes(`'${id}'`), `v8 case ${id} is not registered`);
+    for (const id of ['V8-01', 'V8-17', 'V8-33', 'V8-36']) assert(testSource.includes(`'${id}'`), `v8 case ${id} is not registered`);
     return 'v7 policy bytes + legacy case prefixes intact';
   });
 
   check('ARCH-V8-04 bootstrapped workspace carries the v8 runtime surface', () => {
     const ws = fresh();
-    for (const script of ['scripts/clerk/pack-workspace.mjs', 'scripts/clerk/manuscript.mjs', 'scripts/discovery/surprise.mjs', 'scripts/decision/shape.mjs', 'scripts/rules/confidence-spectrum.mjs']) {
+    for (const script of ['scripts/clerk/pack-workspace.mjs', 'scripts/clerk/manuscript.mjs', 'scripts/clerk/gadfly.mjs', 'scripts/rules/v801.mjs', 'scripts/discovery/surprise.mjs', 'scripts/decision/shape.mjs', 'scripts/rules/confidence-spectrum.mjs']) {
       assert(fs.existsSync(path.join(ws, script)), `${script} is missing from the bootstrapped workspace`);
     }
     assert(fs.existsSync(path.join(ws, 'policies/philosopher-v8.json')), 'philosopher-v8 policy is missing from the bootstrap');
@@ -562,7 +564,7 @@ try {
     const releaseManifest = readJson(path.join(ROOT, 'release/manifest.json'));
     const listed = new Set(releaseManifest.files.map((f) => f.path));
     for (const entry of schemaManifest.required) assert(listed.has(`schemas/${entry.file}`), `release manifest misses schemas/${entry.file}`);
-    assert(releaseManifest.engine_version === '8.0.0', `release manifest engine_version should be 8.0.0 (got ${releaseManifest.engine_version})`);
+    assert(releaseManifest.engine_version === '8.0.1', `release manifest engine_version should be 8.0.1 (got ${releaseManifest.engine_version})`);
     return `${schemaManifest.required.length} schemas consistent`;
   });
 

@@ -118,6 +118,16 @@ function studyInfo(dir, kind) {
   const identity = workspace || readJsonSafe(path.join(dir, 'history', 'HEAD.json'));
   const id = (study && study.study_id) || (board && board.campaign_id && board.campaign_id !== 'idle' ? board.campaign_id : path.basename(dir));
   const judge = readJsonSafe(path.join(dir, 'judge', 'report.json'));
+  const settlement = readJsonSafe(path.join(dir, 'writing', `${id}-settlement.json`));
+  const discoveryReport = readJsonSafe(path.join(dir, 'writing', `${id}-discovery.json`));
+  const v8Mode = board && board.discovery_mode;
+  let status = study && study.status;
+  if (!status || status === 'initialized') {
+    if (settlement && (settlement.status === 'settled' || settlement.settled_at)) status = 'settled';
+    else if (v8Mode === 'exploratory_open' && discoveryReport) status = 'exploratory';
+    else if (judge) status = judge.status === 'pass' ? 'judged_pass' : 'judged_fail';
+    else status = 'initialized';
+  }
   const debts = [];
   for (const file of walkFiles(path.join(dir, 'ledger', 'debts')).filter((p) => /D-[0-9]{4}\.json$/.test(path.basename(p)))) {
     const d = readJsonSafe(file);
@@ -144,7 +154,7 @@ function studyInfo(dir, kind) {
     path: dir,
     rel_path: relLib(dir),
     title: (study && study.title) || (board && board.campaign_id) || path.basename(dir),
-    status: (study && study.status) || (judge ? (judge.status === 'pass' ? 'judged_pass' : 'judged_fail') : 'unverified'),
+    status,
     preregistered: study ? study.preregistered === true : Boolean(workspace),
     workspace_id: identity && identity.workspace_id ? identity.workspace_id : null,
     campaign_id: (board && board.campaign_id) || null,

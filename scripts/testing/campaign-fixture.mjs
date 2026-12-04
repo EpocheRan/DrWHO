@@ -1189,6 +1189,7 @@ function writeV8ClerkManifest(dir, { notes, observation, mode }) {
   const artifactMap = Object.fromEntries(artifacts.map((a) => [a.path, a.sha256]));
   writeJson(dir, 'clerk_manifest.json', {
     schema: 'drwho.clerk_manifest.v1',
+    engine_version: '8.0.1',
     campaign_id: V8_CAMPAIGN,
     manuscript_path: V8_NOTES,
     manuscript_sha256: manuscriptHashValue,
@@ -1289,6 +1290,9 @@ function writeV8SourcesAndEvidence(dir, { mode, againstSeq }) {
     '',
   ].join('\n');
   writeText(dir, 'probes/OBS-0001-recompute.mjs', scriptText);
+  writeJson(dir, 'probes/OBS-0001-input.json', {
+    contrasts: [{ contrast_id: 'C-SBP', kind: 'lsmean', a: { mean: -6.4, se: 2.09 }, b: { mean: 0, se: 0 } }],
+  });
   const resultDoc = {
     protocol_version: 2,
     tool_id: 'TOOL-0004',
@@ -1324,6 +1328,7 @@ function writeV8SourcesAndEvidence(dir, { mode, againstSeq }) {
     recomputed_locally: true,
     recompute: {
       script_path: 'probes/OBS-0001-recompute.mjs',
+      input_path: 'probes/OBS-0001-input.json',
       script_hash: sha256(scriptText),
       result_path: 'probes/OBS-0001-recompute.json',
       result_hash: sha256(fs.readFileSync(path.join(dir, 'probes/OBS-0001-recompute.json'), 'utf8')),
@@ -1412,16 +1417,19 @@ function writeV8Inference(dir, { againstSeq, observation }) {
     contrast('C-SBP', 'R1', V8_DS, 'src-9901', -6.4, 6, 1, r1),
     contrast('C-SBP-CPAP', 'R3', V8_DS2, 'src-9902', -5.1, 5, 1, r3),
   ];
-  const residualFor = (contrastDoc, hypothesisId) => ({
+  const residualFor = (contrastDoc, hypothesisId, mu) => ({
     hypothesis_id: hypothesisId,
     contrast_id: contrastDoc.contrast_id,
-    mu: 0,
+    mu,
     tau: 1,
-    z_residual: zResidual({ theta_hat: contrastDoc.theta_hat, se: contrastDoc.se, mu: 0, tau: 1 }),
-    log_bf: logBF({ theta_hat: contrastDoc.theta_hat, se: contrastDoc.se, mu: 0, tau: 1 }),
+    z_residual: zResidual({ theta_hat: contrastDoc.theta_hat, se: contrastDoc.se, mu, tau: 1 }),
+    log_bf: logBF({ theta_hat: contrastDoc.theta_hat, se: contrastDoc.se, mu, tau: 1 }),
     counted_in_evolution: true,
   });
-  const residuals = [residualFor(contrasts[0], 'H-0092'), residualFor(contrasts[1], 'H-0092')];
+  const residuals = [
+    residualFor(contrasts[0], 'H-0092', -6),
+    residualFor(contrasts[1], 'H-0092', -5),
+  ];
   const exploratoryContrasts = [
     { contrast_id: 'C-LVEF-LATE', regime_id: 'R2', tier: 'L2', status: 'post_freeze_exploratory', dataset_id: V8_DS, source_id: 'src-9903' },
     { contrast_id: 'C-SBP-CPAP-LATE', regime_id: 'R3', tier: 'L2', status: 'post_freeze_exploratory', dataset_id: V8_DS2, source_id: 'src-9904' },
@@ -1642,6 +1650,13 @@ export function seedV8Campaign(dir, opts = {}) {
       settled_by: 'Human Sponsor',
       decision: 'corroborated_primary',
       note: 'L3 primary contrast settled; L2 triangulation and L0 frontier left open for the next campaign.',
+      evidence_ladder: {
+        L3: ['CL-9901'],
+        L2: ['CL-9902', 'CL-9903'],
+        L1: [],
+        boundaries: [],
+        cracks: [],
+      },
       settled_at: new Date().toISOString(),
     });
     const settlement = runNode(dir, 'historian.mjs', ['append', 'seed-payload', `writing/${V8_CAMPAIGN}-settlement.json`, '--root', dir], dir);

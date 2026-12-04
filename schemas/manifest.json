@@ -14,8 +14,8 @@
     },
     {
       "file": "clerk_manifest.schema.json",
-      "bytes_sha256": "sha256:be6acf19874b921d7ff6f4eb69bdc138aecfb3c8637f1ff80691a13c7ddd360b",
-      "size": 4119
+      "bytes_sha256": "sha256:67090bf83b59861a2b3c2d6c5641357edafda0b3f0b822b42c9f4fc49108be11",
+      "size": 4179
     },
     {
       "file": "clinical_recon_v2.schema.json",

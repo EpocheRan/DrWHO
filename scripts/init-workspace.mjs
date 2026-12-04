@@ -148,8 +148,8 @@ writeJson('team/manifest.json', {
   schema: 'drwho.team_manifest.v1',
   project: 'DrWHO',
   runtime: 'DeepSeek Harness',
-  version: '8.0.0',
-  spec: 'EpistemeLab v8.0.0',
+  version: '8.0.1',
+  spec: 'EpistemeLab v8.0.1',
   roles: {
     Lead: ['ledger/', 'team/', 'writing/'],
     Builder: ['scripts/', 'schemas/', 'domains/'],

@@ -2388,6 +2388,25 @@ add('V8-33', 'must-fail', 'locked 结算前缺少 FINAL-RECEIPT.ack', (d) => {
   seedV8Campaign(d);
   fs.rmSync(path.join(d, 'notebook/clerk/FINAL-RECEIPT.ack'));
 }, /final_receipt_ack_missing|final_receipt_ack/);
+add('V8-34', 'must-fail', 'v8.0.1 护照 text_span 不含重算输入的主中心值', (d) => {
+  seedV8Campaign(d);
+  editJsonFile(d, 'evidence/CL-9901.json', (doc) => { doc.text_span = 'a prose-only span without the recomputed input value'; });
+}, /text_span_missing_input|text_span/);
+add('V8-35', 'must-fail', 'v8.0.1 settlement evidence_ladder 与护照层级不符', (d) => {
+  seedV8Campaign(d);
+  editJsonFile(d, `writing/${V8_CAMPAIGN}-settlement.json`, (doc) => {
+    doc.evidence_ladder.L3 = ['CL-9902'];
+    doc.evidence_ladder.L2 = ['CL-9901', 'CL-9903'];
+  });
+}, /evidence_ladder_mismatch/);
+add('V8-36', 'must-fail', 'v8.0.1 方向性假说的残差 mu 被硬编码为 0', (d) => {
+  seedV8Campaign(d);
+  rewriteInference(d, (doc) => {
+    doc.residuals[0].mu = 0;
+    doc.residuals[0].z_residual = 4.65;
+    doc.residuals[0].log_bf = 2.34;
+  });
+}, /residual_prior_mismatch|z_residual|log_bf/);
 
 let BASE_FIXTURE;
 try {

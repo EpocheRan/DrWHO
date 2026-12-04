@@ -99,16 +99,17 @@
 | 回执单测 | `node tests/philosopher/receipt.test.mjs` | 4/4 |
 | TOOL-0005 | `node scripts/registry.mjs check TOOL-0005` + `--selftest` | substantive PASS；24/24；三关 25/25 + 11/11 + 15/15 |
 | v8 夹具（locked/open） | `seedV8Campaign` + `judge` | 两模式均 PASS |
-| **全量负测（v7+v8）** | `node scripts/test-judge.mjs` | **must-fail 180/180、must-pass 12/12、FALSE-ALARM 0、工程性 case 全 ok，overall PASS** |
+| **全量负测（v7+v8）** | `node scripts/test-judge.mjs` | **must-fail 183/183、must-pass 12/12、FALSE-ALARM 0、工程性 case 全 ok，overall PASS**（含 V8-34..36） |
+| **v8.0.1 Gadfly 单测** | `node tests/philosopher/gadfly.test.mjs` | **4/4 PASS**（fail 不得转录为 pass；artifact/omission fail 阻断结案；PMC/NCT identity） |
 | **架构验收** | `$env:ARCH_ARCHIVES='1'; node tests/architecture/run.mjs` | **30/30 PASS**（含 P0/P1 与 P2 归档只读字节校验、ARCH-V8-01..06） |
 | **研究库 E2E** | `node tests/studies/run.mjs` | **PASS (0 failures)**，含 E2E-PHILOSOPHER-V8 / E2E-LOCKED-V8 |
-| **便携包（全量）** | `node scripts/build-portable.mjs` | **PASS**：archive regression PASS；`dist/drwho-portable` 156 files 原子发布；staged bootstrap + judge + registry 实测 |
+| **便携包（全量）** | `node scripts/build-portable.mjs` | **PASS**：archive regression PASS；`dist/drwho-portable` 158 files 原子发布；staged bootstrap + judge + registry 实测 |
 | **便携包一致性** | `node scripts/build-portable.mjs --check` | **PASS** |
-| **P8 战役** | `node scripts/studies.mjs verify P8-sleep-cardiac-philosopher` | **judge=0 (pass) historian=0** |
+| **P8/P9/P10 旧战役** | `node scripts/studies.mjs verify ...` | 三者均 judge=0 / historian=0；但旧 manifest 无 `engine_version`，仅给 v8.0.1 grandfather warning |
 
 > 注：`build-portable` 与 `--check` 在最后一次引擎改动（`pack-workspace` 的 receipts 哈希自洽修复、ARCH-T17 的 epoch 语义校正）之后重跑全量；`test-judge`/architecture/studies 与 portable 在最终回归批次里按 7.5 的固定顺序执行。
 
-## 6. PR-14 战役记录（P8-sleep-cardiac-philosopher）
+## 6. PR-14 · P8-sleep-cardiac-philosopher 实战战役（Phase C 同题实证）
 
 - **位置**：`D:\DrWho-studies\campaigns\P8-sleep-cardiac-philosopher`（自包含工作区；`archives/` 全程未触碰）。
 - **C-10**：开跑前 `list_subagent_models` 实测只有 `deepseek-official/deepseek-flash` 一条路由 → 原样写入 `writing/P8-sleep-cardiac-philosopher-model-selection.json`，按 Sponsor 预授权声明 `degraded_single_model: true`（D-0014 未结债务，批评者只保证 fresh 上下文）。
@@ -121,3 +122,20 @@
 - **机械验收**：`judge PASS`（10 evidence / 3 hypotheses / 1 kill / 1 inference / 3 cracks / 2 boundaries / 1 ticket），`historian verify 0 error`，`studies.mjs verify` judge=0 / historian=0；双回执（PREFREEZE + FINAL）与结算均在链上可核验。
 - **过程诚实性**：本战役因机械回执/链记账错误重启两次，前两次工作区整体移到 `D:\DrWho-studies\_aborted\`（未改任何已入链字节、未触碰 archives）；最终战役的 Gadfly/Reader 评审文本来自 fresh 子代理对**同一证据集**的评审，重启只修复了 Clerk/历史链的机械缺陷，没有改科学数字。
 
+
+## 7. v8.0.1 收口（2026-12-04）
+
+针对 P8/P9/P10 实跑后暴露的四类“v8 新型失真”做了确定性补丁：
+
+1. **Gadfly 转录硬核对**：新增 `scripts/clerk/gadfly.mjs`，解析 `notebook/review/GADFLY-*.md` 的 `## CHECKS` 表，要求 `kills/K-*.json.checks` 的 verdict 逐项一致；`artifact` / `omission` 为 `fail` 时禁止 `locked_decision` 结案。`pack-workspace` 与 `judge` 共用同一实现。
+2. **结案账本对账**：`scripts/rules/v801.mjs` 校验 `settlement.json.evidence_ladder` 与 `evidence/*.json` 的 `epistemic_tier/status`；对 `sourceIdentityKeys` 增加 `dataset_id/nct_id/pmcid/pmid` 四键，修复 EuropePMC 源因无 `nct_id` 而静默跳过防污染的问题。
+3. **原文输入锚**：v8 护照的 `text_span` 必须包含探针 `*-input.json` 的主中心值（归一化负号/逗号/前导零），拒绝只截 HTML `<title>`/表头/基线表；`L2` 与 `L3` 同规。
+4. **残差先验**：`residualPriorErrors` 要求方向性预测的 `mu` 等于 `H.matrix_predictions[].predicted_center`，零假说才允许 `mu=0`。
+
+同时：
+- `scripts/studies.mjs list` 识别 `settled` 与 `exploratory` 状态；
+- `philosopher-v8` 战役的 `clerk_manifest.engine_version: "8.0.1"` 才启用上述严格审计；旧 P8/P9/P10 保持可验证但只给 grandfather warning（避免篡改已入链的旧战役）；
+- 负测从 33 条扩展到 36 条（V8-34 text span、V8-35 ladder、V8-36 residual prior）；新增 `tests/philosopher/gadfly.test.mjs`；
+- `release/manifest.json` engine_version 升 8.0.1，架构测试同步。
+
+**已知遗留**：`P8/P9/P10` 是 v8.0.0 下完成的旧战役，未回填 `engine_version`，因此不会触发 v8.0.1 的严格审计（否则会因旧 GADFLY/K 记录与 P10 的单位/SE 问题整体变红）。若要重判，需单独迁移/重跑，不在本次引擎升级中篡改其历史链。

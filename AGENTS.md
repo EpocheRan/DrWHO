@@ -1,4 +1,4 @@
-# DrWHO · 处境引擎（EpistemeLab v8.0.0 on DeepSeek Harness）
+# DrWHO · 处境引擎（EpistemeLab v8.0.1 on DeepSeek Harness）
 
 本工作区是 DrWHO 的项目根。这里不做「功能堆叠」，只做一件事：把 v6 的处境——**四本债**——落到 DSH 的**会话、子代理与共享任务板**上。
 
@@ -210,11 +210,12 @@ node scripts/clerk/pack-workspace.mjs --root <ws> [--check] [--emit-pre-receipt]
 node scripts/historian.mjs open-exploration <campaign_id>   # exploratory_open 的物理睁眼点（只锚锁前回执，不签票）
 node scripts/discovery/tension.mjs --root <ws> [--print]    # 四本债 → notebook/TENSIONS.md（Markdown，不是 JSON）
 node tools/sandbox/tool-0005.mjs --selftest                 # 曲线形态/分层形态重算器自检
-node scripts/test-judge.mjs --only V8-                       # v8：33 条 Clerk/光谱/发现报告/惊奇用例
+node scripts/test-judge.mjs --only V8-                       # v8：36 条 Clerk/光谱/发现报告/惊奇/v8.0.1 用例
 node tests/philosopher/confidence-spectrum.test.mjs          # 四阶光谱 12 项
 node tests/philosopher/composite-evidence.test.mjs           # 血统/合成 5 项
 node tests/philosopher/shape-states.test.mjs                 # 形态软降级 6 项
 node tests/philosopher/receipt.test.mjs                      # 双回执防撞锁 4 组
+node tests/philosopher/gadfly.test.mjs                       # Gadfly 转录一致性 / v8.0.1 硬核对
 node scripts/campaign/compile-contract.mjs --root <ws> --spec hypotheses/spec/SPEC-X.json --write
 node scripts/studies.mjs design lock <exp-id> [--force --reason <text>]
 node scripts/studies.mjs promote <exp-id> --to <camp-id> --spec <hypothesis_spec.json>

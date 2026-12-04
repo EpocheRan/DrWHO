@@ -29,6 +29,7 @@ import {
   anchorHash, formatEditTouchesScience, isFormatEditKind, manuscriptHash,
   missingNotebookSections, normalizeText, parseAnchor, resolveAnchor, splitLines,
 } from './manuscript.mjs';
+import { checkGadflyFidelity } from './gadfly.mjs';
 
 export const MANIFEST_FILE = 'clerk_manifest.json';
 export const PRE_RECEIPT_FILE = 'notebook/clerk/PREFREEZE-RECEIPT.md';
@@ -332,6 +333,25 @@ export function checkClerkWorkspace(ws, options = {}) {
     if (!resolved.text.includes(anchorEntry.text)) {
       errors.push(`${anchorEntry.artifact}: clerk_numeric_fabrication — "${anchorEntry.text}" does not appear verbatim at ${anchorEntry.anchor}`);
     }
+  }
+
+  // v8.0.1: Gadfly prose → kill card must be exact (no silent fail→pass).
+  if (manifest.engine_version === '8.0.1') {
+    const killDocs = [];
+    const killDir = path.join(ws, 'kills');
+    if (fs.existsSync(killDir)) {
+      for (const name of fs.readdirSync(killDir).filter((n) => /^K-[0-9]{4}\.json$/.test(n)).sort()) {
+        const doc = readJsonSafe(path.join(killDir, name));
+        if (doc) killDocs.push({ doc, where: `kills/${name}` });
+      }
+    }
+    const gadfly = checkGadflyFidelity(ws, killDocs, { strict: true });
+    errors.push(...gadfly.errors);
+    warnings.push(...gadfly.warnings);
+  } else if (manifest.engine_version) {
+    warnings.push(`${MANIFEST_FILE}: engine_version ${manifest.engine_version} is not 8.0.1; Gadfly fidelity checks are skipped`);
+  } else {
+    warnings.push(`${MANIFEST_FILE}: no engine_version; legacy v8 campaign is grandfathered until it is re-packed under 8.0.1`);
   }
   return { errors, warnings, manifest };
 }
