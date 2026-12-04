@@ -43,6 +43,11 @@ export const UNIT_TABLE = Object.freeze({
   time: { base: 'ms', units: { ms: { factor: 1 }, milliseconds: { factor: 1 }, s: { factor: 1000 } } },
   score: { base: 'score', units: { 'units on a scale': { factor: 1 }, points: { factor: 1 } } },
   rate: { base: 'per_unit', units: { 'hours/night': { factor: 1 }, 'ml/min/1.73m2': { factor: 1 } } },
+  // v8.1 additive (P10 sleep→cardiac structure): plain mass/length and mass indexed to body surface area.
+  // Purely additive families; no existing unit changes meaning.
+  mass: { base: 'g', units: { g: { factor: 1 }, mg: { factor: 0.001 }, kg: { factor: 1000 } } },
+  length: { base: 'mm', units: { mm: { factor: 1 }, cm: { factor: 10 }, m: { factor: 1000 } } },
+  mass_index: { base: 'g/m2', units: { 'g/m2': { factor: 1 }, 'kg/m2': { factor: 1000 } } },
 });
 
 function normalizeUnit(raw) {

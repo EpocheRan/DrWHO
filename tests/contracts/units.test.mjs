@@ -31,6 +31,15 @@ ok('estimand: change from baseline', () => assert.equal(classifyEstimandKind({ t
 ok('estimand: post level', () => assert.equal(classifyEstimandKind({ title: 'Left Ventricular Mass Index (4 Arm) - 12 Month' }), 'post_level'));
 ok('estimand: auc', () => assert.equal(classifyEstimandKind({ title: 'AUC of craving curve' }), 'auc'));
 
+// 1b) v8.1 additive units: structural cardiac endpoints (mass / length / mass index)
+ok('units: 1 cm = 10 mm', () => assert.equal(convert(1, 'cm', 'mm').value, 10));
+ok('units: 1 kg = 1000 g', () => assert.equal(convert(1, 'kg', 'g').value, 1000));
+ok('units: g/m2 parses as mass_index', () => assert.equal(parseUnit('g/m²').family, 'mass_index'));
+ok('units: 110 g/m2 = 0.11 kg/m2', () => assert.equal(convert(110, 'g/m2', 'kg/m2').value, 0.11));
+ok('units: mass vs mass_concentration rejected', () => {
+  assert.throws(() => convert(1, 'g', 'mg/L'), (e) => e instanceof UnitError && e.code === 'unit_dimension_mismatch');
+});
+
 // 2) 编译器投影：单一 spec 生成 100% 镜像
 const recon = {
   records: [{
